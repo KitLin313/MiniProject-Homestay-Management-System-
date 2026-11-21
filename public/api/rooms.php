@@ -1,0 +1,286 @@
+<?php
+header('Content-Type: application/json; charset=utf-8');
+
+require_once(__DIR__ . "/../../app/repository/RoomRepository.php");
+
+$repo = new RoomRepository();
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+try {
+    if ($method === 'GET') {
+        $action = $_GET['action'] ?? '';
+
+        // Option 1: Return room inventory stats
+        if ($action === 'stats' || isset($_GET['stats'])) {
+            $stats = $repo->getRoomStats();
+            echo json_encode([
+                'status' => 'success',
+                'data' => $stats
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Option 2: Return predefined facilities catalog
+        if ($action === 'facilities' || isset($_GET['facilities'])) {
+            $facilities = $repo->getAllFacilities();
+            echo json_encode([
+                'status' => 'success',
+                'count' => count($facilities),
+                'data' => $facilities
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Option 3: Return room types catalog
+        if ($action === 'types' || isset($_GET['types'])) {
+            $types = $repo->getRoomTypes();
+            echo json_encode([
+                'status' => 'success',
+                'count' => count($types),
+                'data' => $types
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Option 4: Get single room by ID
+        if (isset($_GET['id'])) {
+            $roomId = (int)$_GET['id'];
+            $room = $repo->getRoomById($roomId);
+
+            if ($room) {
+                echo json_encode([
+                    'status' => 'success',
+                    'data' => $room->toArray()
+                ], JSON_PRETTY_PRINT);
+            } else {
+                http_response_code(404);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => "Room with ID {$roomId} not found"
+                ], JSON_PRETTY_PRINT);
+            }
+            exit;
+        }
+
+        // Option 5: Get all rooms with optional filters
+        $status = $_GET['status'] ?? null;
+        $type = $_GET['type'] ?? null;
+
+        $rooms = $repo->getAllRooms($status, $type);
+        $data = array_map(function($r) {
+            return $r->toArray();
+        }, $rooms);
+
+        echo json_encode([
+            'status' => 'success',
+            'count' => count($data),
+            'filters' => [
+                'status' => $status ?: 'all',
+                'type' => $type ?: 'all'
+            ],
+            'data' => $data
+        ], JSON_PRETTY_PRINT);
+        exit;
+    } 
+    elseif ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
+        // Handle JSON or Form POST data
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!$input) {
+            $input = $_POST;
+        }
+
+        $action = $input['action'] ?? ($_GET['action'] ?? '');
+        if ($method === 'DELETE') {
+            $action = 'delete';
+        }
+
+        // Image upload handling
+        $picturePath = null;
+        if (isset($_FILES['picture']) && $_FILES['picture']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/../assest/images/rooms/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0777, true);
+            }
+            $ext = strtolower(pathinfo($_FILES['picture']['name'], PATHINFO_EXTENSION));
+            $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+            if (in_array($ext, $allowedExts)) {
+                $uniqueName = 'room_' . time() . '_' . rand(100, 999) . '.' . $ext;
+                $targetFile = $uploadDir . $uniqueName;
+                if (move_uploaded_file($_FILES['picture']['tmp_name'], $targetFile)) {
+                    $picturePath = 'assets/images/rooms/' . $uniqueName;
+                }
+            }
+        } elseif (!empty($input['picture_support'])) {
+            $picturePath = trim($input['picture_support']);
+        }
+
+        // Facility IDs parsing
+        $facilityIds = null;
+        if (isset($input['facility_ids'])) {
+            if (is_array($input['facility_ids'])) {
+                $facilityIds = array_map('intval', $input['facility_ids']);
+            } elseif (is_string($input['facility_ids'])) {
+                $facilityIds = array_filter(array_map('intval', explode(',', $input['facility_ids'])));
+            }
+        }
+
+        // Action 1: Create room
+        if ($action === 'create') {
+            $roomName = trim($input['room_name'] ?? '');
+            $pricePerNight = (float)($input['price_per_night'] ?? 0);
+            $roomType = trim($input['room_type'] ?? 'Single Deluxe');
+            $capacity = (int)($input['capacity'] ?? 1);
+            $description = trim($input['description'] ?? '');
+            $roomStatus = strtolower(trim($input['status'] ?? 'available'));
+
+            if (empty($roomName)) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Room name is required']);
+                exit;
+            }
+            if ($pricePerNight <= 0) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Nightly rate must be greater than zero']);
+                exit;
+            }
+
+            $createdRoom = $repo->createRoom([
+                'room_name' => $roomName,
+                'price_per_night' => $pricePerNight,
+                'room_type' => $roomType,
+                'capacity' => $capacity,
+                'description' => $description,
+                'status' => $roomStatus,
+                'picture_support' => $picturePath ?: 'assets/images/rooms/room_101.jpg',
+                'facility_ids' => $facilityIds ?: []
+            ]);
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => "Unit '{$createdRoom->getRoomName()}' successfully saved to inventory!",
+                'data' => $createdRoom->toArray()
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Action 2: Update room
+        if ($action === 'update') {
+            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : 0;
+            if ($roomId <= 0) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required for update']);
+                exit;
+            }
+
+            $updateData = [];
+            if (isset($input['room_name'])) $updateData['room_name'] = trim($input['room_name']);
+            if (isset($input['price_per_night'])) $updateData['price_per_night'] = (float)$input['price_per_night'];
+            if (isset($input['room_type'])) $updateData['room_type'] = trim($input['room_type']);
+            if (isset($input['capacity'])) $updateData['capacity'] = (int)$input['capacity'];
+            if (isset($input['description'])) $updateData['description'] = trim($input['description']);
+            if (isset($input['status'])) $updateData['status'] = trim($input['status']);
+            if ($picturePath !== null) $updateData['picture_support'] = $picturePath;
+            if ($facilityIds !== null) $updateData['facility_ids'] = $facilityIds;
+
+            $updatedRoom = $repo->updateRoom($roomId, $updateData);
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => "Unit '{$updatedRoom->getRoomName()}' updated successfully!",
+                'data' => $updatedRoom->toArray()
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Action 3: Toggle / Update status
+        if ($action === 'update_status' || $action === 'toggle_status') {
+            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : 0;
+            if ($roomId <= 0) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required']);
+                exit;
+            }
+
+            $currentRoom = $repo->getRoomById($roomId);
+            if (!$currentRoom) {
+                http_response_code(404);
+                echo json_encode(['status' => 'error', 'message' => "Room {$roomId} not found"]);
+                exit;
+            }
+
+            if ($action === 'toggle_status') {
+                $newStatus = ($currentRoom->getStatus() === 'maintenance') ? 'available' : 'maintenance';
+            } else {
+                $newStatus = isset($input['status']) ? trim($input['status']) : 'available';
+            }
+
+            $updated = $repo->updateRoomStatus($roomId, $newStatus);
+            if ($updated) {
+                $updatedRoom = $repo->getRoomById($roomId);
+                $statusLabel = ($newStatus === 'maintenance') ? 'Under Maintenance' : 'Available';
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => "Room {$roomId} marked as '{$statusLabel}'",
+                    'data' => $updatedRoom ? $updatedRoom->toArray() : null
+                ], JSON_PRETTY_PRINT);
+            } else {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Failed to update room status']);
+            }
+            exit;
+        }
+
+        // Action 4: Delete room
+        if ($action === 'delete') {
+            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : (isset($_GET['id']) ? (int)$_GET['id'] : 0);
+            $force = !empty($input['force']) || !empty($_GET['force']);
+
+            if ($roomId <= 0) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required for deletion']);
+                exit;
+            }
+
+            $result = $repo->deleteRoom($roomId, $force);
+            if ($result['success']) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => $result['message'],
+                    'room_id' => $roomId
+                ], JSON_PRETTY_PRINT);
+            } else {
+                http_response_code(409); // Conflict
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => $result['message'],
+                    'can_force' => true,
+                    'room_id' => $roomId
+                ], JSON_PRETTY_PRINT);
+            }
+            exit;
+        }
+
+        http_response_code(400);
+        echo json_encode([
+            'status' => 'error',
+            'message' => "Invalid or unrecognized action '{$action}'"
+        ], JSON_PRETTY_PRINT);
+        exit;
+    } 
+    else {
+        http_response_code(405);
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'Method not allowed'
+        ], JSON_PRETTY_PRINT);
+        exit;
+    }
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode([
+        'status' => 'error',
+        'message' => 'Server error: ' . $e->getMessage()
+    ], JSON_PRETTY_PRINT);
+    exit;
+}
+?>

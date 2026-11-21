@@ -14,13 +14,13 @@
 
         <div class="footer_col">
             <h3 class="footer_col_title">Accomodations</h3>
-            <a href="" class="footer_col_link">Home</a>
-            <a href="" class="footer_col_link">Browser Suites</a>
+            <a href="/Mini_Project/Homestay/public/index.php?page=home" class="footer_col_link">Home</a>
+            <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="footer_col_link">Browse Suites</a>
         </div>
 
         <div class="footer_col">
             <h3 class="footer_col_title">Portal</h3>
-            <a href="" class="footer_col_link">Customer Portal</a>
+            <a href="/Mini_Project/Homestay/public/resident.php" class="footer_col_link">Customer Portal</a>
             <a href="" class="footer_col_link">Staff Board</a>
             <a href="" class="footer_col_link">Management</a>
         </div>

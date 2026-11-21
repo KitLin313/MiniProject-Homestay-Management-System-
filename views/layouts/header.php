@@ -1,34 +1,174 @@
+<?php
+    $role = $_SESSION["role"] ?? "customer";
+    $currentPage = $currentPage ?? ($_GET['page'] ?? 'home');
+
+    // Setup role-specific info and fallbacks
+    if ($role === "admin") {
+        $userName = $_SESSION["name"] ?? "Admin Supervisor";
+        $userRoleSubtitle = $_SESSION["email"] ?? "admin@goldenhomestay.com";
+        $avatarClass = "avatar_admin";
+        $defaultInitials = "AD";
+    } elseif ($role === "staff") {
+        $userName = $_SESSION["name"] ?? "Kamal Aris";
+        $userRoleSubtitle = "Senior Technician (Staff)";
+        $avatarClass = "avatar_staff";
+        $defaultInitials = "KM";
+    } else {
+        $userName = $_SESSION["name"] ?? "Alex Tan";
+        $userRoleSubtitle = "Passenger Profile";
+        $avatarClass = "avatar_customer";
+        $defaultInitials = "AT";
+    }
+
+    // Extract initials from name if available
+    $nameParts = array_filter(explode(" ", trim($userName)));
+    if (count($nameParts) >= 2) {
+        $userInitials = strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1));
+    } elseif (count($nameParts) === 1) {
+        $userInitials = strtoupper(substr($nameParts[0], 0, 2));
+    } else {
+        $userInitials = $defaultInitials;
+    }
+?>
 <header class="header">
     <div class="header_container">
+        <!-- Brand Logo -->
         <div class="brand_container">
-            <span class="brand_icon">🏨</span>
-            <h3 class="brand_title">Golden Homestay</h3>
+            <a href="/Mini_Project/Homestay/public/index.php" class="home_btn">
+                <span class="brand_icon">🏨</span>
+                <h3 class="brand_title">Golden Homestay</h3>
+            </a>
+
+            <?php if ($role === "admin"): ?>
+                <span class="admin_console_tag">Admin Console</span>
+            <?php endif; ?>
         </div>
 
-        <div class="nav_bar">
-            <a href="" class="nav_link">Home</a>
-            <a href="" class="nav_link">Suites</a>
-            <a href="" class="nav_link">Resident Portal</a>
-        </div>
-        
-        <div class="header_actions">
-            <button class="cart">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-cart" viewBox="0 0 16 16">
-                    <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-                </svg>
-                <p>Cart</p>
-            </button>
+        <?php if ($role === "customer"): ?>
+            <!-- Customer Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
+            <div class="nav_menu" id="Nav_bar">
+                <nav class="nav_bar">
+                    <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
+                    <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Suites & Rates</a>
+                    <a href="/Mini_Project/Homestay/public/resident.php" class="nav_link <?= ($currentPage === 'resident') ? 'active' : '' ?>">Guest Portal</a>
+                    <a href="/Mini_Project/Homestay/public/checkout.php" class="nav_link <?= ($currentPage === 'checkout') ? 'active' : '' ?>">Checkout</a>
+                </nav>
 
-            <div class="profile">
-                <button class="profile_btn"><b>Username</b> ></button>
+                <!-- Mobile only: Profile & Logout inside the dropdown -->
+                <div class="mobile_user_actions">
+                    <div class="user_profile">
+                        <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                        <div class="profile_details">
+                            <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                            <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                        </div>
+                    </div>
+                    <button class="logout_btn" title="Logout">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
+                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z" />
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </div>
             </div>
 
-            <button class="logout_btn">
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
-                    <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
-                    <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
-                </svg>
-            </button>
+        <?php elseif ($role === "staff"): ?>
+            <!-- Staff Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
+            <div class="nav_menu" id="Nav_bar">
+                <nav class="nav_bar">
+                    <a href="/Mini_Project/Homestay/public/index.php" class="nav_link">Home</a>
+                    <a href="" class="nav_link active">Staff Board</a>
+                    <a href="" class="nav_link">Management</a>
+                </nav>
+
+                <!-- Mobile only: Profile & Logout inside the dropdown -->
+                <div class="mobile_user_actions">
+                    <div class="user_profile">
+                        <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                        <div class="profile_details">
+                            <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                            <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                        </div>
+                    </div>
+                    <button class="logout_btn" title="Logout">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
+                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z" />
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+
+        <?php elseif ($role === "admin"): ?>
+            <!-- Admin Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
+            <div class="nav_menu" id="Nav_bar">
+                <nav class="nav_bar">
+                    <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
+                    <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
+                    <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>
+                </nav>
+
+                <!-- Mobile only: Profile & Logout inside the dropdown -->
+                <div class="mobile_user_actions">
+                    <div class="user_profile">
+                        <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                        <div class="profile_details">
+                            <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                            <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                        </div>
+                    </div>
+                    <button class="logout_btn" title="Logout">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
+                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z" />
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Header Actions (Right) -->
+        <div class="header_actions">
+            <?php if ($role === "customer"): ?>
+                <!-- Family Cart Button -->
+                <button class="cart" title="View Cart">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-cart3" viewBox="0 0 16 16">
+                        <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                    </svg>
+                    <span class="cart_label">Family Cart</span>
+                    <span class="cart_badge" id="Cart_badge">2</span>
+                </button>
+            <?php endif; ?>
+
+            <!-- Desktop User Profile & Logout -->
+            <div class="desktop_user_actions">
+                <div class="user_profile">
+                    <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                    <div class="profile_details">
+                        <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                        <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                    </div>
+                </div>
+
+                <button class="logout_btn" title="Logout">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
+                        <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z" />
+                    </svg>
+                </button>
+            </div>
+
+            <?php if ($role === "customer" || $role === "staff" || $role === "admin"): ?>
+                <!-- Mobile 3-Dot Toggle Button -->
+                <button class="three_dot_btn_header" id="Three_dot_btn_header" aria-label="Toggle menu" title="More options">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-three-dots-vertical" viewBox="0 0 16 16">
+                        <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0" />
+                    </svg>
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 </header>
