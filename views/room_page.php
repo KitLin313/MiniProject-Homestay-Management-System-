@@ -13,9 +13,11 @@
     // Initial filter parameters from GET (allows direct URL filtering)
     $filterType = $_GET['type'] ?? 'all';
     $filterStatus = $_GET['status'] ?? 'all';
+    $filterCheckIn = $_GET['check_in'] ?? ($_GET['checkin'] ?? date('Y-m-d', strtotime('+1 day')));
+    $filterCheckOut = $_GET['check_out'] ?? ($_GET['checkout'] ?? date('Y-m-d', strtotime('+4 days')));
 
-    // Fetch live data via RoomRepository
-    $allRooms = $roomRepo->getAllRooms();
+    // Fetch live data via RoomRepository with dynamic date-range availability
+    $allRooms = $roomRepo->getAllRooms($filterStatus, $filterType, $filterCheckIn, $filterCheckOut);
     $distinctTypes = $roomRepo->getRoomTypes();
 
     include(__DIR__ . "/layouts/head.php");
@@ -65,10 +67,39 @@
         <div class="rooms_headline_row">
             <div>
                 <h2 class="rooms_headline_title">Available Homestay Suites</h2>
-                <p class="rooms_headline_subtitle">Choose your stay dates. Prices are calculated dynamically with 6% Service Tax (SST) and zero hidden deposit.</p>
+                <p class="rooms_headline_subtitle">
+                    Showing availability for stay: <strong><?= date('d M Y', strtotime($filterCheckIn)) ?></strong> &rarr; <strong><?= date('d M Y', strtotime($filterCheckOut)) ?></strong>. Rooms booked on other dates remain free to reserve!
+                </p>
             </div>
 
-            <div class="rooms_filter_group">
+            <div class="rooms_filter_group" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                <!-- Stay Date Range Picker -->
+                <div style="display: inline-flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span style="font-size: 0.8rem; font-weight: 700; color: #4338ca; display: inline-flex; align-items: center; gap: 4px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/></svg>
+                        Dates:
+                    </span>
+                    <input 
+                        type="date" 
+                        id="filter_checkin" 
+                        value="<?= htmlspecialchars($filterCheckIn) ?>" 
+                        min="<?= date('Y-m-d') ?>" 
+                        style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 6px; font-size: 0.82rem; font-family: inherit; color: #1e293b;"
+                        onchange="onDateRangeFilterChanged()"
+                        title="Check-In Date"
+                    >
+                    <span style="color: #94a3b8; font-weight: 700;">&rarr;</span>
+                    <input 
+                        type="date" 
+                        id="filter_checkout" 
+                        value="<?= htmlspecialchars($filterCheckOut) ?>" 
+                        min="<?= date('Y-m-d', strtotime('+1 day')) ?>" 
+                        style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 6px; font-size: 0.82rem; font-family: inherit; color: #1e293b;"
+                        onchange="onDateRangeFilterChanged()"
+                        title="Check-Out Date"
+                    >
+                </div>
+
                 <select class="filter_select" id="filter_type" onchange="filterRooms()">
                     <option value="all" <?= ($filterType === 'all') ? 'selected' : '' ?>>All Suite Types</option>
                     <?php foreach ($distinctTypes as $type): ?>
@@ -81,7 +112,7 @@
                 <select class="filter_select" id="filter_status" onchange="filterRooms()">
                     <option value="all" <?= ($filterStatus === 'all') ? 'selected' : '' ?>>Status: All</option>
                     <option value="available" <?= ($filterStatus === 'available') ? 'selected' : '' ?>>Available Only</option>
-                    <option value="booked" <?= ($filterStatus === 'booked' || $filterStatus === 'occupied') ? 'selected' : '' ?>>Booked</option>
+                    <option value="booked" <?= ($filterStatus === 'booked' || $filterStatus === 'occupied') ? 'selected' : '' ?>>Booked for Dates</option>
                     <option value="maintenance" <?= ($filterStatus === 'maintenance') ? 'selected' : '' ?>>Maintenance</option>
                 </select>
             </div>
@@ -235,7 +266,7 @@
                                     <button 
                                         type="button" 
                                         class="btn_reserve" 
-                                        onclick="openReserveModal('<?= htmlspecialchars($roomId) ?>', '<?= htmlspecialchars($suiteCode) ?>', '<?= htmlspecialchars($displayTitle) ?>', <?= floatval($room->getPricePerNight()) ?>)"
+                                        onclick="handleReserveClick('<?= htmlspecialchars($roomId) ?>', '<?= htmlspecialchars($suiteCode) ?>', '<?= htmlspecialchars($displayTitle) ?>', <?= floatval($room->getPricePerNight()) ?>)"
                                         title="Reserve this suite now"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
@@ -265,7 +296,7 @@
                                 <button 
                                     type="button" 
                                     class="btn_add_cart" 
-                                    onclick="addRoomToFamilyCart('<?= htmlspecialchars($roomId) ?>', '<?= htmlspecialchars($suiteCode) ?>', '<?= htmlspecialchars($displayTitle) ?>', <?= floatval($room->getPricePerNight()) ?>, '<?= htmlspecialchars($room->getCapacity()) ?> Guests', '<?= htmlspecialchars($localImg) ?>', '<?= htmlspecialchars($fallbackImg) ?>')"
+                                    onclick="handleAddToCartClick('<?= htmlspecialchars($roomId) ?>', '<?= htmlspecialchars($suiteCode) ?>', '<?= htmlspecialchars($displayTitle) ?>', <?= floatval($room->getPricePerNight()) ?>, '<?= htmlspecialchars($room->getCapacity()) ?> Guests', '<?= htmlspecialchars($localImg) ?>', '<?= htmlspecialchars($fallbackImg) ?>')"
                                     title="Add suite to family booking cart"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -401,6 +432,9 @@
                 </select>
             </div>
 
+            <!-- Live Availability Warning / Success Indicator -->
+            <div id="modal_date_avail_status" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 14px; font-weight: 600;"></div>
+
             <!-- Dynamic Price Breakdown Box (Subtotal + 6% SST = Grand Total) -->
             <div class="calc_box">
                 <div class="calc_row">
@@ -427,7 +461,7 @@
 
             <!-- Action Buttons -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="proceedToSingleCheckout()">
+                <button type="button" class="btn_reserve" id="btn_modal_proceed_checkout" style="width: 100%; padding: 11px;" onclick="proceedToSingleCheckout()">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                         <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v1h14V4a1 1 0 0 0-1-1zm13 4H1v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z"/>
                         <path d="M2 10a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>
@@ -436,7 +470,8 @@
                 </button>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="btn_details" style="flex: 1;" onclick="closeModal('Room_reserve_modal')">Cancel</button>
-                    <button type="button" class="btn_add_cart" style="flex: 1;" onclick="addCurrentReserveToCart()">Add to Family Cart</button>
+                    <button type="button" class="btn_add_cart" id="btn_modal_add_cart" style="flex: 1;" onclick="addCurrentReserveToCart()">Add to Family Cart</button>
+                </div>
                 </div>
             </div>
         </div>
@@ -525,11 +560,13 @@
         const checkoutDate = new Date(checkinDate);
         checkoutDate.setDate(checkinDate.getDate() + 3); // 3 nights default
 
+        const topCin = document.getElementById('filter_checkin');
+        const topCout = document.getElementById('filter_checkout');
         const checkinInput = document.getElementById('booking_checkin');
         const checkoutInput = document.getElementById('booking_checkout');
         if (checkinInput && checkoutInput) {
-            checkinInput.value = checkinDate.toISOString().split('T')[0];
-            checkoutInput.value = checkoutDate.toISOString().split('T')[0];
+            checkinInput.value = (topCin && topCin.value) ? topCin.value : checkinDate.toISOString().split('T')[0];
+            checkoutInput.value = (topCout && topCout.value) ? topCout.value : checkoutDate.toISOString().split('T')[0];
             activeReserveState.checkIn = checkinInput.value;
             activeReserveState.checkOut = checkoutInput.value;
         }
@@ -551,8 +588,33 @@
     }
 
     // -------------------------------------------------------------------------
-    // 1. Dynamic Room Filtering (Type & Status)
+    // 1. Dynamic Date Range & Room Filtering
     // -------------------------------------------------------------------------
+    function onDateRangeFilterChanged() {
+        const checkinInput = document.getElementById('filter_checkin');
+        const checkoutInput = document.getElementById('filter_checkout');
+        if (!checkinInput || !checkoutInput) return;
+
+        const d1 = new Date(checkinInput.value);
+        const d2 = new Date(checkoutInput.value);
+        if (d2 <= d1) {
+            const nextDay = new Date(d1);
+            nextDay.setDate(d1.getDate() + 1);
+            checkoutInput.value = nextDay.toISOString().split('T')[0];
+        }
+
+        const type = document.getElementById('filter_type').value;
+        const status = document.getElementById('filter_status').value;
+
+        // Reload page with new dates to get live availability from MySQL
+        const params = new URLSearchParams(window.location.search);
+        params.set('check_in', checkinInput.value);
+        params.set('check_out', checkoutInput.value);
+        params.set('type', type);
+        params.set('status', status);
+        window.location.search = params.toString();
+    }
+
     function filterRooms() {
         const typeFilter = document.getElementById('filter_type').value;
         const statusFilter = document.getElementById('filter_status').value;
@@ -614,11 +676,11 @@
         const actionBox = document.getElementById('modal_action_buttons');
         if (suite.status === 'available') {
             actionBox.innerHTML = `
-                <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="closeModal('Room_details_modal'); openReserveModal('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price})">
+                <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="closeModal('Room_details_modal'); handleReserveClick('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price})">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/></svg>
                     Reserve This Suite
                 </button>
-                <button type="button" class="btn_add_cart" style="width: 100%;" onclick="closeModal('Room_details_modal'); addRoomToFamilyCart('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price}, '${suite.capacity} Guests', '${suite.image}', '${suite.fallback}')">
+                <button type="button" class="btn_add_cart" style="width: 100%;" onclick="closeModal('Room_details_modal'); handleAddToCartClick('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price}, '${suite.capacity} Guests', '${suite.image}', '${suite.fallback}')">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>
                     Add to Family Cart
                 </button>
@@ -632,7 +694,7 @@
         } else {
             actionBox.innerHTML = `
                 <button type="button" class="btn_booked_disabled" style="width: 100%; padding: 11px;" disabled>
-                    Currently Booked / Occupied
+                    Booked for Selected Dates
                 </button>
             `;
         }
@@ -641,19 +703,65 @@
     }
 
     // -------------------------------------------------------------------------
-    // 3. Stay Configuration & Calculation Modal
+    // 3. Stay Configuration & Reservation Entry Points
     // -------------------------------------------------------------------------
+    function handleReserveClick(roomId, code, name, price) {
+        if (!window.IS_LOGGED_IN) {
+            openLoginModal({
+                nextAction: 'reserve_modal',
+                roomId: roomId,
+                code: code,
+                name: name,
+                price: price
+            });
+            return;
+        }
+        openReserveModal(roomId, code, name, price);
+    }
+
+    function handleAddToCartClick(roomId, code, name, rate, capacity, img, fallback) {
+        if (!window.IS_LOGGED_IN) {
+            openLoginModal({
+                nextAction: 'cart',
+                roomId: roomId,
+                code: code,
+                name: name,
+                price: parseFloat(rate),
+                capacity: capacity,
+                img: img,
+                fallback: fallback
+            });
+            return;
+        }
+        addRoomToFamilyCart(roomId, code, name, rate, capacity, img, fallback);
+    }
+
     function openReserveModal(roomId, code, name, price) {
         activeReserveState.roomId = roomId;
         activeReserveState.suiteCode = code;
         activeReserveState.name = name;
         activeReserveState.rate = parseFloat(price);
 
+        // Preload dates from top filter bar if present
+        const topCin = document.getElementById('filter_checkin');
+        const topCout = document.getElementById('filter_checkout');
+        const modalCin = document.getElementById('booking_checkin');
+        const modalCout = document.getElementById('booking_checkout');
+
+        if (topCin && modalCin && topCin.value) {
+            modalCin.value = topCin.value;
+            activeReserveState.checkIn = topCin.value;
+        }
+        if (topCout && modalCout && topCout.value) {
+            modalCout.value = topCout.value;
+            activeReserveState.checkOut = topCout.value;
+        }
+
         document.getElementById('reserve_suite_code').textContent = code;
         document.getElementById('reserve_suite_name').textContent = name;
         document.getElementById('reserve_suite_rate').textContent = `RM ${activeReserveState.rate.toFixed(2)} / night`;
 
-        recalculateStaySummary();
+        handleDateChange();
         document.getElementById('Room_reserve_modal').classList.add('is_active');
     }
 
@@ -666,7 +774,6 @@
         const d2 = new Date(checkoutInput.value);
 
         if (d2 <= d1) {
-            // Auto advance checkout by 1 day
             const nextDay = new Date(d1);
             nextDay.setDate(d1.getDate() + 1);
             checkoutInput.value = nextDay.toISOString().split('T')[0];
@@ -684,6 +791,42 @@
         }
 
         recalculateStaySummary();
+        checkModalRoomAvailability();
+    }
+
+    function checkModalRoomAvailability() {
+        const state = activeReserveState;
+        if (!state.roomId || !state.checkIn || !state.checkOut) return;
+
+        const statusBox = document.getElementById('modal_date_avail_status');
+        const btnCheckout = document.getElementById('btn_modal_proceed_checkout');
+        const btnAddCart = document.getElementById('btn_modal_add_cart');
+
+        fetch(`/Mini_Project/Homestay/public/api/rooms.php?action=check_availability&room_id=${encodeURIComponent(state.roomId)}&check_in=${encodeURIComponent(state.checkIn)}&check_out=${encodeURIComponent(state.checkOut)}`)
+            .then(res => res.json())
+            .then(data => {
+                if (!statusBox) return;
+                statusBox.style.display = 'block';
+
+                if (data.available) {
+                    statusBox.style.background = '#ecfdf5';
+                    statusBox.style.color = '#065f46';
+                    statusBox.style.border = '1px solid #a7f3d0';
+                    statusBox.innerHTML = `<span>✓</span> <strong>Available:</strong> Unit is completely free from ${state.checkIn} to ${state.checkOut}!`;
+                    if (btnCheckout) btnCheckout.disabled = false;
+                    if (btnAddCart) btnAddCart.disabled = false;
+                } else {
+                    statusBox.style.background = '#fef2f2';
+                    statusBox.style.color = '#991b1b';
+                    statusBox.style.border = '1px solid #f87171';
+                    statusBox.innerHTML = `<span>⚠️</span> <strong>Unavailable:</strong> ${data.message || 'Already reserved for these dates.'}`;
+                    if (btnCheckout) btnCheckout.disabled = true;
+                    if (btnAddCart) btnAddCart.disabled = true;
+                }
+            })
+            .catch(() => {
+                if (statusBox) statusBox.style.display = 'none';
+            });
     }
 
     function handleQuickDurationChange() {
@@ -702,6 +845,7 @@
         }
 
         recalculateStaySummary();
+        checkModalRoomAvailability();
     }
 
     function recalculateStaySummary() {
@@ -719,14 +863,39 @@
     // Proceed directly to Checkout with parameters
     function proceedToSingleCheckout() {
         const state = activeReserveState;
+        if (!window.IS_LOGGED_IN) {
+            closeModal('Room_reserve_modal');
+            openLoginModal({
+                nextAction: 'checkout',
+                roomId: state.roomId,
+                checkIn: state.checkIn,
+                checkOut: state.checkOut,
+                nights: state.nights
+            });
+            return;
+        }
         showToast('Proceeding directly to payment checkout...', 'info');
         setTimeout(() => {
-            window.location.href = `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(state.roomId)}&code=${encodeURIComponent(state.suiteCode)}&name=${encodeURIComponent(state.name)}&price=${state.rate}&checkin=${state.checkIn}&checkout=${state.checkOut}&nights=${state.nights}`;
+            window.location.href = `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(state.roomId)}&code=${encodeURIComponent(state.suiteCode)}&name=${encodeURIComponent(state.name)}&price=${state.rate}&check_in=${state.checkIn}&check_out=${state.checkOut}&nights=${state.nights}`;
         }, 400);
     }
 
     function addCurrentReserveToCart() {
         const state = activeReserveState;
+        if (!window.IS_LOGGED_IN) {
+            closeModal('Room_reserve_modal');
+            openLoginModal({
+                nextAction: 'cart',
+                roomId: state.roomId,
+                code: state.suiteCode,
+                name: state.name,
+                price: state.rate,
+                capacity: '1-2 Guests',
+                img: `/Mini_Project/Homestay/public/assest/images/rooms/room_${state.roomId}.jpg`,
+                fallback: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'
+            });
+            return;
+        }
         BookingCart.add({
             id: state.suiteCode,
             roomId: state.roomId,
@@ -973,15 +1142,37 @@
     };
 
     function addRoomToFamilyCart(roomId, code, name, rate, capacity, img, fallback) {
+        if (!window.IS_LOGGED_IN) {
+            openLoginModal({
+                nextAction: 'cart',
+                roomId: roomId,
+                code: code,
+                name: name,
+                price: parseFloat(rate),
+                capacity: capacity,
+                img: img,
+                fallback: fallback
+            });
+            return;
+        }
+
+        const topCin = document.getElementById('filter_checkin')?.value || BookingCart.globalCheckIn || getCartDateOffset(1);
+        const topCout = document.getElementById('filter_checkout')?.value;
+        let nights = 3;
+        if (topCin && topCout) {
+            const diff = (new Date(topCout).getTime() - new Date(topCin).getTime()) / (1000 * 3600 * 24);
+            if (diff > 0) nights = Math.round(diff);
+        }
+
         BookingCart.add({
             id: code,
             roomId: roomId,
             name: name,
             rate: parseFloat(rate),
             capacity: capacity,
-            checkIn: BookingCart.globalCheckIn || getCartDateOffset(1),
-            checkOut: calcCartCheckOutDate(BookingCart.globalCheckIn || getCartDateOffset(1), 3),
-            nights: 3,
+            checkIn: topCin,
+            checkOut: topCout || calcCartCheckOutDate(topCin, nights),
+            nights: nights,
             image: img || fallback
         });
     }
@@ -1011,6 +1202,13 @@
     function proceedCartCheckout() {
         if (BookingCart.items.length === 0) {
             showToast('Your booking cart is empty.');
+            return;
+        }
+        if (!window.IS_LOGGED_IN) {
+            closeCartDrawer();
+            openLoginModal({
+                nextAction: 'cart_checkout'
+            });
             return;
         }
         showToast(`Proceeding to multi-room family checkout for ${BookingCart.items.length} suites...`, 'info');

@@ -97,6 +97,34 @@ class ReservationRepository {
             if (!$roomData) {
                 return ['success' => false, 'message' => "Room ID {$roomId} does not exist."];
             }
+
+            // Check physical/admin status (maintenance)
+            if (strtolower($roomData['status']) === 'maintenance') {
+                return ['success' => false, 'message' => "Room '{$roomData['room_name']}' is currently under maintenance and cannot be reserved."];
+            }
+
+            // Date-range conflict check:
+            // An overlap occurs when: existing_check_in < requested_check_out AND existing_check_out > requested_check_in
+            $checkStmt = $this->conn->prepare("
+                SELECT rr.check_in_date, rr.check_out_date 
+                FROM room_reservations rr
+                WHERE rr.room_id = ? 
+                  AND rr.check_in_date < ? 
+                  AND rr.check_out_date > ?
+                LIMIT 1
+            ");
+            $checkStmt->bind_param("iss", $roomId, $checkOutDateFormatted, $checkInDateFormatted);
+            $checkStmt->execute();
+            $conflict = $checkStmt->get_result()->fetch_assoc();
+            $checkStmt->close();
+
+            if ($conflict) {
+                return [
+                    'success' => false, 
+                    'message' => "Room '{$roomData['room_name']}' is already booked from {$conflict['check_in_date']} to {$conflict['check_out_date']}. Please choose different dates."
+                ];
+            }
+
             $roomDetails[] = $roomData;
             $calculatedSubtotal += ((float)$roomData['price_per_night'] * $durationNights);
         }
@@ -130,11 +158,11 @@ class ReservationRepository {
             $reservationId = $stmtRes->insert_id;
             $stmtRes->close();
 
-            // 2. Insert into room_reservations table & update room status
+            // 2. Insert into room_reservations table
+            // Note: Room availability is date-driven; we do NOT permanently lock rooms.status = 'occupied'
             $stmtRR = $this->conn->prepare("INSERT INTO room_reservations (room_id, reservation_id, check_in_date, duration, check_out_date) VALUES (?, ?, ?, ?, ?)");
-            $stmtRoomStatus = $this->conn->prepare("UPDATE rooms SET status = 'occupied' WHERE room_id = ?");
 
-            if (!$stmtRR || !$stmtRoomStatus) {
+            if (!$stmtRR) {
                 throw new Exception("Prepare room reservation failed: " . $this->conn->error);
             }
 
@@ -143,14 +171,8 @@ class ReservationRepository {
                 if (!$stmtRR->execute()) {
                     throw new Exception("Insert room_reservations failed for room {$roomId}: " . $stmtRR->error);
                 }
-
-                $stmtRoomStatus->bind_param("i", $roomId);
-                if (!$stmtRoomStatus->execute()) {
-                    throw new Exception("Update room status failed for room {$roomId}: " . $stmtRoomStatus->error);
-                }
             }
             $stmtRR->close();
-            $stmtRoomStatus->close();
 
             // 3. Insert into payments table
             $paymentStatus = 'completed';
@@ -402,9 +424,35 @@ class ReservationRepository {
     }
 
     /**
-     * Get all available rooms
+     * Get all available rooms, optionally filtered by date range
+     *
+     * @param string|null $checkInDate (Y-m-d)
+     * @param string|null $checkOutDate (Y-m-d)
+     * @return array
      */
-    public function getAvailableRooms() {
+    public function getAvailableRooms($checkInDate = null, $checkOutDate = null) {
+        if (!empty($checkInDate) && !empty($checkOutDate)) {
+            $sql = "SELECT r.room_id, r.room_name, r.price_per_night, r.room_type, r.capacity, r.description, r.picture_support, r.status 
+                    FROM rooms r
+                    WHERE r.status = 'available' 
+                      AND r.room_id NOT IN (
+                          SELECT rr.room_id 
+                          FROM room_reservations rr
+                          WHERE rr.check_in_date < ? AND rr.check_out_date > ?
+                      )
+                    ORDER BY r.room_id ASC";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param("ss", $checkOutDate, $checkInDate);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $rooms = [];
+            while ($row = $result->fetch_assoc()) {
+                $rooms[] = $row;
+            }
+            $stmt->close();
+            return $rooms;
+        }
+
         $sql = "SELECT room_id, room_name, price_per_night, room_type, capacity, description, picture_support, status 
                 FROM rooms 
                 WHERE status = 'available' 
@@ -417,6 +465,75 @@ class ReservationRepository {
             }
         }
         return $rooms;
+    }
+
+    /**
+     * Check if a specific room is available for a date range
+     *
+     * @param int $roomId
+     * @param string $checkInDate (Y-m-d)
+     * @param string $checkOutDate (Y-m-d)
+     * @param int|null $excludeReservationId
+     * @return array [available => bool, message => string]
+     */
+    public function isRoomAvailable($roomId, $checkInDate, $checkOutDate, $excludeReservationId = null) {
+        $roomId = (int)$roomId;
+        $room = $this->getRoomById($roomId);
+        if (!$room) {
+            return ['available' => false, 'message' => "Room not found."];
+        }
+        if (strtolower($room['status']) === 'maintenance') {
+            return ['available' => false, 'message' => "Room {$room['room_name']} is currently under maintenance."];
+        }
+
+        $sql = "SELECT rr.reservation_id, rr.check_in_date, rr.check_out_date 
+                FROM room_reservations rr
+                WHERE rr.room_id = ? 
+                  AND rr.check_in_date < ? 
+                  AND rr.check_out_date > ?";
+        if ($excludeReservationId) {
+            $sql .= " AND rr.reservation_id != " . (int)$excludeReservationId;
+        }
+        $sql .= " LIMIT 1";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("iss", $roomId, $checkOutDate, $checkInDate);
+        $stmt->execute();
+        $conflict = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if ($conflict) {
+            return [
+                'available' => false,
+                'message' => "Room {$room['room_name']} is already reserved from {$conflict['check_in_date']} to {$conflict['check_out_date']}."
+            ];
+        }
+
+        return ['available' => true, 'message' => "Room is available."];
+    }
+
+    /**
+     * Get all active and upcoming booked date ranges for a room
+     *
+     * @param int $roomId
+     * @return array
+     */
+    public function getRoomBookedDateRanges($roomId) {
+        $roomId = (int)$roomId;
+        $sql = "SELECT check_in_date, check_out_date, duration 
+                FROM room_reservations 
+                WHERE room_id = ? AND check_out_date >= CURDATE()
+                ORDER BY check_in_date ASC";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("i", $roomId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $ranges = [];
+        while ($row = $result->fetch_assoc()) {
+            $ranges[] = $row;
+        }
+        $stmt->close();
+        return $ranges;
     }
 
     /**

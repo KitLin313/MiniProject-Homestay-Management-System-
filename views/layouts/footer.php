@@ -42,5 +42,8 @@
         </div>
     </div>
 </footer>
+
+<?php include(__DIR__ . "/auth_modal.php"); ?>
+
 </body>
 </html>

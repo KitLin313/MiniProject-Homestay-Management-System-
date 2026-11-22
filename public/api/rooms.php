@@ -2,8 +2,10 @@
 header('Content-Type: application/json; charset=utf-8');
 
 require_once(__DIR__ . "/../../app/repository/RoomRepository.php");
+require_once(__DIR__ . "/../../app/repository/ReservationRepository.php");
 
 $repo = new RoomRepository();
+$resRepo = new ReservationRepository();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
@@ -12,10 +14,43 @@ try {
 
         // Option 1: Return room inventory stats
         if ($action === 'stats' || isset($_GET['stats'])) {
-            $stats = $repo->getRoomStats();
+            $checkIn = $_GET['check_in'] ?? null;
+            $checkOut = $_GET['check_out'] ?? null;
+            $stats = $repo->getRoomStats($checkIn, $checkOut);
             echo json_encode([
                 'status' => 'success',
                 'data' => $stats
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Option: Check single room availability for a date range
+        if ($action === 'check_availability') {
+            $roomId = (int)($_GET['room_id'] ?? 0);
+            $checkIn = $_GET['check_in'] ?? date('Y-m-d');
+            $checkOut = $_GET['check_out'] ?? date('Y-m-d', strtotime('+1 day'));
+
+            $availResult = $resRepo->isRoomAvailable($roomId, $checkIn, $checkOut);
+            echo json_encode([
+                'status' => 'success',
+                'room_id' => $roomId,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'available' => $availResult['available'],
+                'message' => $availResult['message']
+            ], JSON_PRETTY_PRINT);
+            exit;
+        }
+
+        // Option: Get booked date ranges for a room
+        if ($action === 'booked_dates') {
+            $roomId = (int)($_GET['room_id'] ?? 0);
+            $ranges = $resRepo->getRoomBookedDateRanges($roomId);
+            echo json_encode([
+                'status' => 'success',
+                'room_id' => $roomId,
+                'count' => count($ranges),
+                'data' => $ranges
             ], JSON_PRETTY_PRINT);
             exit;
         }
@@ -45,7 +80,9 @@ try {
         // Option 4: Get single room by ID
         if (isset($_GET['id'])) {
             $roomId = (int)$_GET['id'];
-            $room = $repo->getRoomById($roomId);
+            $checkIn = $_GET['check_in'] ?? null;
+            $checkOut = $_GET['check_out'] ?? null;
+            $room = $repo->getRoomById($roomId, $checkIn, $checkOut);
 
             if ($room) {
                 echo json_encode([
@@ -62,11 +99,13 @@ try {
             exit;
         }
 
-        // Option 5: Get all rooms with optional filters
+        // Option 5: Get all rooms with optional filters and dates
         $status = $_GET['status'] ?? null;
         $type = $_GET['type'] ?? null;
+        $checkIn = $_GET['check_in'] ?? null;
+        $checkOut = $_GET['check_out'] ?? null;
 
-        $rooms = $repo->getAllRooms($status, $type);
+        $rooms = $repo->getAllRooms($status, $type, $checkIn, $checkOut);
         $data = array_map(function($r) {
             return $r->toArray();
         }, $rooms);
@@ -76,7 +115,9 @@ try {
             'count' => count($data),
             'filters' => [
                 'status' => $status ?: 'all',
-                'type' => $type ?: 'all'
+                'type' => $type ?: 'all',
+                'check_in' => $checkIn,
+                'check_out' => $checkOut
             ],
             'data' => $data
         ], JSON_PRETTY_PRINT);

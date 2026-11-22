@@ -44,9 +44,15 @@ try {
 
     $roomIds = array_values(array_filter(array_map('intval', $rawRooms)));
 
-    // Fallback if no room selected: pick first available room
+    // Parse dates and duration
+    $checkInDate = !empty($input['check_in_date']) ? $input['check_in_date'] : date('Y-m-d');
+    $duration = !empty($input['duration']) ? (int)$input['duration'] : (!empty($input['duration_nights']) ? (int)$input['duration_nights'] : 3);
+    $checkOutDate = date('Y-m-d', strtotime($checkInDate . " +{$duration} days"));
+    $paymentMethod = !empty($input['payment_method']) ? trim($input['payment_method']) : 'Credit Card';
+
+    // Fallback if no room selected: pick first available room for the requested dates
     if (empty($roomIds)) {
-        $available = $repo->getAvailableRooms();
+        $available = $repo->getAvailableRooms($checkInDate, $checkOutDate);
         if (!empty($available)) {
             $roomIds = [(int)$available[0]['room_id']];
         } else {
@@ -54,11 +60,6 @@ try {
             $roomIds = [102];
         }
     }
-
-    // Parse dates and duration
-    $checkInDate = !empty($input['check_in_date']) ? $input['check_in_date'] : date('Y-m-d');
-    $duration = !empty($input['duration']) ? (int)$input['duration'] : (!empty($input['duration_nights']) ? (int)$input['duration_nights'] : 3);
-    $paymentMethod = !empty($input['payment_method']) ? trim($input['payment_method']) : 'Credit Card';
 
     $subtotal = !empty($input['subtotal']) ? (float)$input['subtotal'] : 0.0;
     $taxes = !empty($input['taxes']) ? (float)$input['taxes'] : null;

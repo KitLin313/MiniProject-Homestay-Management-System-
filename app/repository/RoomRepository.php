@@ -34,16 +34,62 @@ class RoomRepository {
     }
 
     /**
-     * Fetch all rooms with attached facilities, with optional status and room type filtering.
-     * Uses prepared statements for SQL injection safety.
+     * Fetch all rooms with attached facilities, with optional status and room type filtering,
+     * dynamically computing availability based on check-in and check-out dates.
      *
      * @param string|null $status 'available', 'occupied', 'maintenance', or 'booked'
      * @param string|null $type room_type filter (e.g. 'Single Deluxe', 'Double Standard')
+     * @param string|null $checkInDate Check-in date (Y-m-d)
+     * @param string|null $checkOutDate Check-out date (Y-m-d)
      * @return Room[]
      */
-    public function getAllRooms($status = null, $type = null) {
+    public function getAllRooms($status = null, $type = null, $checkInDate = null, $checkOutDate = null) {
         if (!$this->conn) {
             return [];
+        }
+
+        // 1. Determine booked rooms for the given date range or for today
+        $bookedRoomIds = [];
+        if (!empty($checkInDate) && !empty($checkOutDate)) {
+            $stmtBooked = $this->conn->prepare("
+                SELECT DISTINCT room_id FROM room_reservations 
+                WHERE check_in_date < ? AND check_out_date > ?
+            ");
+            if ($stmtBooked) {
+                $stmtBooked->bind_param("ss", $checkOutDate, $checkInDate);
+                $stmtBooked->execute();
+                $resBooked = $stmtBooked->get_result();
+                while ($bRow = $resBooked->fetch_assoc()) {
+                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                }
+                $stmtBooked->close();
+            }
+        } elseif (!empty($checkInDate)) {
+            $nextDay = date('Y-m-d', strtotime($checkInDate . ' +1 day'));
+            $stmtBooked = $this->conn->prepare("
+                SELECT DISTINCT room_id FROM room_reservations 
+                WHERE check_in_date < ? AND check_out_date > ?
+            ");
+            if ($stmtBooked) {
+                $stmtBooked->bind_param("ss", $nextDay, $checkInDate);
+                $stmtBooked->execute();
+                $resBooked = $stmtBooked->get_result();
+                while ($bRow = $resBooked->fetch_assoc()) {
+                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                }
+                $stmtBooked->close();
+            }
+        } else {
+            $today = date('Y-m-d');
+            $resBooked = $this->conn->query("
+                SELECT DISTINCT room_id FROM room_reservations 
+                WHERE check_in_date <= '{$today}' AND check_out_date > '{$today}'
+            ");
+            if ($resBooked) {
+                while ($bRow = $resBooked->fetch_assoc()) {
+                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                }
+            }
         }
 
         $sql = "SELECT 
@@ -68,16 +114,6 @@ class RoomRepository {
         $params = [];
         $types = '';
 
-        if (!empty($status) && $status !== 'all') {
-            $normalizedStatus = strtolower(trim($status));
-            if ($normalizedStatus === 'booked') {
-                $normalizedStatus = 'occupied';
-            }
-            $where[] = "LOWER(r.status) = ?";
-            $params[] = $normalizedStatus;
-            $types .= 's';
-        }
-
         if (!empty($type) && $type !== 'all') {
             $where[] = "r.room_type = ?";
             $params[] = trim($type);
@@ -90,7 +126,7 @@ class RoomRepository {
 
         $sql .= " GROUP BY r.room_id ORDER BY r.room_id ASC";
 
-        $rooms = [];
+        $rawRooms = [];
 
         if (!empty($params)) {
             $stmt = $this->conn->prepare($sql);
@@ -99,7 +135,7 @@ class RoomRepository {
                 $stmt->execute();
                 $result = $stmt->get_result();
                 while ($row = $result->fetch_assoc()) {
-                    $rooms[] = $this->mapRowToRoom($row);
+                    $rawRooms[] = $row;
                 }
                 $stmt->close();
             }
@@ -107,21 +143,61 @@ class RoomRepository {
             $result = $this->conn->query($sql);
             if ($result) {
                 while ($row = $result->fetch_assoc()) {
-                    $rooms[] = $this->mapRowToRoom($row);
+                    $rawRooms[] = $row;
                 }
             }
+        }
+
+        $rooms = [];
+        $filterStatusNorm = (!empty($status) && $status !== 'all') ? strtolower(trim($status)) : null;
+        if ($filterStatusNorm === 'occupied') {
+            $filterStatusNorm = 'booked';
+        }
+
+        foreach ($rawRooms as $row) {
+            $roomObj = $this->mapRowToRoom($row);
+            $rId = $roomObj->getRoomId();
+            $staticStatus = strtolower($roomObj->getStatus());
+
+            // Compute dynamic status based on maintenance and date overlap
+            if ($staticStatus === 'maintenance') {
+                $effectiveStatus = 'maintenance';
+            } elseif (in_array($rId, $bookedRoomIds)) {
+                $effectiveStatus = 'occupied';
+            } else {
+                $effectiveStatus = 'available';
+            }
+
+            $roomObj->setStatus($effectiveStatus);
+
+            // Filter if status filter was provided
+            if ($filterStatusNorm !== null) {
+                if ($filterStatusNorm === 'available' && $effectiveStatus !== 'available') {
+                    continue;
+                }
+                if ($filterStatusNorm === 'booked' && $effectiveStatus !== 'occupied') {
+                    continue;
+                }
+                if ($filterStatusNorm === 'maintenance' && $effectiveStatus !== 'maintenance') {
+                    continue;
+                }
+            }
+
+            $rooms[] = $roomObj;
         }
 
         return $rooms;
     }
 
     /**
-     * Fetch a single room by its room_id, including its facilities.
+     * Fetch a single room by its room_id, including its facilities and date-specific status.
      *
      * @param int $roomId
+     * @param string|null $checkInDate
+     * @param string|null $checkOutDate
      * @return Room|null
      */
-    public function getRoomById($roomId) {
+    public function getRoomById($roomId, $checkInDate = null, $checkOutDate = null) {
         if (!$this->conn) {
             return null;
         }
@@ -162,6 +238,35 @@ class RoomRepository {
         }
 
         $stmt->close();
+
+        if ($room) {
+            $staticStatus = strtolower($room->getStatus());
+            if ($staticStatus !== 'maintenance') {
+                if (!empty($checkInDate) && !empty($checkOutDate)) {
+                    $stmtB = $this->conn->prepare("SELECT 1 FROM room_reservations WHERE room_id = ? AND check_in_date < ? AND check_out_date > ? LIMIT 1");
+                    $stmtB->bind_param("iss", $roomId, $checkOutDate, $checkInDate);
+                    $stmtB->execute();
+                    if ($stmtB->get_result()->fetch_row()) {
+                        $room->setStatus('occupied');
+                    } else {
+                        $room->setStatus('available');
+                    }
+                    $stmtB->close();
+                } else {
+                    $today = date('Y-m-d');
+                    $stmtB = $this->conn->prepare("SELECT 1 FROM room_reservations WHERE room_id = ? AND check_in_date <= ? AND check_out_date > ? LIMIT 1");
+                    $stmtB->bind_param("iss", $roomId, $today, $today);
+                    $stmtB->execute();
+                    if ($stmtB->get_result()->fetch_row()) {
+                        $room->setStatus('occupied');
+                    } else {
+                        $room->setStatus('available');
+                    }
+                    $stmtB->close();
+                }
+            }
+        }
+
         return $room;
     }
 
@@ -253,11 +358,14 @@ class RoomRepository {
     }
 
     /**
-     * Retrieve aggregate room inventory statistics for KPI ribbons.
+     * Retrieve aggregate room inventory statistics for KPI ribbons,
+     * calculating occupancy based on active reservations.
      *
+     * @param string|null $checkInDate
+     * @param string|null $checkOutDate
      * @return array
      */
-    public function getRoomStats() {
+    public function getRoomStats($checkInDate = null, $checkOutDate = null) {
         if (!$this->conn) {
             return [
                 'total' => 0,
@@ -268,36 +376,55 @@ class RoomRepository {
             ];
         }
 
+        // Count total rooms & maintenance
         $sql = "SELECT 
                     COUNT(*) AS total_rooms,
-                    SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) AS available_rooms,
-                    SUM(CASE WHEN status = 'occupied' THEN 1 ELSE 0 END) AS occupied_rooms,
-                    SUM(CASE WHEN status = 'maintenance' THEN 1 ELSE 0 END) AS maintenance_rooms
+                    SUM(CASE WHEN LOWER(status) = 'maintenance' THEN 1 ELSE 0 END) AS maintenance_rooms
                 FROM rooms";
+        $totalResult = $this->conn->query($sql);
+        $totalRow = $totalResult ? $totalResult->fetch_assoc() : [];
+        $total = (int)($totalRow['total_rooms'] ?? 0);
+        $maintenance = (int)($totalRow['maintenance_rooms'] ?? 0);
 
-        $result = $this->conn->query($sql);
-        if ($result && $row = $result->fetch_assoc()) {
-            $total = (int)$row['total_rooms'];
-            $occupied = (int)$row['occupied_rooms'];
-            $available = (int)$row['available_rooms'];
-            $maintenance = (int)$row['maintenance_rooms'];
-            $occRate = ($total > 0) ? round(($occupied / $total) * 100) : 0;
-
-            return [
-                'total' => $total,
-                'available' => $available,
-                'occupied' => $occupied,
-                'maintenance' => $maintenance,
-                'occupancy_rate' => $occRate
-            ];
+        // Count occupied rooms during dates or today
+        if (!empty($checkInDate) && !empty($checkOutDate)) {
+            $occStmt = $this->conn->prepare("
+                SELECT COUNT(DISTINCT rr.room_id) AS occupied_count
+                FROM room_reservations rr
+                JOIN rooms r ON rr.room_id = r.room_id
+                WHERE r.status != 'maintenance'
+                  AND rr.check_in_date < ? AND rr.check_out_date > ?
+            ");
+            if ($occStmt) {
+                $occStmt->bind_param("ss", $checkOutDate, $checkInDate);
+                $occStmt->execute();
+                $occRow = $occStmt->get_result()->fetch_assoc();
+                $occupied = (int)($occRow['occupied_count'] ?? 0);
+                $occStmt->close();
+            } else {
+                $occupied = 0;
+            }
+        } else {
+            $today = date('Y-m-d');
+            $occSql = "SELECT COUNT(DISTINCT rr.room_id) AS occupied_count
+                       FROM room_reservations rr
+                       JOIN rooms r ON rr.room_id = r.room_id
+                       WHERE r.status != 'maintenance'
+                         AND rr.check_in_date <= '{$today}' AND rr.check_out_date > '{$today}'";
+            $occRes = $this->conn->query($occSql);
+            $occRow = $occRes ? $occRes->fetch_assoc() : [];
+            $occupied = (int)($occRow['occupied_count'] ?? 0);
         }
 
+        $available = max(0, $total - $maintenance - $occupied);
+        $occRate = ($total > 0) ? round(($occupied / $total) * 100) : 0;
+
         return [
-            'total' => 0,
-            'available' => 0,
-            'occupied' => 0,
-            'maintenance' => 0,
-            'occupancy_rate' => 0
+            'total' => $total,
+            'available' => $available,
+            'occupied' => $occupied,
+            'maintenance' => $maintenance,
+            'occupancy_rate' => $occRate
         ];
     }
 

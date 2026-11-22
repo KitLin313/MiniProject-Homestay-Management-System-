@@ -63,13 +63,25 @@ if (empty($selectedRoomIds)) {
 $selectedRooms = [];
 $subtotal = 0.0;
 $durationNights = max(1, (int)($_GET['nights'] ?? ($_GET['duration'] ?? 3)));
-$checkInDate = $_GET['check_in'] ?? date('Y-m-d', strtotime('+1 day'));
+$checkInDate = $_GET['check_in'] ?? ($_GET['checkin'] ?? date('Y-m-d', strtotime('+1 day')));
 $checkInTimestamp = strtotime($checkInDate);
 if (!$checkInTimestamp) {
     $checkInDate = date('Y-m-d', strtotime('+1 day'));
     $checkInTimestamp = strtotime($checkInDate);
 }
-$checkOutDate = date('Y-m-d', strtotime("+{$durationNights} days", $checkInTimestamp));
+
+if (!empty($_GET['checkout']) || !empty($_GET['check_out'])) {
+    $rawOut = $_GET['checkout'] ?? $_GET['check_out'];
+    $outTimestamp = strtotime($rawOut);
+    if ($outTimestamp && $outTimestamp > $checkInTimestamp) {
+        $checkOutDate = date('Y-m-d', $outTimestamp);
+        $durationNights = max(1, (int)round(($outTimestamp - $checkInTimestamp) / (60 * 60 * 24)));
+    } else {
+        $checkOutDate = date('Y-m-d', strtotime("+{$durationNights} days", $checkInTimestamp));
+    }
+} else {
+    $checkOutDate = date('Y-m-d', strtotime("+{$durationNights} days", $checkInTimestamp));
+}
 
 foreach ($selectedRoomIds as $rid) {
     $r = $repo->getRoomById($rid);
@@ -135,6 +147,16 @@ include(__DIR__ . "/layouts/header.php");
 </div>
 
 <main class="checkout-page-container">
+    <?php if (!empty($bookingResult) && !$bookingResult['success']): ?>
+        <div style="background-color: #fef2f2; border: 1.5px solid #f87171; border-radius: 8px; padding: 14px 18px; margin-bottom: 24px; color: #991b1b; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 4px rgba(239,68,68,0.1);">
+            <i class="fas fa-triangle-exclamation" style="font-size: 1.5rem; color: #dc2626;"></i>
+            <div>
+                <strong style="font-size: 0.95rem; display: block;">Booking Collision / Availability Error</strong>
+                <p style="margin: 4px 0 0 0; font-size: 0.88rem; color: #7f1d1d;"><?= htmlspecialchars($bookingResult['message']) ?></p>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="checkout-grid">
 
         <!-- Left Column: Passenger Info & Payment Options -->

@@ -1,27 +1,30 @@
 <?php
     if(session_status() == PHP_SESSION_NONE){
         session_start();
-        
-        /* start from no login */
-        $_SESSION["log_in"] = false;
     }
 
     require_once(__DIR__ . "/../config/db/database.php");
 
-    /* Testing */
-    $sql = 'Select user_id, name, email, role FROM USERS where user_id = "1";';
+    // Handle logout action
+    if (isset($_GET['action']) && $_GET['action'] === 'logout') {
+        $_SESSION['log_in'] = false;
+        $_SESSION['role'] = 'guest';
+        unset($_SESSION['user_id'], $_SESSION['name'], $_SESSION['email']);
+        $redirect = $_GET['redirect'] ?? '/Mini_Project/Homestay/public/index.php';
+        header("Location: " . $redirect);
+        exit;
+    }
 
-    $result = mysqli_query($conn, $sql);
+    // Initialize guest state if no session exists
+    if (!isset($_SESSION["log_in"])) {
+        $_SESSION["log_in"] = false;
+        $_SESSION["role"] = "guest";
+        $_SESSION["user_id"] = null;
+        $_SESSION["name"] = "Guest";
+        $_SESSION["email"] = "";
+    }
 
-    $row = mysqli_fetch_assoc($result);
-
-    $_SESSION["user_id"] = $row["user_id"] ?? 4;
-    $_SESSION["role"] = $row["role"] ?? "customer";
-    $_SESSION["name"] = $row["name"] ?? "Alex Tan";
-    $_SESSION["email"] = $row["email"] ?? "alex.tan@gmail.com";
-    $_SESSION["log_in"] = true;
-
-    $page = $_GET['page'] ?? 'rooms';
+    $page = $_GET['page'] ?? 'home';
 
     if ($page === 'home') {
         include(__DIR__ . "/../views/home_page.php");
