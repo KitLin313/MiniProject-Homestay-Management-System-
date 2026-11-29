@@ -67,7 +67,7 @@
                     Welcome to Golden Homestay — providing exceptional stays for vacation passengers, holiday travelers, families, and short-or-extended stay guests. Fully furnished air-conditioned suites, keyless digital check-in, high-speed Wi-Fi, and personalized hospitality.
                 </p>
                 <div class="hero_cta_row">
-                    <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn_hero_primary">
+                    <a href="/Mini_Project/Homestay/public/index.php?page=rooms&status=available" class="btn_hero_primary">
                         <i class="fas fa-magnifying-glass"></i> Explore Available Suites
                     </a>
                     <a href="#featured" class="btn_hero_secondary">
@@ -85,6 +85,7 @@
 
                 <form action="/Mini_Project/Homestay/public/index.php" method="GET">
                     <input type="hidden" name="page" value="rooms">
+                    <input type="hidden" name="status" value="available">
 
                     <!-- Suite Category -->
                     <div class="search_input_group">
@@ -214,9 +215,39 @@
                         $suiteCode = $room->getSuiteCode();
                         $displayTitle = $titleMap[$room->getRoomType()] ?? $room->getRoomName();
 
-                        $localImg = "/Mini_Project/Homestay/public/assest/images/rooms/room_" . $rId . ".jpg";
+                        $localImg = SchemaHelper::resolveRoomImageUrl($room->getPictureSupport(), $rId);
                         $fallbackImg = $fallbackMap[$room->getRoomType()] ?? "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80";
                         $facilities = $room->getFacilities();
+
+                        $facilitiesArray = [];
+                        foreach ($facilities as $facItem) {
+                            $fName = $facItem->getFacilityName();
+                            $facilitiesArray[] = [
+                                'id' => $facItem->getFacilityId(),
+                                'name' => $fName,
+                                'category' => $facItem->getCategory(),
+                                'description' => $facItem->getDescription(),
+                                'icon' => getHomeFacilityIcon($fName)
+                            ];
+                        }
+
+                        $modalData = [
+                            'id' => $rId,
+                            'code' => $suiteCode,
+                            'name' => $displayTitle,
+                            'raw_name' => $room->getRoomName(),
+                            'type' => $room->getRoomType(),
+                            'price' => (float)$room->getPricePerNight(),
+                            'status' => $statusClass,
+                            'status_badge' => $statusBadge,
+                            'desc' => $room->getDescription(),
+                            'capacity' => $room->getCapacity(),
+                            'image' => $localImg,
+                            'fallback' => $fallbackImg,
+                            'amenities' => $facilitiesArray,
+                            'check_in' => $defaultCheckIn,
+                            'check_out' => $defaultCheckOut
+                        ];
                     ?>
                     <article class="room_card" style="box-shadow: 0 4px 12px rgba(15,23,42,0.05);">
                         <div class="card_img_wrapper">
@@ -227,6 +258,9 @@
                                 loading="lazy"
                             >
                             <span class="badge_status <?= $statusClass ?>">
+                                <?php if ($statusClass === 'maintenance'): ?>
+                                    <?= SchemaHelper::renderMaintenanceIcon(16) ?>
+                                <?php endif; ?>
                                 <?= htmlspecialchars($statusBadge) ?>
                             </span>
                             <span class="badge_suite_tag">
@@ -263,26 +297,28 @@
 
                             <div class="card_actions">
                                 <div class="action_btn_row">
-                                    <a 
-                                        href="/Mini_Project/Homestay/public/index.php?page=rooms&type=<?= urlencode($room->getRoomType()) ?>" 
+                                    <button 
+                                        type="button" 
                                         class="btn_details" 
-                                        style="text-decoration: none; justify-content: center;"
+                                        onclick="showHomeRoomDetails(<?= htmlspecialchars(json_encode($modalData), ENT_QUOTES) ?>)"
+                                        title="View full suite details"
                                     >
                                         <i class="fas fa-circle-info"></i> Details
-                                    </a>
+                                    </button>
 
                                     <?php if ($isAvailable): ?>
                                         <button 
                                             type="button" 
                                             class="btn_reserve" 
                                             style="justify-content: center; cursor: pointer;"
-                                            onclick="handleHomeBookNow('<?= $rId ?>', '<?= $defaultCheckIn ?>', '<?= $defaultCheckOut ?>', 3)"
+                                            onclick="handleHomeBookNow('<?= htmlspecialchars($rId, ENT_QUOTES) ?>', '<?= $defaultCheckIn ?>', '<?= $defaultCheckOut ?>', 3)"
                                         >
                                             <i class="fas fa-bolt"></i> Book Now
                                         </button>
                                     <?php elseif ($statusClass === 'maintenance'): ?>
-                                        <button type="button" class="btn_maintenance_disabled" disabled>
-                                            <i class="fas fa-screwdriver-wrench"></i> Maintenance
+                                        <button type="button" class="btn_maintenance_disabled" disabled title="Currently under scheduled maintenance">
+                                            <span class="maint_icon_chip"><?= SchemaHelper::renderMaintenanceIcon(19) ?></span>
+                                            <span>Maintenance</span>
                                         </button>
                                     <?php else: ?>
                                         <button type="button" class="btn_booked_disabled" disabled>
@@ -418,7 +454,122 @@
     </section>
 </main>
 
+<!-- Suite Details Lightbox Modal (Home Page) -->
+<div class="room_modal_overlay" id="Home_room_details_modal" onclick="if (event.target.id === 'Home_room_details_modal') closeHomeRoomDetails()">
+    <div class="room_modal_card modal_lg">
+        <div class="modal_header">
+            <h4 id="home_modal_suite_title"><span style="margin-right: 4px;">🏨</span> Suite Details</h4>
+            <button type="button" class="modal_close_btn" onclick="closeHomeRoomDetails()" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal_body">
+            <div class="modal_details_grid">
+                <div>
+                    <img id="home_modal_img" src="" alt="Suite preview" class="modal_room_img" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';">
+                    <p id="home_modal_desc" style="font-size: 0.88rem; color: #475569; line-height: 1.6; margin-bottom: 16px;"></p>
+
+                    <h5 class="modal_section_title">Attached Predefined Facilities</h5>
+                    <div id="home_modal_facilities_list" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;"></div>
+                </div>
+
+                <div>
+                    <div class="modal_spec_box">
+                        <h5 class="modal_section_title" style="margin-top: 0; margin-bottom: 12px;">Suite Specifications</h5>
+                        <ul class="spec_list">
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="#10b981" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>
+                                <span><strong>Capacity:</strong> <span id="home_modal_spec_capacity">1 Guest</span></span>
+                            </li>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="#10b981" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>
+                                <span><strong>Type:</strong> <span id="home_modal_spec_type">Single Deluxe</span></span>
+                            </li>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="#10b981" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>
+                                <span><strong>Original Unit:</strong> <span id="home_modal_spec_unit">Unit A-101</span></span>
+                            </li>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="#10b981" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>
+                                <span><strong>Check-In Style:</strong> Self Keyless Digital PIN</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 16px;">
+                        <span style="font-size: 0.78rem; color: #475569; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; display: block; margin-bottom: 2px;">Starting Nightly Rate</span>
+                        <span id="home_modal_spec_price" style="font-size: 1.4rem; font-weight: 800; color: #4f46e5;">RM 0.00</span>
+                        <span style="font-size: 0.8rem; color: #64748b;"> / night</span>
+                    </div>
+
+                    <div id="home_modal_action_buttons" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+    function showHomeRoomDetails(suite) {
+        document.getElementById('home_modal_suite_title').textContent = `${suite.name} (${suite.code})`;
+        const imgEl = document.getElementById('home_modal_img');
+        imgEl.src = suite.image;
+        imgEl.alt = suite.name;
+        imgEl.onerror = function () {
+            this.onerror = null;
+            this.src = suite.fallback || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
+        };
+        document.getElementById('home_modal_desc').textContent = suite.desc || 'Premium homestay suite equipped with high standard amenities.';
+        document.getElementById('home_modal_spec_capacity').textContent = `${suite.capacity} Guest${suite.capacity > 1 ? 's' : ''}`;
+        document.getElementById('home_modal_spec_type').textContent = suite.type;
+        document.getElementById('home_modal_spec_unit').textContent = suite.raw_name;
+        document.getElementById('home_modal_spec_price').textContent = `RM ${suite.price.toFixed(2)}`;
+
+        const facContainer = document.getElementById('home_modal_facilities_list');
+        if (suite.amenities && suite.amenities.length > 0) {
+            facContainer.innerHTML = suite.amenities.map(a =>
+                `<span class="amenity_tag" style="padding: 6px 12px; font-size: 0.78rem;">${a.icon} ${a.name}</span>`
+            ).join('');
+        } else {
+            facContainer.innerHTML = `<span style="color: #94a3b8; font-size: 0.82rem;">Standard homestay facilities included.</span>`;
+        }
+
+        const actionBox = document.getElementById('home_modal_action_buttons');
+        let primaryBtn = '';
+        if (suite.status === 'available') {
+            primaryBtn = `
+                <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="closeHomeRoomDetails(); handleHomeBookNow('${suite.id}', '${suite.check_in}', '${suite.check_out}', 3)">
+                    <i class="fas fa-bolt"></i> Book Now
+                </button>
+            `;
+        } else if (suite.status === 'maintenance') {
+            primaryBtn = `
+                <button type="button" class="btn_maintenance_disabled" style="width: 100%; padding: 11px;" disabled>
+                    <span class="maint_icon_chip">${<?= json_encode(SchemaHelper::renderMaintenanceIcon(19)) ?>}</span>
+                    <span>Under Scheduled Maintenance</span>
+                </button>
+            `;
+        } else {
+            primaryBtn = `
+                <button type="button" class="btn_booked_disabled" style="width: 100%; padding: 11px;" disabled>
+                    <i class="fas fa-lock"></i> Booked for Selected Dates
+                </button>
+            `;
+        }
+
+        actionBox.innerHTML = `
+            ${primaryBtn}
+            <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn_details" style="width: 100%; text-decoration: none; justify-content: center;">
+                <i class="fas fa-th-large"></i> View All Suites &amp; Rates
+            </a>
+        `;
+
+        document.getElementById('Home_room_details_modal').classList.add('is_active');
+    }
+
+    function closeHomeRoomDetails() {
+        const modal = document.getElementById('Home_room_details_modal');
+        if (modal) modal.classList.remove('is_active');
+    }
+
     function handleHomeBookNow(roomId, checkIn, checkOut, nights) {
         if (!window.IS_LOGGED_IN) {
             openLoginModal({

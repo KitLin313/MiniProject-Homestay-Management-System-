@@ -5,22 +5,23 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once(__DIR__ . "/../config/db/database.php");
 require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
+require_once(__DIR__ . "/../app/helper/SchemaHelper.php");
 
 $repo = new ReservationRepository($conn);
-$userId = $_SESSION['user_id'] ?? 4;
+$userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
 $custId = $repo->getCustIdByUserId($userId);
 $customer = $repo->getCustomerDetails($custId);
 
 // Handle direct POST booking submission
 $bookingResult = null;
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'confirm_booking') {
-    $postRooms = $_POST['room_ids'] ?? [$_POST['room_id'] ?? 102];
+    $postRooms = $_POST['room_ids'] ?? [$_POST['room_id'] ?? 'R102'];
     if (is_string($postRooms)) {
         $postRooms = explode(',', $postRooms);
     }
     $postCheckIn = $_POST['check_in_date'] ?? date('Y-m-d');
     $postDuration = max(1, (int)($_POST['duration_nights'] ?? 3));
-    $postMethod = $_POST['payment_method'] ?? 'Credit Card';
+    $postMethod = SchemaHelper::normalizePaymentMethod($_POST['payment_method'] ?? 'Card');
     $postSubtotal = (float)($_POST['subtotal'] ?? 0);
     $postTaxes = (float)($_POST['taxes'] ?? 0);
     $postGrandTotal = (float)($_POST['grand_total'] ?? 0);
@@ -47,15 +48,17 @@ if (!empty($_GET['rooms'])) {
     $selectedRoomIds = is_array($_POST['room_ids']) ? $_POST['room_ids'] : explode(',', $_POST['room_ids']);
 }
 
-$selectedRoomIds = array_values(array_filter(array_map('intval', $selectedRoomIds)));
+$selectedRoomIds = array_values(array_filter(array_map('trim', array_map('strval', $selectedRoomIds)), function ($v) {
+    return $v !== '';
+}));
 
-// If no room specified, pick an available room or fallback to 102
+// If no room specified, pick an available room or fallback to R102
 if (empty($selectedRoomIds)) {
     $avail = $repo->getAvailableRooms();
     if (!empty($avail)) {
-        $selectedRoomIds = [(int)$avail[0]['room_id']];
+        $selectedRoomIds = [trim((string)$avail[0]['room_id'])];
     } else {
-        $selectedRoomIds = [102];
+        $selectedRoomIds = ['R102'];
     }
 }
 
@@ -94,7 +97,7 @@ foreach ($selectedRoomIds as $rid) {
 // If selectedRooms is empty, fallback room
 if (empty($selectedRooms)) {
     $selectedRooms[] = [
-        'room_id' => 102,
+        'room_id' => 'R102',
         'room_name' => 'Unit A-102 (Quiet Wing)',
         'room_type' => 'Single Deluxe',
         'price_per_night' => 85.00,
@@ -219,11 +222,12 @@ include(__DIR__ . "/layouts/header.php");
                 <!-- Payment Form -->
                 <form id="checkoutPaymentForm" method="POST" action="/Mini_Project/Homestay/public/checkout.php">
                     <input type="hidden" name="action" value="confirm_booking">
+                    <input type="hidden" name="from_cart" value="<?= (!empty($_GET['multi']) && $_GET['multi'] === 'true') || !empty($_POST['from_cart']) ? '1' : '0' ?>">
                     <input type="hidden" name="cust_id" value="<?= htmlspecialchars($custId) ?>">
                     <input type="hidden" name="room_ids" value="<?= htmlspecialchars(implode(',', $selectedRoomIds)) ?>">
                     <input type="hidden" name="check_in_date" value="<?= htmlspecialchars($checkInDate) ?>">
                     <input type="hidden" name="duration_nights" value="<?= htmlspecialchars($durationNights) ?>">
-                    <input type="hidden" name="payment_method" id="input_payment_method" value="Credit Card">
+                    <input type="hidden" name="payment_method" id="input_payment_method" value="Card">
                     <input type="hidden" name="subtotal" value="<?= htmlspecialchars($subtotal) ?>">
                     <input type="hidden" name="taxes" value="<?= htmlspecialchars($serviceTax) ?>">
                     <input type="hidden" name="grand_total" value="<?= htmlspecialchars($grandTotal) ?>">
@@ -323,6 +327,14 @@ include(__DIR__ . "/layouts/header.php");
                         </div>
                     </div>
 
+                    <!-- Check-Out Key Return Reminder -->
+                    <div id="checkout-key-return-reminder" style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.84rem; color: #92400e; display: flex; align-items: flex-start; gap: 10px; line-height: 1.45;">
+                        <i class="fas fa-key" style="color: #d97706; margin-top: 2px;"></i>
+                        <div>
+                            <strong>Key Return Reminder:</strong> Please remember to return your room key by <strong>1:00 PM</strong> on your check-out date (<strong id="checkout-key-return-date"><?= date('d M Y', strtotime($checkOutDate)) ?></strong>).
+                        </div>
+                    </div>
+
                     <!-- Confirm & Pay Button -->
                     <button type="submit" id="btnConfirmPay" class="btn-primary-checkout">
                         <i class="fas fa-lock"></i>
@@ -377,7 +389,7 @@ include(__DIR__ . "/layouts/header.php");
                 <div class="summary-rooms-list" id="summary-rooms-list">
                     <?php foreach ($selectedRooms as $room): ?>
                         <?php 
-                            $imgSrc = !empty($room['picture_support']) ? '/Mini_Project/Homestay/' . $room['picture_support'] : '/Mini_Project/Homestay/public/assest/images/rooms/room_101.jpg';
+                            $imgSrc = SchemaHelper::resolveRoomImageUrl($room['picture_support'] ?? null, $room['room_id'] ?? 'R101');
                             $nightsTotal = (float)$room['price_per_night'] * $durationNights;
                         ?>
                         <div class="summary-room-card" data-room-id="<?= $room['room_id'] ?>" data-rate="<?= (float)$room['price_per_night'] ?>">
@@ -455,13 +467,18 @@ include(__DIR__ . "/layouts/header.php");
                     <span style="color: #64748b;">Booking Reference:</span>
                     <strong style="color: #4f46e5;"><?= htmlspecialchars($bookingResult['booking_reference']) ?></strong>
                 </div>
+                <?php
+                    $confirmedCheckIn = $bookingResult['summary']['check_in_date'] ?? $checkInDate;
+                    $confirmedCheckOut = $bookingResult['summary']['check_out_date'] ?? $checkOutDate;
+                    $confirmedDuration = (int)($bookingResult['summary']['duration'] ?? $durationNights);
+                ?>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span style="color: #64748b;">Reserved Units:</span>
                     <strong style="color: #0f172a;"><?= count($selectedRooms) ?> Suite(s)</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span style="color: #64748b;">Stay Dates:</span>
-                    <strong style="color: #0f172a;"><?= date('d M Y', strtotime($checkInDate)) ?> &rarr; <?= date('d M Y', strtotime($checkOutDate)) ?> (<?= $durationNights ?> Nights)</strong>
+                    <strong style="color: #0f172a;"><?= date('d M Y', strtotime($confirmedCheckIn)) ?> &rarr; <?= date('d M Y', strtotime($confirmedCheckOut)) ?> (<?= $confirmedDuration ?> Nights)</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span style="color: #64748b;">Subtotal:</span>
@@ -485,6 +502,9 @@ include(__DIR__ . "/layouts/header.php");
                             <strong><?= htmlspecialchars($room['room_name']) ?>:</strong> PIN <code><?= (49100 + $index * 13) ?>#</code>
                         </div>
                     <?php endforeach; ?>
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; color: #92400e; font-size: 0.8rem;">
+                        <i class="fas fa-clock"></i> Please remember to return your room key by <strong>1:00 PM</strong> on your check-out date (<strong><?= date('d M Y', strtotime($confirmedCheckOut)) ?></strong>).
+                    </div>
                 </div>
             </div>
 
@@ -556,7 +576,7 @@ function selectPaymentMethod(method) {
         qrPanel.style.display = 'none';
         btnCard.classList.add('active');
         btnQr.classList.remove('active');
-        inputMethod.value = 'Credit Card';
+        inputMethod.value = 'Card';
     } else {
         cardPanel.style.display = 'none';
         qrPanel.style.display = 'block';
@@ -677,6 +697,9 @@ function updateCheckoutDatesAndDuration() {
     if (taxDisp) taxDisp.textContent = `RM ${newTax.toFixed(2)}`;
     if (grandtotalDisp) grandtotalDisp.textContent = `RM ${newGrandTotal.toFixed(2)}`;
 
+    const keyReturnDateEl = document.getElementById('checkout-key-return-date');
+    if (keyReturnDateEl) keyReturnDateEl.textContent = checkOutStr;
+
     // Update hidden form inputs for submission
     const form = document.getElementById('checkoutPaymentForm');
     if (form) {
@@ -687,6 +710,14 @@ function updateCheckoutDatesAndDuration() {
         if (form.elements['grand_total']) form.elements['grand_total'].value = newGrandTotal.toFixed(2);
     }
 }
+
+<?php if (!empty($bookingResult) && $bookingResult['success'] && !empty($_POST['from_cart']) && $_POST['from_cart'] === '1'): ?>
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof BookingCart !== 'undefined') {
+        BookingCart.clear(true);
+    }
+});
+<?php endif; ?>
 </script>
 
 <?php

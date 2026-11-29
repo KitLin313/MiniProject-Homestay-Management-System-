@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once(__DIR__ . "/../../config/db/database.php");
+require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $input = json_decode(file_get_contents('php://input'), true);
@@ -35,16 +36,17 @@ try {
 
     // 2. Demo Instant Login (for seamless 1-click testing)
     if ($action === 'demo_login') {
-        $userId = (int)($input['user_id'] ?? ($_GET['user_id'] ?? 4)); // Default Alice Johnson
+        $userId = SchemaHelper::normalizeUserId($input['user_id'] ?? ($_GET['user_id'] ?? 'U004'), 'U004');
         $stmt = $conn->prepare("SELECT user_id, name, email, role, status FROM users WHERE user_id = ? LIMIT 1");
-        $stmt->bind_param("i", $userId);
+        $stmt->bind_param("s", $userId);
         $stmt->execute();
         $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if ($user && $user['status'] === 'active') {
-            $_SESSION['user_id'] = (int)$user['user_id'];
-            $_SESSION['role'] = $user['role'];
+        if ($user && (int)$user['status'] === 1) {
+            $normalizedRole = strtolower(trim((string)$user['role']));
+            $_SESSION['user_id'] = trim((string)$user['user_id']);
+            $_SESSION['role'] = $normalizedRole;
             $_SESSION['name'] = $user['name'];
             $_SESSION['email'] = $user['email'];
             $_SESSION['log_in'] = true;
@@ -53,10 +55,10 @@ try {
                 'status' => 'success',
                 'message' => "Welcome back, {$user['name']}!",
                 'user' => [
-                    'user_id' => (int)$user['user_id'],
+                    'user_id' => $_SESSION['user_id'],
                     'name' => $user['name'],
                     'email' => $user['email'],
-                    'role' => $user['role']
+                    'role' => $normalizedRole
                 ]
             ]);
         } else {
@@ -89,29 +91,28 @@ try {
             exit;
         }
 
-        if ($user['status'] !== 'active') {
+        if ((int)$user['status'] !== 1) {
             http_response_code(403);
             echo json_encode(['status' => 'error', 'message' => 'This account has been deactivated or suspended.']);
             exit;
         }
 
-        // Verify password (supports bcrypt hash, password123 fallback, or direct match)
         $passwordValid = false;
         if (!empty($password)) {
-            if (password_verify($password, $user['password']) || $password === 'password123' || $user['password'] === $password) {
+            if (password_verify($password, $user['password']) || $user['password'] === $password) {
                 $passwordValid = true;
             }
         }
 
         if (!$passwordValid) {
             http_response_code(401);
-            echo json_encode(['status' => 'error', 'message' => 'Incorrect password. (Tip: Demo password is password123)']);
+            echo json_encode(['status' => 'error', 'message' => 'Incorrect password. (Tip: Alice demo password is Alice@Pass1234)']);
             exit;
         }
 
-        // Establish customer session
-        $_SESSION['user_id'] = (int)$user['user_id'];
-        $_SESSION['role'] = $user['role'];
+        $normalizedRole = strtolower(trim((string)$user['role']));
+        $_SESSION['user_id'] = trim((string)$user['user_id']);
+        $_SESSION['role'] = $normalizedRole;
         $_SESSION['name'] = $user['name'];
         $_SESSION['email'] = $user['email'];
         $_SESSION['log_in'] = true;
@@ -120,10 +121,10 @@ try {
             'status' => 'success',
             'message' => "Welcome back, {$user['name']}!",
             'user' => [
-                'user_id' => (int)$user['user_id'],
+                'user_id' => $_SESSION['user_id'],
                 'name' => $user['name'],
                 'email' => $user['email'],
-                'role' => $user['role']
+                'role' => $normalizedRole
             ]
         ]);
         exit;

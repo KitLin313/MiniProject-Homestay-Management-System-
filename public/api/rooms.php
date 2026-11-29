@@ -26,7 +26,7 @@ try {
 
         // Option: Check single room availability for a date range
         if ($action === 'check_availability') {
-            $roomId = (int)($_GET['room_id'] ?? 0);
+            $roomId = trim((string)($_GET['room_id'] ?? ''));
             $checkIn = $_GET['check_in'] ?? date('Y-m-d');
             $checkOut = $_GET['check_out'] ?? date('Y-m-d', strtotime('+1 day'));
 
@@ -44,7 +44,7 @@ try {
 
         // Option: Get booked date ranges for a room
         if ($action === 'booked_dates') {
-            $roomId = (int)($_GET['room_id'] ?? 0);
+            $roomId = trim((string)($_GET['room_id'] ?? ''));
             $ranges = $resRepo->getRoomBookedDateRanges($roomId);
             echo json_encode([
                 'status' => 'success',
@@ -79,7 +79,7 @@ try {
 
         // Option 4: Get single room by ID
         if (isset($_GET['id'])) {
-            $roomId = (int)$_GET['id'];
+            $roomId = trim((string)$_GET['id']);
             $checkIn = $_GET['check_in'] ?? null;
             $checkOut = $_GET['check_out'] ?? null;
             $room = $repo->getRoomById($roomId, $checkIn, $checkOut);
@@ -124,7 +124,6 @@ try {
         exit;
     } 
     elseif ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
-        // Handle JSON or Form POST data
         $input = json_decode(file_get_contents('php://input'), true);
         if (!$input) {
             $input = $_POST;
@@ -144,7 +143,7 @@ try {
             }
             $ext = strtolower(pathinfo($_FILES['picture']['name'], PATHINFO_EXTENSION));
             $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-            if (in_array($ext, $allowedExts)) {
+            if (in_array($ext, $allowedExts, true)) {
                 $uniqueName = 'room_' . time() . '_' . rand(100, 999) . '.' . $ext;
                 $targetFile = $uploadDir . $uniqueName;
                 if (move_uploaded_file($_FILES['picture']['tmp_name'], $targetFile)) {
@@ -155,13 +154,13 @@ try {
             $picturePath = trim($input['picture_support']);
         }
 
-        // Facility IDs parsing
+        // Facility IDs parsing (string IDs e.g. F001, F002)
         $facilityIds = null;
         if (isset($input['facility_ids'])) {
             if (is_array($input['facility_ids'])) {
-                $facilityIds = array_map('intval', $input['facility_ids']);
+                $facilityIds = array_values(array_filter(array_map('trim', array_map('strval', $input['facility_ids']))));
             } elseif (is_string($input['facility_ids'])) {
-                $facilityIds = array_filter(array_map('intval', explode(',', $input['facility_ids'])));
+                $facilityIds = array_values(array_filter(array_map('trim', explode(',', $input['facility_ids']))));
             }
         }
 
@@ -172,20 +171,21 @@ try {
             $roomType = trim($input['room_type'] ?? 'Single Deluxe');
             $capacity = (int)($input['capacity'] ?? 1);
             $description = trim($input['description'] ?? '');
-            $roomStatus = strtolower(trim($input['status'] ?? 'available'));
+            $roomStatus = trim($input['status'] ?? 'AVAILABLE');
 
             if (empty($roomName)) {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Room name is required']);
                 exit;
             }
-            if ($pricePerNight <= 0) {
+            if ($pricePerNight < 0) {
                 http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Nightly rate must be greater than zero']);
+                echo json_encode(['status' => 'error', 'message' => 'Nightly rate must not be negative']);
                 exit;
             }
 
             $createdRoom = $repo->createRoom([
+                'room_id' => $input['room_id'] ?? null,
                 'room_name' => $roomName,
                 'price_per_night' => $pricePerNight,
                 'room_type' => $roomType,
@@ -206,8 +206,8 @@ try {
 
         // Action 2: Update room
         if ($action === 'update') {
-            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : 0;
-            if ($roomId <= 0) {
+            $roomId = trim((string)($input['room_id'] ?? ''));
+            if ($roomId === '') {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required for update']);
                 exit;
@@ -235,8 +235,8 @@ try {
 
         // Action 3: Toggle / Update status
         if ($action === 'update_status' || $action === 'toggle_status') {
-            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : 0;
-            if ($roomId <= 0) {
+            $roomId = trim((string)($input['room_id'] ?? ''));
+            if ($roomId === '') {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required']);
                 exit;
@@ -258,7 +258,7 @@ try {
             $updated = $repo->updateRoomStatus($roomId, $newStatus);
             if ($updated) {
                 $updatedRoom = $repo->getRoomById($roomId);
-                $statusLabel = ($newStatus === 'maintenance') ? 'Under Maintenance' : 'Available';
+                $statusLabel = (strtolower($newStatus) === 'maintenance') ? 'Under Maintenance' : 'Available';
                 echo json_encode([
                     'status' => 'success',
                     'message' => "Room {$roomId} marked as '{$statusLabel}'",
@@ -273,10 +273,10 @@ try {
 
         // Action 4: Delete room
         if ($action === 'delete') {
-            $roomId = isset($input['room_id']) ? (int)$input['room_id'] : (isset($_GET['id']) ? (int)$_GET['id'] : 0);
+            $roomId = trim((string)($input['room_id'] ?? ($_GET['id'] ?? '')));
             $force = !empty($input['force']) || !empty($_GET['force']);
 
-            if ($roomId <= 0) {
+            if ($roomId === '') {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Valid room_id is required for deletion']);
                 exit;
@@ -290,7 +290,7 @@ try {
                     'room_id' => $roomId
                 ], JSON_PRETTY_PRINT);
             } else {
-                http_response_code(409); // Conflict
+                http_response_code(409);
                 echo json_encode([
                     'status' => 'error',
                     'message' => $result['message'],

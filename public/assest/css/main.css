@@ -2,10 +2,10 @@
 @import url(./variables.css);
 @import url(./footer.css);
 @import url(./header.css);
-@import url(./rooms.css);
-@import url(./home.css);
+@import url(./rooms.css?v=4);
+@import url(./home.css?v=3);
 @import url(./checkout.css);
-@import url(./admin_rooms.css);
+@import url(./admin_rooms.css?v=3);
 
 /* page specific css */
 

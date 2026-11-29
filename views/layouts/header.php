@@ -1,6 +1,6 @@
 <?php
     $isLoggedIn = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
-    $role = $isLoggedIn ? ($_SESSION["role"] ?? "customer") : "guest";
+    $role = $isLoggedIn ? strtolower(trim((string)($_SESSION["role"] ?? "customer"))) : "guest";
     $currentPage = $currentPage ?? ($_GET['page'] ?? 'home');
 
     // Setup role-specific info and fallbacks
@@ -113,6 +113,7 @@
                 <nav class="nav_bar">
                     <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
                     <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
+                    <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations &amp; Date Changes</a>
                     <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>
                 </nav>
 

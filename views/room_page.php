@@ -16,8 +16,8 @@
     $filterCheckIn = $_GET['check_in'] ?? ($_GET['checkin'] ?? date('Y-m-d', strtotime('+1 day')));
     $filterCheckOut = $_GET['check_out'] ?? ($_GET['checkout'] ?? date('Y-m-d', strtotime('+4 days')));
 
-    // Fetch live data via RoomRepository with dynamic date-range availability
-    $allRooms = $roomRepo->getAllRooms($filterStatus, $filterType, $filterCheckIn, $filterCheckOut);
+    // Fetch all rooms for the selected date range so client-side type/status filters can toggle across all units
+    $allRooms = $roomRepo->getAllRooms('all', 'all', $filterCheckIn, $filterCheckOut);
     $distinctTypes = $roomRepo->getRoomTypes();
 
     include(__DIR__ . "/layouts/head.php");
@@ -112,7 +112,7 @@
                 <select class="filter_select" id="filter_status" onchange="filterRooms()">
                     <option value="all" <?= ($filterStatus === 'all') ? 'selected' : '' ?>>Status: All</option>
                     <option value="available" <?= ($filterStatus === 'available') ? 'selected' : '' ?>>Available Only</option>
-                    <option value="booked" <?= ($filterStatus === 'booked' || $filterStatus === 'occupied') ? 'selected' : '' ?>>Booked for Dates</option>
+                    <option value="booked" <?= ($filterStatus === 'booked' || $filterStatus === 'occupied' || $filterStatus === 'reserved') ? 'selected' : '' ?>>Booked for Dates</option>
                     <option value="maintenance" <?= ($filterStatus === 'maintenance') ? 'selected' : '' ?>>Maintenance</option>
                 </select>
             </div>
@@ -126,7 +126,7 @@
         <div class="rooms_empty_state">
             <span class="rooms_empty_icon">🏨</span>
             <h3 class="rooms_empty_title">No rooms found in database</h3>
-            <p class="rooms_empty_text">Please verify that the <code>rooms</code> and <code>facilities</code> tables are populated in MySQL.</p>
+            <p class="rooms_empty_text">Please verify that the <code>room</code> and <code>facilities</code> tables are populated in MySQL.</p>
         </div>
     <?php else: ?>
         <div class="rooms_grid" id="Rooms_grid">
@@ -155,7 +155,7 @@
                     $displayTitle = $titleMap[$room->getRoomType()] ?? $room->getRoomName();
 
                     // Image paths
-                    $localImg = "/Mini_Project/Homestay/public/assest/images/rooms/room_" . $roomId . ".jpg";
+                    $localImg = SchemaHelper::resolveRoomImageUrl($room->getPictureSupport(), $roomId);
                     $dbImg = $room->getPictureSupport();
                     $fallbackImg = $fallbackMap[$room->getRoomType()] ?? "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80";
 
@@ -205,6 +205,9 @@
 
                         <!-- Top-Left Status Badge (Live from MySQL) -->
                         <span class="badge_status <?= $statusCode ?>">
+                            <?php if ($statusCode === 'maintenance'): ?>
+                                <?= SchemaHelper::renderMaintenanceIcon(16) ?>
+                            <?php endif; ?>
                             <?= htmlspecialchars($statusBadge) ?>
                         </span>
 
@@ -276,10 +279,8 @@
                                     </button>
                                 <?php elseif ($statusCode === 'maintenance'): ?>
                                     <button type="button" class="btn_maintenance_disabled" disabled title="Currently under maintenance">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
-                                            <path d="M1 0 0 1l2.2 3.081a1 1 0 0 0 .815.419h.07a1 1 0 0 1 .708.293l3.182 3.182a1 1 0 0 1 .293.707v.07a1 1 0 0 0 .419.815l3.081 2.2 1-1-2.2-3.081a1 1 0 0 0-.815-.419h-.07a1 1 0 0 1-.708-.293L4.783 3.793a1 1 0 0 1-.293-.707v-.07a1 1 0 0 0-.419-.815z"/>
-                                        </svg>
-                                        Maintenance
+                                        <span class="maint_icon_chip"><?= SchemaHelper::renderMaintenanceIcon(19) ?></span>
+                                        <span>Maintenance</span>
                                     </button>
                                 <?php else: ?>
                                     <button type="button" class="btn_booked_disabled" disabled title="Currently booked / occupied">
@@ -410,12 +411,12 @@
             <!-- Check-In & Check-Out Date Range Inputs -->
             <div class="stay_date_inputs">
                 <div class="date_input_group">
-                    <label for="booking_checkin">Check-In Date</label>
-                    <input type="date" id="booking_checkin" onchange="handleDateChange()">
+                    <label for="booking_checkin">Check-In Date <span class="required_asterisk" style="color: #dc2626; font-weight: 700;" title="Required">*</span></label>
+                    <input type="date" id="booking_checkin" oninput="handleDateChange()" onchange="handleDateChange()" required>
                 </div>
                 <div class="date_input_group">
-                    <label for="booking_checkout">Check-Out Date</label>
-                    <input type="date" id="booking_checkout" onchange="handleDateChange()">
+                    <label for="booking_checkout">Check-Out Date <span class="required_asterisk" style="color: #dc2626; font-weight: 700;" title="Required">*</span></label>
+                    <input type="date" id="booking_checkout" oninput="handleDateChange()" onchange="handleDateChange()" required>
                 </div>
             </div>
 
@@ -423,6 +424,7 @@
             <div style="margin-bottom: 14px;">
                 <label for="stay_nights" style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Quick Stay Duration</label>
                 <select id="stay_nights" class="filter_select" style="width: 100%;" onchange="handleQuickDurationChange()">
+                    <option value="" id="stay_nights_custom_opt" disabled hidden>-- Select Dates First --</option>
                     <option value="1">1 Night</option>
                     <option value="2">2 Nights</option>
                     <option value="3" selected>3 Nights</option>
@@ -479,65 +481,8 @@
 </div>
 
 <!-- =========================================================================
-     Interactive Modal 3: Multi-Room Family Booking Cart Drawer (Slide-in)
-     Matches web_prototype/rooms.html offcanvas Family Cart behavior
-     ========================================================================= -->
-<div class="cart_drawer_backdrop" id="Cart_drawer_backdrop" onclick="closeCartDrawer()"></div>
-<aside class="cart_drawer_panel" id="Cart_drawer_panel" aria-label="Family Booking Cart">
-    <div class="cart_drawer_header">
-        <h4 class="cart_drawer_title">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#4f46e5" viewBox="0 0 16 16">
-                <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-            </svg>
-            Family Booking Cart
-            <span class="cart_drawer_pill" id="Cart_drawer_badge">0</span>
-        </h4>
-        <button type="button" class="cart_drawer_close" onclick="closeCartDrawer()" title="Close cart">&times;</button>
-    </div>
-
-    <!-- Scrollable Items Area -->
-    <div class="cart_drawer_body" id="Cart_drawer_items">
-        <!-- Rendered dynamically by JavaScript -->
-    </div>
-
-    <!-- Cart Summary & Checkout Footer -->
-    <div class="cart_drawer_footer" id="Cart_drawer_footer">
-        <div class="cart_summary_line">
-            <span>Combined Accommodation Subtotal:</span>
-            <strong id="cart_subtotal_display">RM 0.00</strong>
-        </div>
-        <div class="cart_summary_line">
-            <span>Service Tax (6% SST):</span>
-            <strong id="cart_tax_display">RM 0.00</strong>
-        </div>
-        <div class="cart_grand_total_box">
-            <div>
-                <span style="font-size: 0.72rem; color: #64748b; text-transform: uppercase; font-weight: 700; display: block;">Overall Grand Total</span>
-                <span class="cart_grand_total_amount" id="cart_total_display">RM 0.00</span>
-            </div>
-            <span style="background: #eef2ff; color: #4f46e5; font-size: 0.74rem; font-weight: 700; padding: 4px 8px; border-radius: 6px;">Best Rate</span>
-        </div>
-
-        <button type="button" class="btn_cart_checkout" onclick="proceedCartCheckout()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v1h14V4a1 1 0 0 0-1-1zm13 4H1v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z"/>
-            </svg>
-            Book All Rooms (Checkout)
-        </button>
-        <button type="button" class="btn_cart_clear" onclick="clearCart()">Clear Family Cart</button>
-    </div>
-</aside>
-
-<!-- Floating Toast Notification -->
-<div class="cart_toast" id="Cart_toast">
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#10b981" viewBox="0 0 16 16">
-        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
-    </svg>
-    <span id="Cart_toast_msg">Added to Family Cart!</span>
-</div>
-
-<!-- =========================================================================
-     Client-Side Controllers (Filtering, Modals, Stay Calculation & Family Cart)
+     Client-Side Controllers (Filtering, Modals & Stay Calculation)
+     Shared Family Cart Drawer & BookingCart Engine are loaded via footer.php
      ========================================================================= -->
 <script>
     // State management for active reservation modal
@@ -571,21 +516,8 @@
             activeReserveState.checkOut = checkoutInput.value;
         }
 
-        // Initialize BookingCart and Header Cart Trigger
-        BookingCart.init();
-        attachHeaderCartTrigger();
+        filterRooms();
     });
-
-    // Attach click handler to header's Family Cart button
-    function attachHeaderCartTrigger() {
-        const cartButtons = document.querySelectorAll('.cart');
-        cartButtons.forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                openCartDrawer();
-            });
-        });
-    }
 
     // -------------------------------------------------------------------------
     // 1. Dynamic Date Range & Room Filtering
@@ -645,6 +577,10 @@
     function resetFilters() {
         document.getElementById('filter_type').value = 'all';
         document.getElementById('filter_status').value = 'all';
+        const url = new URL(window.location.href);
+        url.searchParams.delete('type');
+        url.searchParams.delete('status');
+        window.history.replaceState({}, '', url.toString());
         filterRooms();
     }
 
@@ -688,7 +624,8 @@
         } else if (suite.status === 'maintenance') {
             actionBox.innerHTML = `
                 <button type="button" class="btn_maintenance_disabled" style="width: 100%; padding: 11px;" disabled>
-                    Under Scheduled Maintenance
+                    <span class="maint_icon_chip">${<?= json_encode(SchemaHelper::renderMaintenanceIcon(19)) ?>}</span>
+                    <span>Under Scheduled Maintenance</span>
                 </button>
             `;
         } else {
@@ -736,25 +673,94 @@
         addRoomToFamilyCart(roomId, code, name, rate, capacity, img, fallback);
     }
 
+    let availRequestSeq = 0;
+
+    function parseYmdLocal(str) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '').trim());
+        if (!m) return null;
+        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        const dt = new Date(y, mo - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+        return dt;
+    }
+
+    function formatYmdLocal(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function setReserveInvalidState(message, cinInvalid = false, coutInvalid = false) {
+        availRequestSeq++;
+        const checkinInput = document.getElementById('booking_checkin');
+        const checkoutInput = document.getElementById('booking_checkout');
+        const statusBox = document.getElementById('modal_date_avail_status');
+        const btnCheckout = document.getElementById('btn_modal_proceed_checkout');
+        const btnAddCart = document.getElementById('btn_modal_add_cart');
+        const durationSelect = document.getElementById('stay_nights');
+        const customOpt = document.getElementById('stay_nights_custom_opt');
+
+        if (checkinInput) checkinInput.classList.toggle('input_error', cinInvalid);
+        if (checkoutInput) checkoutInput.classList.toggle('input_error', coutInvalid);
+
+        activeReserveState.nights = 0;
+        activeReserveState.checkIn = checkinInput ? checkinInput.value.trim() : '';
+        activeReserveState.checkOut = checkoutInput ? checkoutInput.value.trim() : '';
+
+        if (durationSelect) {
+            if (customOpt) customOpt.textContent = '-- Select Dates First --';
+            durationSelect.value = '';
+        }
+
+        recalculateStaySummary();
+
+        if (statusBox) {
+            statusBox.style.display = 'block';
+            statusBox.style.background = '#fef2f2';
+            statusBox.style.color = '#991b1b';
+            statusBox.style.border = '1px solid #f87171';
+            statusBox.innerHTML = `<span style="color: #dc2626; font-weight: 800;">*</span> <strong>Required:</strong> ${message}`;
+        }
+        if (btnCheckout) btnCheckout.disabled = true;
+        if (btnAddCart) btnAddCart.disabled = true;
+    }
+
     function openReserveModal(roomId, code, name, price) {
         activeReserveState.roomId = roomId;
         activeReserveState.suiteCode = code;
         activeReserveState.name = name;
         activeReserveState.rate = parseFloat(price);
 
-        // Preload dates from top filter bar if present
+        // Preload dates from top filter bar if present, otherwise fallback to tomorrow + 3 nights
         const topCin = document.getElementById('filter_checkin');
         const topCout = document.getElementById('filter_checkout');
         const modalCin = document.getElementById('booking_checkin');
         const modalCout = document.getElementById('booking_checkout');
 
-        if (topCin && modalCin && topCin.value) {
-            modalCin.value = topCin.value;
-            activeReserveState.checkIn = topCin.value;
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+        const defCin = new Date(todayDate);
+        defCin.setDate(defCin.getDate() + 1);
+        const defCout = new Date(defCin);
+        defCout.setDate(defCout.getDate() + 3);
+
+        if (modalCin) {
+            const topCinValid = topCin && parseYmdLocal(topCin.value);
+            modalCin.value = (topCinValid && topCinValid >= todayDate) ? topCin.value : formatYmdLocal(defCin);
+            activeReserveState.checkIn = modalCin.value;
         }
-        if (topCout && modalCout && topCout.value) {
-            modalCout.value = topCout.value;
-            activeReserveState.checkOut = topCout.value;
+        if (modalCout) {
+            const cinDt = parseYmdLocal(modalCin ? modalCin.value : '') || defCin;
+            const topCoutValid = topCout && parseYmdLocal(topCout.value);
+            if (topCoutValid && topCoutValid > cinDt) {
+                modalCout.value = topCout.value;
+            } else {
+                const nextCout = new Date(cinDt);
+                nextCout.setDate(nextCout.getDate() + 3);
+                modalCout.value = formatYmdLocal(nextCout);
+            }
+            activeReserveState.checkOut = modalCout.value;
         }
 
         document.getElementById('reserve_suite_code').textContent = code;
@@ -770,24 +776,66 @@
         const checkoutInput = document.getElementById('booking_checkout');
         if (!checkinInput || !checkoutInput) return;
 
-        const d1 = new Date(checkinInput.value);
-        const d2 = new Date(checkoutInput.value);
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+        const todayStr = formatYmdLocal(todayDate);
+        checkinInput.min = todayStr;
 
-        if (d2 <= d1) {
-            const nextDay = new Date(d1);
-            nextDay.setDate(d1.getDate() + 1);
-            checkoutInput.value = nextDay.toISOString().split('T')[0];
+        const cinVal = checkinInput.value.trim();
+        const coutVal = checkoutInput.value.trim();
+        const d1 = parseYmdLocal(cinVal);
+        const d2 = parseYmdLocal(coutVal);
+
+        if (d1) {
+            const minCout = new Date(d1);
+            minCout.setDate(minCout.getDate() + 1);
+            checkoutInput.min = formatYmdLocal(minCout);
+        } else {
+            const minTomorrow = new Date(todayDate);
+            minTomorrow.setDate(minTomorrow.getDate() + 1);
+            checkoutInput.min = formatYmdLocal(minTomorrow);
         }
 
-        const diffTime = new Date(checkoutInput.value).getTime() - new Date(checkinInput.value).getTime();
-        activeReserveState.nights = Math.max(1, Math.round(diffTime / (1000 * 3600 * 24)));
-        activeReserveState.checkIn = checkinInput.value;
-        activeReserveState.checkOut = checkoutInput.value;
+        if (!d1 && !d2) {
+            setReserveInvalidState('Please insert both Check-In Date and Check-Out Date (*).', true, true);
+            return;
+        }
+        if (!d1) {
+            setReserveInvalidState('Please insert Check-In Date (*) before reserving.', true, false);
+            return;
+        }
+        if (d1 < todayDate) {
+            setReserveInvalidState('Check-In Date (*) cannot be earlier than today.', true, false);
+            return;
+        }
+        if (!d2) {
+            setReserveInvalidState('Please insert Check-Out Date (*) before reserving.', false, true);
+            return;
+        }
 
-        // Sync dropdown if matching
+        const nights = Math.round((d2.getTime() - d1.getTime()) / (1000 * 3600 * 24));
+        if (nights < 1) {
+            setReserveInvalidState('Check-Out Date (*) must be after Check-In Date (at least 1 night).', false, true);
+            return;
+        }
+
+        checkinInput.classList.remove('input_error');
+        checkoutInput.classList.remove('input_error');
+        activeReserveState.nights = nights;
+        activeReserveState.checkIn = cinVal;
+        activeReserveState.checkOut = coutVal;
+
+        // Sync dropdown cleanly without blank selection for custom durations
         const durationSelect = document.getElementById('stay_nights');
+        const customOpt = document.getElementById('stay_nights_custom_opt');
         if (durationSelect) {
-            durationSelect.value = String(activeReserveState.nights);
+            const hasOption = Array.from(durationSelect.options).some(opt => opt.value === String(nights));
+            if (hasOption) {
+                durationSelect.value = String(nights);
+            } else {
+                if (customOpt) customOpt.textContent = `Custom (${nights} Nights)`;
+                durationSelect.value = '';
+            }
         }
 
         recalculateStaySummary();
@@ -796,15 +844,23 @@
 
     function checkModalRoomAvailability() {
         const state = activeReserveState;
-        if (!state.roomId || !state.checkIn || !state.checkOut) return;
-
-        const statusBox = document.getElementById('modal_date_avail_status');
         const btnCheckout = document.getElementById('btn_modal_proceed_checkout');
         const btnAddCart = document.getElementById('btn_modal_add_cart');
+        if (!state.roomId || !state.checkIn || !state.checkOut || state.nights < 1) {
+            if (btnCheckout) btnCheckout.disabled = true;
+            if (btnAddCart) btnAddCart.disabled = true;
+            return;
+        }
+
+        const statusBox = document.getElementById('modal_date_avail_status');
+        const reqSeq = ++availRequestSeq;
+        if (btnCheckout) btnCheckout.disabled = true;
+        if (btnAddCart) btnAddCart.disabled = true;
 
         fetch(`/Mini_Project/Homestay/public/api/rooms.php?action=check_availability&room_id=${encodeURIComponent(state.roomId)}&check_in=${encodeURIComponent(state.checkIn)}&check_out=${encodeURIComponent(state.checkOut)}`)
             .then(res => res.json())
             .then(data => {
+                if (reqSeq !== availRequestSeq) return;
                 if (!statusBox) return;
                 statusBox.style.display = 'block';
 
@@ -825,36 +881,56 @@
                 }
             })
             .catch(() => {
+                if (reqSeq !== availRequestSeq) return;
                 if (statusBox) statusBox.style.display = 'none';
             });
     }
 
     function handleQuickDurationChange() {
-        const nights = parseInt(document.getElementById('stay_nights').value) || 1;
-        activeReserveState.nights = nights;
-
+        const durationSelect = document.getElementById('stay_nights');
+        const nights = parseInt(durationSelect ? durationSelect.value : '', 10);
         const checkinInput = document.getElementById('booking_checkin');
         const checkoutInput = document.getElementById('booking_checkout');
-        if (checkinInput && checkoutInput) {
-            const d1 = new Date(checkinInput.value || new Date());
-            const d2 = new Date(d1);
-            d2.setDate(d1.getDate() + nights);
-            checkoutInput.value = d2.toISOString().split('T')[0];
-            activeReserveState.checkIn = checkinInput.value;
-            activeReserveState.checkOut = checkoutInput.value;
+        if (!checkinInput || !checkoutInput || !nights || nights < 1) {
+            handleDateChange();
+            return;
         }
 
-        recalculateStaySummary();
-        checkModalRoomAvailability();
+        const d1 = parseYmdLocal(checkinInput.value);
+        if (!d1) {
+            setReserveInvalidState('Please insert Check-In Date (*) before selecting stay duration.', true, !parseYmdLocal(checkoutInput.value));
+            return;
+        }
+
+        const d2 = new Date(d1);
+        d2.setDate(d1.getDate() + nights);
+        checkoutInput.value = formatYmdLocal(d2);
+        handleDateChange();
     }
 
     function recalculateStaySummary() {
-        const nights = activeReserveState.nights || 1;
+        const nights = Number(activeReserveState.nights) || 0;
+        const durationEl = document.getElementById('calc_duration_label');
+
+        if (nights < 1) {
+            if (durationEl) {
+                durationEl.textContent = 'Invalid / Missing Dates';
+                durationEl.style.color = '#dc2626';
+            }
+            document.getElementById('calc_subtotal').textContent = 'RM 0.00';
+            document.getElementById('calc_tax').textContent = 'RM 0.00';
+            document.getElementById('calc_grand_total').textContent = 'RM 0.00';
+            return;
+        }
+
         const subtotal = activeReserveState.rate * nights;
         const sstTax = Math.round(subtotal * 0.06 * 100) / 100;
         const grandTotal = subtotal + sstTax;
 
-        document.getElementById('calc_duration_label').textContent = `${nights} Night${nights > 1 ? 's' : ''}`;
+        if (durationEl) {
+            durationEl.textContent = `${nights} Night${nights > 1 ? 's' : ''}`;
+            durationEl.style.color = '';
+        }
         document.getElementById('calc_subtotal').textContent = `RM ${subtotal.toFixed(2)}`;
         document.getElementById('calc_tax').textContent = `RM ${sstTax.toFixed(2)}`;
         document.getElementById('calc_grand_total').textContent = `RM ${grandTotal.toFixed(2)}`;
@@ -863,6 +939,10 @@
     // Proceed directly to Checkout with parameters
     function proceedToSingleCheckout() {
         const state = activeReserveState;
+        if (!state.checkIn || !state.checkOut || !parseYmdLocal(state.checkIn) || !parseYmdLocal(state.checkOut) || state.nights < 1) {
+            handleDateChange();
+            return;
+        }
         if (!window.IS_LOGGED_IN) {
             closeModal('Room_reserve_modal');
             openLoginModal({
@@ -882,6 +962,10 @@
 
     function addCurrentReserveToCart() {
         const state = activeReserveState;
+        if (!state.checkIn || !state.checkOut || !parseYmdLocal(state.checkIn) || !parseYmdLocal(state.checkOut) || state.nights < 1) {
+            handleDateChange();
+            return;
+        }
         if (!window.IS_LOGGED_IN) {
             closeModal('Room_reserve_modal');
             openLoginModal({
@@ -891,7 +975,7 @@
                 name: state.name,
                 price: state.rate,
                 capacity: '1-2 Guests',
-                img: `/Mini_Project/Homestay/public/assest/images/rooms/room_${state.roomId}.jpg`,
+                img: `/Mini_Project/Homestay/public/assest/images/rooms/room_${String(state.roomId).replace(/^R/i, '')}.jpg`,
                 fallback: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'
             });
             return;
@@ -905,338 +989,14 @@
             checkIn: state.checkIn,
             checkOut: state.checkOut,
             nights: state.nights,
-            image: `/Mini_Project/Homestay/public/assest/images/rooms/room_${state.roomId}.jpg`
+            image: `/Mini_Project/Homestay/public/assest/images/rooms/room_${String(state.roomId).replace(/^R/i, '')}.jpg`
         });
         closeModal('Room_reserve_modal');
     }
 
     // -------------------------------------------------------------------------
-    // 4. Multi-Room Booking Cart Engine (Family & Group Stays with Order Editing)
+    // 4. Modal Helper Functions (Shared BookingCart & showToast loaded in footer)
     // -------------------------------------------------------------------------
-    function getCartDateOffset(offsetDays = 1) {
-        const d = new Date();
-        d.setDate(d.getDate() + offsetDays);
-        return d.toISOString().split('T')[0];
-    }
-
-    function formatCartDateDisplay(dateStr) {
-        if (!dateStr) return '';
-        const parts = dateStr.split('-');
-        if (parts.length < 3) return dateStr;
-        const d = new Date(parts[0], parts[1] - 1, parts[2]);
-        return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    }
-
-    function calcCartCheckOutDate(checkInStr, nights) {
-        const parts = (checkInStr || getCartDateOffset(1)).split('-');
-        const d = new Date(parts[0], parts[1] - 1, parts[2]);
-        d.setDate(d.getDate() + parseInt(nights || 3));
-        return d.toISOString().split('T')[0];
-    }
-
-    const BookingCart = {
-        items: JSON.parse(localStorage.getItem('gh_booking_cart') || '[]'),
-        globalCheckIn: localStorage.getItem('gh_cart_checkin') || getCartDateOffset(1),
-
-        init() {
-            // Normalize items structure
-            this.items.forEach(item => {
-                if (!item.nights || item.nights < 1) item.nights = 3;
-                if (!item.checkIn) item.checkIn = this.globalCheckIn;
-                item.checkOut = calcCartCheckOutDate(item.checkIn, item.nights);
-            });
-            this.updateBadge();
-            this.renderDrawer();
-        },
-
-        add(room) {
-            const existing = this.items.find(item => item.id === room.id);
-            if (existing) {
-                showToast(`${room.id} is already in your family booking cart!`);
-                openCartDrawer();
-                return;
-            }
-            if (!room.checkIn) room.checkIn = this.globalCheckIn;
-            if (!room.nights) room.nights = 3;
-            room.checkOut = calcCartCheckOutDate(room.checkIn, room.nights);
-
-            this.items.push(room);
-            this.save();
-            this.updateBadge();
-            this.renderDrawer();
-            showToast(`Added ${room.name} (${room.id}) to Family Cart!`);
-            openCartDrawer();
-        },
-
-        updateNights(roomId, delta) {
-            const item = this.items.find(i => i.id === roomId);
-            if (item) {
-                const currentNights = parseInt(item.nights) || 3;
-                const newNights = Math.max(1, currentNights + delta);
-                item.nights = newNights;
-                item.checkOut = calcCartCheckOutDate(item.checkIn, newNights);
-                this.save();
-                this.renderDrawer();
-                showToast(`Updated ${item.id} stay to ${newNights} night${newNights > 1 ? 's' : ''}`);
-            }
-        },
-
-        updateGlobalCheckIn(newDate) {
-            if (!newDate) return;
-            this.globalCheckIn = newDate;
-            localStorage.setItem('gh_cart_checkin', newDate);
-            this.items.forEach(item => {
-                item.checkIn = newDate;
-                item.checkOut = calcCartCheckOutDate(newDate, item.nights || 3);
-            });
-            this.save();
-            this.renderDrawer();
-            showToast(`Check-in date set to ${formatCartDateDisplay(newDate)} for all rooms`);
-        },
-
-        moveItem(roomId, direction) {
-            const index = this.items.findIndex(i => i.id === roomId);
-            if (index < 0) return;
-            const targetIndex = index + direction;
-            if (targetIndex < 0 || targetIndex >= this.items.length) return;
-
-            // Swap order of suites in cart
-            const temp = this.items[index];
-            this.items[index] = this.items[targetIndex];
-            this.items[targetIndex] = temp;
-
-            this.save();
-            this.renderDrawer();
-            showToast(`Reordered ${temp.id} to position #${targetIndex + 1}`);
-        },
-
-        remove(roomId) {
-            this.items = this.items.filter(item => item.id !== roomId);
-            this.save();
-            this.updateBadge();
-            this.renderDrawer();
-            showToast(`Removed ${roomId} from cart.`);
-        },
-
-        clear() {
-            this.items = [];
-            this.save();
-            this.updateBadge();
-            this.renderDrawer();
-            showToast('Family booking cart cleared.');
-        },
-
-        getSubtotal() {
-            return this.items.reduce((sum, item) => sum + (item.rate * (item.nights || 3)), 0);
-        },
-
-        getTax() {
-            return Math.round(this.getSubtotal() * 0.06 * 100) / 100;
-        },
-
-        getGrandTotal() {
-            return Math.round((this.getSubtotal() + this.getTax()) * 100) / 100;
-        },
-
-        save() {
-            localStorage.setItem('gh_booking_cart', JSON.stringify(this.items));
-            localStorage.setItem('gh_cart_checkin', this.globalCheckIn);
-        },
-
-        updateBadge() {
-            const count = this.items.length;
-            // Update Header Cart Badge
-            const headerBadge = document.getElementById('Cart_badge');
-            if (headerBadge) {
-                headerBadge.textContent = count;
-                headerBadge.style.display = count > 0 ? 'inline-block' : 'none';
-            }
-            // Update Drawer Badge
-            const drawerBadge = document.getElementById('Cart_drawer_badge');
-            if (drawerBadge) {
-                drawerBadge.textContent = count;
-            }
-        },
-
-        renderDrawer() {
-            const container = document.getElementById('Cart_drawer_items');
-            const footer = document.getElementById('Cart_drawer_footer');
-            if (!container) return;
-
-            if (this.items.length === 0) {
-                container.innerHTML = `
-                    <div class="cart_empty_state">
-                        <div class="cart_empty_icon">🛒</div>
-                        <h5 class="cart_empty_title">Your booking cart is empty</h5>
-                        <p class="cart_empty_desc">Browse our suites and click "Add to Family Cart" to book multiple suites for your group.</p>
-                    </div>
-                `;
-                if (footer) footer.style.display = 'none';
-                return;
-            }
-
-            if (footer) footer.style.display = 'flex';
-
-            let html = `
-                <div class="cart_dates_bar">
-                    <div class="cart_date_field">
-                        <i class="fas fa-calendar-day" style="color: #4f46e5;"></i>
-                        <span>Check-in:</span>
-                        <input type="date" value="${this.globalCheckIn}" min="${getCartDateOffset(0)}" onchange="BookingCart.updateGlobalCheckIn(this.value)">
-                    </div>
-                    <span class="cart_date_hint"><i class="fas fa-pen me-1"></i>Change dates or nights</span>
-                </div>
-            `;
-
-            this.items.forEach((item, index) => {
-                const nights = item.nights || 3;
-                const subtotal = item.rate * nights;
-                const checkInDisp = formatCartDateDisplay(item.checkIn);
-                const checkOutDisp = formatCartDateDisplay(item.checkOut);
-
-                html += `
-                    <div class="cart_item_card">
-                        <img src="${item.image}" alt="${item.name}" class="cart_item_thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80';">
-                        <div class="cart_item_info">
-                            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                                <span class="cart_item_badge">${item.id}</span>
-                                <span class="cart_item_price">RM ${subtotal.toFixed(2)}</span>
-                            </div>
-                            <h6 class="cart_item_title">${item.name}</h6>
-                            <div class="cart_item_meta" style="color: #475569;">
-                                <i class="fas fa-calendar-alt" style="font-size: 0.7rem; color: #4f46e5;"></i> ${checkInDisp} &rarr; ${checkOutDisp}
-                            </div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                                <span style="font-size: 0.72rem; color: #64748b;">RM ${item.rate.toFixed(2)}/night</span>
-                                <div class="cart_nights_stepper">
-                                    <span class="stepper_label">Stay:</span>
-                                    <button type="button" class="btn_stepper" onclick="BookingCart.updateNights('${item.id}', -1)" title="Decrease 1 night" ${nights <= 1 ? 'disabled' : ''}>&minus;</button>
-                                    <span class="stepper_val">${nights} Night${nights > 1 ? 's' : ''}</span>
-                                    <button type="button" class="btn_stepper" onclick="BookingCart.updateNights('${item.id}', 1)" title="Increase 1 night">&plus;</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="cart_item_actions">
-                            <button type="button" class="cart_item_remove" onclick="BookingCart.remove('${item.id}')" title="Remove Room">&times;</button>
-                            <button type="button" class="btn_cart_reorder" onclick="BookingCart.moveItem('${item.id}', -1)" title="Move up in order" ${index === 0 ? 'disabled' : ''}>
-                                <i class="fas fa-chevron-up"></i>
-                            </button>
-                            <button type="button" class="btn_cart_reorder" onclick="BookingCart.moveItem('${item.id}', 1)" title="Move down in order" ${index === this.items.length - 1 ? 'disabled' : ''}>
-                                <i class="fas fa-chevron-down"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-
-            const subtotalEl = document.getElementById('cart_subtotal_display');
-            const taxEl = document.getElementById('cart_tax_display');
-            const totalEl = document.getElementById('cart_total_display');
-
-            if (subtotalEl) subtotalEl.textContent = `RM ${this.getSubtotal().toFixed(2)}`;
-            if (taxEl) taxEl.textContent = `RM ${this.getTax().toFixed(2)}`;
-            if (totalEl) totalEl.textContent = `RM ${this.getGrandTotal().toFixed(2)}`;
-        }
-    };
-
-    function addRoomToFamilyCart(roomId, code, name, rate, capacity, img, fallback) {
-        if (!window.IS_LOGGED_IN) {
-            openLoginModal({
-                nextAction: 'cart',
-                roomId: roomId,
-                code: code,
-                name: name,
-                price: parseFloat(rate),
-                capacity: capacity,
-                img: img,
-                fallback: fallback
-            });
-            return;
-        }
-
-        const topCin = document.getElementById('filter_checkin')?.value || BookingCart.globalCheckIn || getCartDateOffset(1);
-        const topCout = document.getElementById('filter_checkout')?.value;
-        let nights = 3;
-        if (topCin && topCout) {
-            const diff = (new Date(topCout).getTime() - new Date(topCin).getTime()) / (1000 * 3600 * 24);
-            if (diff > 0) nights = Math.round(diff);
-        }
-
-        BookingCart.add({
-            id: code,
-            roomId: roomId,
-            name: name,
-            rate: parseFloat(rate),
-            capacity: capacity,
-            checkIn: topCin,
-            checkOut: topCout || calcCartCheckOutDate(topCin, nights),
-            nights: nights,
-            image: img || fallback
-        });
-    }
-
-    function openCartDrawer() {
-        const backdrop = document.getElementById('Cart_drawer_backdrop');
-        const panel = document.getElementById('Cart_drawer_panel');
-        if (backdrop && panel) {
-            backdrop.classList.add('is_open');
-            panel.classList.add('is_open');
-        }
-    }
-
-    function closeCartDrawer() {
-        const backdrop = document.getElementById('Cart_drawer_backdrop');
-        const panel = document.getElementById('Cart_drawer_panel');
-        if (backdrop && panel) {
-            backdrop.classList.remove('is_open');
-            panel.classList.remove('is_open');
-        }
-    }
-
-    function clearCart() {
-        BookingCart.clear();
-    }
-
-    function proceedCartCheckout() {
-        if (BookingCart.items.length === 0) {
-            showToast('Your booking cart is empty.');
-            return;
-        }
-        if (!window.IS_LOGGED_IN) {
-            closeCartDrawer();
-            openLoginModal({
-                nextAction: 'cart_checkout'
-            });
-            return;
-        }
-        showToast(`Proceeding to multi-room family checkout for ${BookingCart.items.length} suites...`, 'info');
-
-        const roomIds = BookingCart.items.map(i => i.roomId || i.id.replace(/\D/g, '') || 102);
-        const nights = BookingCart.items[0]?.nights || 3;
-        const checkIn = BookingCart.globalCheckIn || getCartDateOffset(1);
-
-        setTimeout(() => {
-            window.location.href = `/Mini_Project/Homestay/public/checkout.php?multi=true&rooms=${roomIds.join(',')}&nights=${nights}&check_in=${checkIn}`;
-        }, 400);
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. Toast & Modal Helper Functions
-    // -------------------------------------------------------------------------
-    function showToast(message) {
-        const toast = document.getElementById('Cart_toast');
-        const toastMsg = document.getElementById('Cart_toast_msg');
-        if (toast && toastMsg) {
-            toastMsg.textContent = message;
-            toast.classList.add('is_visible');
-            setTimeout(() => {
-                toast.classList.remove('is_visible');
-            }, 3200);
-        }
-    }
-
     function closeModal(modalId) {
         const modal = document.getElementById(modalId);
         if (modal) modal.classList.remove('is_active');

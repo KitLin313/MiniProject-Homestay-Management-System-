@@ -52,8 +52,10 @@
 }
 
 .stat-icon.icon-warning {
-    background-color: #fffbeb;
-    color: #d97706;
+    background: linear-gradient(135deg, #fffbeb 0%, #fde68a 100%);
+    color: #b45309;
+    border: 1px solid #fcd34d;
+    box-shadow: 0 2px 6px rgba(217, 119, 6, 0.14);
 }
 
 .stat-icon.icon-danger {
@@ -357,16 +359,17 @@
 }
 
 .badge-maintenance {
-    background-color: #fee2e2 !important;
-    color: #b91c1c !important;
-    border: 1px solid #fca5a5;
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+    color: #b45309 !important;
+    border: 1px solid #f59e0b;
     font-weight: 600;
     padding: 6px 12px;
     border-radius: 20px;
     font-size: 0.75rem;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(217, 119, 6, 0.12);
 }
 
 /* Attached Facilities Badges - High Quality Micro-Chips */

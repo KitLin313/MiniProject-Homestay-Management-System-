@@ -123,7 +123,7 @@
             <!-- Widget 4: Under Maintenance -->
             <div class="stat-widget">
                 <div class="stat-icon icon-warning">
-                    <i class="fas fa-screwdriver-wrench"></i>
+                    <?= SchemaHelper::renderMaintenanceIcon(26) ?>
                 </div>
                 <div>
                     <span class="stat-label">Under Maintenance</span>
@@ -225,14 +225,7 @@
                             $rFacilities = $room->getFacilities();
 
                             // Resolve Room Picture to valid path on disk
-                            $cleanPic = ltrim($rPic ?? '', '/');
-                            if (!empty($cleanPic) && file_exists(__DIR__ . "/../public/" . $cleanPic)) {
-                                $resolvedThumb = "/Mini_Project/Homestay/public/" . $cleanPic;
-                            } elseif (!empty($cleanPic) && file_exists(__DIR__ . "/../../" . $cleanPic)) {
-                                $resolvedThumb = "/Mini_Project/Homestay/" . $cleanPic;
-                            } else {
-                                $resolvedThumb = "/Mini_Project/Homestay/public/assest/images/rooms/room_" . $rId . ".jpg";
-                            }
+                            $resolvedThumb = SchemaHelper::resolveRoomImageUrl($rPic, $rId);
 
                             // Collect facility IDs for quick edit preloading
                             $facIdsList = array_map(function($f) { return $f->getFacilityId(); }, $rFacilities);
@@ -256,7 +249,7 @@
                                     <img src="<?= htmlspecialchars($resolvedThumb) ?>" 
                                          alt="<?= htmlspecialchars($rName) ?>" 
                                          class="room-thumb-img" 
-                                         onerror="this.src='/Mini_Project/Homestay/public/assest/images/rooms/room_<?= $rId ?>.jpg';">
+                                         onerror="this.src='/Mini_Project/Homestay/public/assest/images/rooms/room_<?= htmlspecialchars(preg_replace('/^R/i', '', $rId)) ?>.jpg';">
                                     <div>
                                         <span class="room-unit-code"><?= htmlspecialchars($rSuiteCode) ?></span>
                                         <span class="room-unit-name"><?= htmlspecialchars($rName) ?></span>
@@ -294,7 +287,7 @@
                                     </span>
                                 <?php else: ?>
                                     <span class="badge badge-maintenance">
-                                        <i class="fas fa-screwdriver-wrench"></i> Under Maintenance
+                                        <?= SchemaHelper::renderMaintenanceIcon(16) ?> Under Maintenance
                                     </span>
                                 <?php endif; ?>
                             </td>
@@ -330,17 +323,17 @@
                                     <!-- Toggle Maintenance Button -->
                                     <?php if ($rStatus === 'maintenance'): ?>
                                         <button type="button" 
-                                                id="btn-toggle-<?= $rId ?>" 
+                                                id="btn-toggle-<?= htmlspecialchars($rId) ?>" 
                                                 class="btn btn-outline-success btn-toggle-status" 
-                                                onclick="toggleRoomStatus(<?= $rId ?>)" 
+                                                onclick="toggleRoomStatus('<?= htmlspecialchars($rId, ENT_QUOTES) ?>')" 
                                                 title="Resume booking for this unit">
                                             <i class="fas fa-play"></i> Resume
                                         </button>
                                     <?php else: ?>
                                         <button type="button" 
-                                                id="btn-toggle-<?= $rId ?>" 
+                                                id="btn-toggle-<?= htmlspecialchars($rId) ?>" 
                                                 class="btn btn-outline-danger btn-toggle-status" 
-                                                onclick="toggleRoomStatus(<?= $rId ?>)" 
+                                                onclick="toggleRoomStatus('<?= htmlspecialchars($rId, ENT_QUOTES) ?>')" 
                                                 title="Mark unit as under maintenance">
                                             <i class="fas fa-ban"></i> Stop (Maint.)
                                         </button>
@@ -359,7 +352,7 @@
                                     <button type="button" 
                                             class="btn btn-sm btn-outline-danger" 
                                             style="padding: 5px 9px; border-radius: 6px; cursor: pointer;" 
-                                            onclick="confirmDeleteRoom(<?= $rId ?>, '<?= htmlspecialchars(addslashes($rName)) ?>')" 
+                                            onclick="confirmDeleteRoom('<?= htmlspecialchars($rId, ENT_QUOTES) ?>', '<?= htmlspecialchars(addslashes($rName)) ?>')" 
                                             title="Delete room from inventory">
                                         <i class="fas fa-trash"></i>
                                     </button>
@@ -500,7 +493,7 @@
                             $fCat = $fac['category'];
                             $fIcon = getAdminFacilityIcon($fCat, $fName);
                         ?>
-                            <div class="facility-card-item" id="add-fac-card-<?= $fid ?>" data-category="<?= htmlspecialchars($fCat) ?>" onclick="toggleFacilitySelection(<?= $fid ?>, 'add')">
+                            <div class="facility-card-item" id="add-fac-card-<?= htmlspecialchars($fid) ?>" data-category="<?= htmlspecialchars($fCat) ?>" onclick="toggleFacilitySelection('<?= htmlspecialchars($fid, ENT_QUOTES) ?>', 'add')">
                                 <input type="checkbox" id="add-fac-check-<?= $fid ?>" value="<?= $fid ?>" style="pointer-events: none;">
                                 <i class="fas <?= $fIcon ?> fac-icon" style="color: #64748b; font-size: 1rem;"></i>
                                 <div style="min-width: 0; flex: 1;">
@@ -663,7 +656,7 @@
                             $fCat = $fac['category'];
                             $fIcon = getAdminFacilityIcon($fCat, $fName);
                         ?>
-                            <div class="facility-card-item" id="edit-fac-card-<?= $fid ?>" data-category="<?= htmlspecialchars($fCat) ?>" onclick="toggleFacilitySelection(<?= $fid ?>, 'edit')">
+                            <div class="facility-card-item" id="edit-fac-card-<?= htmlspecialchars($fid) ?>" data-category="<?= htmlspecialchars($fCat) ?>" onclick="toggleFacilitySelection('<?= htmlspecialchars($fid, ENT_QUOTES) ?>', 'edit')">
                                 <input type="checkbox" id="edit-fac-check-<?= $fid ?>" value="<?= $fid ?>" style="pointer-events: none;">
                                 <i class="fas <?= $fIcon ?> fac-icon" style="color: #64748b; font-size: 1rem;"></i>
                                 <div style="min-width: 0; flex: 1;">
@@ -890,7 +883,7 @@
     // Facility Selection & Preview Badges
     // -------------------------------------------------------------------------
     function toggleFacilitySelection(facId, modalType) {
-        facId = parseInt(facId);
+        facId = String(facId);
         const list = (modalType === 'add') ? AdminState.addSelectedFacilities : AdminState.editSelectedFacilities;
         const idx = list.indexOf(facId);
 
@@ -913,7 +906,7 @@
         if (grid) {
             grid.querySelectorAll('.facility-card-item').forEach(card => {
                 const check = card.querySelector('input[type="checkbox"]');
-                const id = parseInt(check ? check.value : 0);
+                const id = String(check ? check.value : '');
                 const isSelected = list.includes(id);
 
                 if (isSelected) {
@@ -938,7 +931,7 @@
                 preview.innerHTML = `<span style="color: #94a3b8; font-size: 0.8rem; font-style: italic;">No basic facilities selected yet. Click from catalog above.</span>`;
             } else {
                 list.forEach(id => {
-                    const item = AllFacilitiesCatalog.find(f => parseInt(f.facility_id) === id);
+                    const item = AllFacilitiesCatalog.find(f => String(f.facility_id) === String(id));
                     if (item) {
                         const tag = document.createElement('span');
                         tag.className = 'facility-pill-tag';
@@ -959,7 +952,7 @@
     function openAddRoomModal() {
         // Reset form
         document.getElementById('addRoomForm').reset();
-        AdminState.addSelectedFacilities = [1, 2, 4]; // Default smart selections: AC, Wi-Fi, Bathroom
+        AdminState.addSelectedFacilities = ['F001', 'F002', 'F004']; // Default smart selections: AC, Wi-Fi, Bathroom
         renderFacilityStates('add');
         filterModalFacilityCategory('all', 'add', document.querySelector('#add-facility-filter-tabs .facility-cat-btn'));
         openAdminModal('addRoomModalOverlay');
@@ -1029,7 +1022,7 @@
 
         // Preload selected facilities
         AdminState.editSelectedFacilities = Array.isArray(roomData.facility_ids) 
-            ? roomData.facility_ids.map(Number) 
+            ? roomData.facility_ids.map(String) 
             : [];
 
         renderFacilityStates('edit');
@@ -1120,7 +1113,7 @@
 
                 if (statusCell) {
                     if (updatedStatus === 'maintenance') {
-                        statusCell.innerHTML = `<span class="badge badge-maintenance"><i class="fas fa-screwdriver-wrench"></i> Under Maintenance</span>`;
+                        statusCell.innerHTML = `<span class="badge badge-maintenance">${<?= json_encode(SchemaHelper::renderMaintenanceIcon(16)) ?>} Under Maintenance</span>`;
                         if (btn) {
                             btn.className = 'btn btn-outline-success btn-toggle-status';
                             btn.innerHTML = `<i class="fas fa-play"></i> Resume`;

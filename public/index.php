@@ -31,6 +31,17 @@
     } elseif ($page === 'admin_rooms') {
         $_SESSION["role"] = "admin";
         include(__DIR__ . "/../views/admin_rooms_page.php");
+    } elseif ($page === 'admin_reservations') {
+        $_SESSION["role"] = "admin";
+        if (empty($_SESSION["name"])) {
+            $_SESSION["name"] = "Admin Supervisor";
+        }
+        if (empty($_SESSION["email"])) {
+            $_SESSION["email"] = "admin@goldenhomestay.com";
+        }
+        $_SESSION["log_in"] = true;
+        $currentPage = "admin_reservations";
+        include(__DIR__ . "/../views/admin_reservations_page.php");
     } else {
         include(__DIR__ . "/../views/room_page.php");
     }

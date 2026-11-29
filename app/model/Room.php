@@ -1,5 +1,6 @@
 <?php
 require_once(__DIR__ . "/Facility.php");
+require_once(__DIR__ . "/../helper/SchemaHelper.php");
 
 class Room {
     private $room_id;
@@ -24,18 +25,18 @@ class Room {
         $picture_support = '',
         $facilities = []
     ) {
-        $this->room_id = $room_id !== null ? (int)$room_id : null;
+        $this->room_id = $room_id !== null ? trim((string)$room_id) : null;
         $this->room_name = $room_name;
         $this->price_per_night = (float)$price_per_night;
         $this->room_type = $room_type;
         $this->capacity = (int)$capacity;
         $this->description = $description;
-        $this->status = strtolower($status ?: 'available');
+        $this->status = SchemaHelper::normalizeRoomStatusForUi($status ?: 'available');
         $this->picture_support = $picture_support;
         $this->facilities = is_array($facilities) ? $facilities : [];
     }
 
-    // Getters (fixed bug: returning $this->property)
+    // Getters
     public function get_room_id() {
         return $this->room_id;
     }
@@ -101,10 +102,10 @@ class Room {
 
     // Setters
     public function set_room_id($room_id) {
-        $this->room_id = (int)$room_id;
+        $this->room_id = $room_id !== null ? trim((string)$room_id) : null;
     }
     public function setRoomId($room_id) {
-        $this->room_id = (int)$room_id;
+        $this->room_id = $room_id !== null ? trim((string)$room_id) : null;
     }
 
     public function set_room_name($room_name) {
@@ -143,10 +144,10 @@ class Room {
     }
 
     public function set_status($status) {
-        $this->status = strtolower($status);
+        $this->status = SchemaHelper::normalizeRoomStatusForUi($status);
     }
     public function setStatus($status) {
-        $this->status = strtolower($status);
+        $this->status = SchemaHelper::normalizeRoomStatusForUi($status);
     }
 
     public function set_picture_support($picture_support) {
@@ -173,7 +174,7 @@ class Room {
     }
 
     public function isOccupied() {
-        return strtolower($this->status) === 'occupied' || strtolower($this->status) === 'booked';
+        return in_array(strtolower($this->status), ['occupied', 'booked', 'reserved'], true);
     }
 
     public function isMaintenance() {
@@ -188,8 +189,12 @@ class Room {
             return "Suite " . strtoupper($m[1]);
         }
         if ($this->room_id) {
-            $letter = chr(64 + max(1, min(26, intval(substr((string)$this->room_id, 0, 1)))));
-            return "Suite {$letter}-{$this->room_id}";
+            $numPart = preg_replace('/^[A-Z]+/i', '', (string)$this->room_id);
+            if ($numPart !== '' && ctype_digit(substr($numPart, 0, 1))) {
+                $letter = chr(64 + max(1, min(26, (int)substr($numPart, 0, 1))));
+                return "Suite {$letter}-{$numPart}";
+            }
+            return "Suite {$this->room_id}";
         }
         return "Suite Unit";
     }

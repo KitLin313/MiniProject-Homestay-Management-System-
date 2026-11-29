@@ -43,6 +43,10 @@
     </div>
 </footer>
 
+<?php include(__DIR__ . "/cart_drawer.php"); ?>
+
+<script src="/Mini_Project/Homestay/public/assest/js/cart.js?v=1"></script>
+
 <?php include(__DIR__ . "/auth_modal.php"); ?>
 
 </body>

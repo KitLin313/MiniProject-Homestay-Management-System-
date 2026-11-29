@@ -34,7 +34,7 @@
                     <i class="fas fa-wand-magic-sparkles" style="color: #eab308; margin-right: 4px;"></i> Quick Demo Customer Login:
                 </span>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <button type="button" class="btn_demo_auth" onclick="quickDemoLogin(4)">
+                    <button type="button" class="btn_demo_auth" onclick="quickDemoLogin('U004')">
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <div class="demo_avatar_circle" style="background:#4f46e5;">AJ</div>
                             <div style="text-align: left;">
@@ -45,7 +45,7 @@
                         <i class="fas fa-arrow-right" style="color: #4f46e5; font-size: 0.85rem;"></i>
                     </button>
 
-                    <button type="button" class="btn_demo_auth" onclick="quickDemoLogin(5)">
+                    <button type="button" class="btn_demo_auth" onclick="quickDemoLogin('U005')">
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <div class="demo_avatar_circle" style="background:#059669;">MF</div>
                             <div style="text-align: left;">
@@ -73,9 +73,9 @@
                 <div style="margin-bottom: 18px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <label for="auth_password" style="font-size: 0.78rem; font-weight: 700; color: #475569;">Password</label>
-                        <small style="font-size: 0.7rem; color: #64748b;">(Demo: <code>password123</code>)</small>
+                        <small style="font-size: 0.7rem; color: #64748b;">(Demo: <code>Alice@Pass1234</code>)</small>
                     </div>
-                    <input type="password" id="auth_password" class="search_date_input" value="password123" placeholder="Enter password" required style="width: 100%;">
+                    <input type="password" id="auth_password" class="search_date_input" value="Alice@Pass1234" placeholder="Enter password" required style="width: 100%;">
                 </div>
 
                 <button type="submit" id="btn_auth_submit" class="btn_search_submit" style="width: 100%; padding: 11px;">

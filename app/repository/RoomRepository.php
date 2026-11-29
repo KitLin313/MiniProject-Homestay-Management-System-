@@ -1,6 +1,7 @@
 <?php
 require_once(__DIR__ . "/../model/Room.php");
 require_once(__DIR__ . "/../model/Facility.php");
+require_once(__DIR__ . "/../helper/SchemaHelper.php");
 
 class RoomRepository {
     private $conn;
@@ -38,7 +39,7 @@ class RoomRepository {
      * dynamically computing availability based on check-in and check-out dates.
      *
      * @param string|null $status 'available', 'occupied', 'maintenance', or 'booked'
-     * @param string|null $type room_type filter (e.g. 'Single Deluxe', 'Double Standard')
+     * @param string|null $type room_type filter
      * @param string|null $checkInDate Check-in date (Y-m-d)
      * @param string|null $checkOutDate Check-out date (Y-m-d)
      * @return Room[]
@@ -48,46 +49,55 @@ class RoomRepository {
             return [];
         }
 
-        // 1. Determine booked rooms for the given date range or for today
+        // 1. Determine booked rooms for the given date range or for today (excluding CANCEL reservations)
         $bookedRoomIds = [];
         if (!empty($checkInDate) && !empty($checkOutDate)) {
             $stmtBooked = $this->conn->prepare("
-                SELECT DISTINCT room_id FROM room_reservations 
-                WHERE check_in_date < ? AND check_out_date > ?
+                SELECT DISTINCT rr.room_id
+                FROM room_reservation rr
+                JOIN reservation r ON rr.reservation_id = r.reservation_id
+                WHERE r.status != 'CANCEL'
+                  AND rr.check_in_date < ? AND rr.check_out_date > ?
             ");
             if ($stmtBooked) {
                 $stmtBooked->bind_param("ss", $checkOutDate, $checkInDate);
                 $stmtBooked->execute();
                 $resBooked = $stmtBooked->get_result();
                 while ($bRow = $resBooked->fetch_assoc()) {
-                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                    $bookedRoomIds[] = trim((string)$bRow['room_id']);
                 }
                 $stmtBooked->close();
             }
         } elseif (!empty($checkInDate)) {
             $nextDay = date('Y-m-d', strtotime($checkInDate . ' +1 day'));
             $stmtBooked = $this->conn->prepare("
-                SELECT DISTINCT room_id FROM room_reservations 
-                WHERE check_in_date < ? AND check_out_date > ?
+                SELECT DISTINCT rr.room_id
+                FROM room_reservation rr
+                JOIN reservation r ON rr.reservation_id = r.reservation_id
+                WHERE r.status != 'CANCEL'
+                  AND rr.check_in_date < ? AND rr.check_out_date > ?
             ");
             if ($stmtBooked) {
                 $stmtBooked->bind_param("ss", $nextDay, $checkInDate);
                 $stmtBooked->execute();
                 $resBooked = $stmtBooked->get_result();
                 while ($bRow = $resBooked->fetch_assoc()) {
-                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                    $bookedRoomIds[] = trim((string)$bRow['room_id']);
                 }
                 $stmtBooked->close();
             }
         } else {
             $today = date('Y-m-d');
             $resBooked = $this->conn->query("
-                SELECT DISTINCT room_id FROM room_reservations 
-                WHERE check_in_date <= '{$today}' AND check_out_date > '{$today}'
+                SELECT DISTINCT rr.room_id
+                FROM room_reservation rr
+                JOIN reservation r ON rr.reservation_id = r.reservation_id
+                WHERE r.status != 'CANCEL'
+                  AND rr.check_in_date <= '{$today}' AND rr.check_out_date > '{$today}'
             ");
             if ($resBooked) {
                 while ($bRow = $resBooked->fetch_assoc()) {
-                    $bookedRoomIds[] = (int)$bRow['room_id'];
+                    $bookedRoomIds[] = trim((string)$bRow['room_id']);
                 }
             }
         }
@@ -106,7 +116,7 @@ class RoomRepository {
                         ORDER BY f.facility_id
                         SEPARATOR '||'
                     ) AS facilities_data
-                FROM rooms r
+                FROM room r
                 LEFT JOIN room_facilities rf ON r.room_id = rf.room_id
                 LEFT JOIN facilities f ON rf.facility_id = f.facility_id";
 
@@ -150,7 +160,7 @@ class RoomRepository {
 
         $rooms = [];
         $filterStatusNorm = (!empty($status) && $status !== 'all') ? strtolower(trim($status)) : null;
-        if ($filterStatusNorm === 'occupied') {
+        if ($filterStatusNorm === 'occupied' || $filterStatusNorm === 'reserved') {
             $filterStatusNorm = 'booked';
         }
 
@@ -162,7 +172,7 @@ class RoomRepository {
             // Compute dynamic status based on maintenance and date overlap
             if ($staticStatus === 'maintenance') {
                 $effectiveStatus = 'maintenance';
-            } elseif (in_array($rId, $bookedRoomIds)) {
+            } elseif (in_array($rId, $bookedRoomIds, true)) {
                 $effectiveStatus = 'occupied';
             } else {
                 $effectiveStatus = 'available';
@@ -170,7 +180,6 @@ class RoomRepository {
 
             $roomObj->setStatus($effectiveStatus);
 
-            // Filter if status filter was provided
             if ($filterStatusNorm !== null) {
                 if ($filterStatusNorm === 'available' && $effectiveStatus !== 'available') {
                     continue;
@@ -191,14 +200,14 @@ class RoomRepository {
 
     /**
      * Fetch a single room by its room_id, including its facilities and date-specific status.
-     *
-     * @param int $roomId
-     * @param string|null $checkInDate
-     * @param string|null $checkOutDate
-     * @return Room|null
      */
     public function getRoomById($roomId, $checkInDate = null, $checkOutDate = null) {
         if (!$this->conn) {
+            return null;
+        }
+
+        $roomId = trim((string)$roomId);
+        if ($roomId === '') {
             return null;
         }
 
@@ -216,7 +225,7 @@ class RoomRepository {
                         ORDER BY f.facility_id
                         SEPARATOR '||'
                     ) AS facilities_data
-                FROM rooms r
+                FROM room r
                 LEFT JOIN room_facilities rf ON r.room_id = rf.room_id
                 LEFT JOIN facilities f ON rf.facility_id = f.facility_id
                 WHERE r.room_id = ?
@@ -228,7 +237,7 @@ class RoomRepository {
             return null;
         }
 
-        $stmt->bind_param("i", $roomId);
+        $stmt->bind_param("s", $roomId);
         $stmt->execute();
         $result = $stmt->get_result();
         $room = null;
@@ -243,25 +252,29 @@ class RoomRepository {
             $staticStatus = strtolower($room->getStatus());
             if ($staticStatus !== 'maintenance') {
                 if (!empty($checkInDate) && !empty($checkOutDate)) {
-                    $stmtB = $this->conn->prepare("SELECT 1 FROM room_reservations WHERE room_id = ? AND check_in_date < ? AND check_out_date > ? LIMIT 1");
-                    $stmtB->bind_param("iss", $roomId, $checkOutDate, $checkInDate);
+                    $stmtB = $this->conn->prepare("
+                        SELECT 1 FROM room_reservation rr
+                        JOIN reservation r ON rr.reservation_id = r.reservation_id
+                        WHERE rr.room_id = ? AND r.status != 'CANCEL'
+                          AND rr.check_in_date < ? AND rr.check_out_date > ?
+                        LIMIT 1
+                    ");
+                    $stmtB->bind_param("sss", $roomId, $checkOutDate, $checkInDate);
                     $stmtB->execute();
-                    if ($stmtB->get_result()->fetch_row()) {
-                        $room->setStatus('occupied');
-                    } else {
-                        $room->setStatus('available');
-                    }
+                    $room->setStatus($stmtB->get_result()->fetch_row() ? 'occupied' : 'available');
                     $stmtB->close();
                 } else {
                     $today = date('Y-m-d');
-                    $stmtB = $this->conn->prepare("SELECT 1 FROM room_reservations WHERE room_id = ? AND check_in_date <= ? AND check_out_date > ? LIMIT 1");
-                    $stmtB->bind_param("iss", $roomId, $today, $today);
+                    $stmtB = $this->conn->prepare("
+                        SELECT 1 FROM room_reservation rr
+                        JOIN reservation r ON rr.reservation_id = r.reservation_id
+                        WHERE rr.room_id = ? AND r.status != 'CANCEL'
+                          AND rr.check_in_date <= ? AND rr.check_out_date > ?
+                        LIMIT 1
+                    ");
+                    $stmtB->bind_param("sss", $roomId, $today, $today);
                     $stmtB->execute();
-                    if ($stmtB->get_result()->fetch_row()) {
-                        $room->setStatus('occupied');
-                    } else {
-                        $room->setStatus('available');
-                    }
+                    $room->setStatus($stmtB->get_result()->fetch_row() ? 'occupied' : 'available');
                     $stmtB->close();
                 }
             }
@@ -272,8 +285,6 @@ class RoomRepository {
 
     /**
      * Fetch all distinct room types from the database.
-     *
-     * @return string[]
      */
     public function getRoomTypes() {
         if (!$this->conn) {
@@ -281,7 +292,7 @@ class RoomRepository {
         }
 
         $types = [];
-        $sql = "SELECT DISTINCT room_type FROM rooms WHERE room_type IS NOT NULL AND room_type != '' ORDER BY room_type ASC";
+        $sql = "SELECT DISTINCT room_type FROM room WHERE room_type IS NOT NULL AND room_type != '' ORDER BY room_type ASC";
         $result = $this->conn->query($sql);
 
         if ($result) {
@@ -294,35 +305,23 @@ class RoomRepository {
     }
 
     /**
-     * Update room status ('available', 'occupied', 'maintenance').
-     * Uses prepared statements for SQL injection safety.
-     *
-     * @param int $roomId
-     * @param string $status
-     * @return bool
+     * Update room status normalized to Data Dictionary ('AVAILABLE', 'RESERVED', 'MAINTENANCE').
      */
     public function updateRoomStatus($roomId, $status) {
         if (!$this->conn) {
             return false;
         }
 
-        $normalizedStatus = strtolower(trim($status));
-        if ($normalizedStatus === 'booked') {
-            $normalizedStatus = 'occupied';
-        }
+        $roomId = trim((string)$roomId);
+        $dbStatus = SchemaHelper::normalizeRoomStatusForDb($status);
 
-        $allowedStatuses = ['available', 'occupied', 'maintenance'];
-        if (!in_array($normalizedStatus, $allowedStatuses)) {
-            return false;
-        }
-
-        $sql = "UPDATE rooms SET status = ? WHERE room_id = ?";
+        $sql = "UPDATE room SET status = ? WHERE room_id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) {
             return false;
         }
 
-        $stmt->bind_param("si", $normalizedStatus, $roomId);
+        $stmt->bind_param("ss", $dbStatus, $roomId);
         $success = $stmt->execute();
         $stmt->close();
 
@@ -331,8 +330,6 @@ class RoomRepository {
 
     /**
      * Fetch all predefined facilities from the catalog.
-     *
-     * @return array
      */
     public function getAllFacilities() {
         if (!$this->conn) {
@@ -346,7 +343,7 @@ class RoomRepository {
         if ($result) {
             while ($row = $result->fetch_assoc()) {
                 $facilities[] = [
-                    'facility_id' => (int)$row['facility_id'],
+                    'facility_id' => trim((string)$row['facility_id']),
                     'facility_name' => $row['facility_name'],
                     'category' => $row['category'],
                     'description' => $row['description'] ?? ''
@@ -358,12 +355,7 @@ class RoomRepository {
     }
 
     /**
-     * Retrieve aggregate room inventory statistics for KPI ribbons,
-     * calculating occupancy based on active reservations.
-     *
-     * @param string|null $checkInDate
-     * @param string|null $checkOutDate
-     * @return array
+     * Retrieve aggregate room inventory statistics for KPI ribbons.
      */
     public function getRoomStats($checkInDate = null, $checkOutDate = null) {
         if (!$this->conn) {
@@ -376,23 +368,23 @@ class RoomRepository {
             ];
         }
 
-        // Count total rooms & maintenance
         $sql = "SELECT 
                     COUNT(*) AS total_rooms,
-                    SUM(CASE WHEN LOWER(status) = 'maintenance' THEN 1 ELSE 0 END) AS maintenance_rooms
-                FROM rooms";
+                    SUM(CASE WHEN UPPER(status) = 'MAINTENANCE' THEN 1 ELSE 0 END) AS maintenance_rooms
+                FROM room";
         $totalResult = $this->conn->query($sql);
         $totalRow = $totalResult ? $totalResult->fetch_assoc() : [];
         $total = (int)($totalRow['total_rooms'] ?? 0);
         $maintenance = (int)($totalRow['maintenance_rooms'] ?? 0);
 
-        // Count occupied rooms during dates or today
         if (!empty($checkInDate) && !empty($checkOutDate)) {
             $occStmt = $this->conn->prepare("
                 SELECT COUNT(DISTINCT rr.room_id) AS occupied_count
-                FROM room_reservations rr
-                JOIN rooms r ON rr.room_id = r.room_id
-                WHERE r.status != 'maintenance'
+                FROM room_reservation rr
+                JOIN reservation res ON rr.reservation_id = res.reservation_id
+                JOIN room r ON rr.room_id = r.room_id
+                WHERE UPPER(r.status) != 'MAINTENANCE'
+                  AND res.status != 'CANCEL'
                   AND rr.check_in_date < ? AND rr.check_out_date > ?
             ");
             if ($occStmt) {
@@ -407,9 +399,11 @@ class RoomRepository {
         } else {
             $today = date('Y-m-d');
             $occSql = "SELECT COUNT(DISTINCT rr.room_id) AS occupied_count
-                       FROM room_reservations rr
-                       JOIN rooms r ON rr.room_id = r.room_id
-                       WHERE r.status != 'maintenance'
+                       FROM room_reservation rr
+                       JOIN reservation res ON rr.reservation_id = res.reservation_id
+                       JOIN room r ON rr.room_id = r.room_id
+                       WHERE UPPER(r.status) != 'MAINTENANCE'
+                         AND res.status != 'CANCEL'
                          AND rr.check_in_date <= '{$today}' AND rr.check_out_date > '{$today}'";
             $occRes = $this->conn->query($occSql);
             $occRow = $occRes ? $occRes->fetch_assoc() : [];
@@ -430,11 +424,6 @@ class RoomRepository {
 
     /**
      * Create a new room in inventory with associated facilities.
-     * Transactional execution ensures data integrity.
-     *
-     * @param array $data
-     * @return Room|null
-     * @throws Exception
      */
     public function createRoom(array $data) {
         if (!$this->conn) {
@@ -443,56 +432,49 @@ class RoomRepository {
 
         $roomName = trim($data['room_name'] ?? '');
         $pricePerNight = (float)($data['price_per_night'] ?? 0);
-        $roomType = trim($data['room_type'] ?? 'Single Deluxe');
-        $capacity = (int)($data['capacity'] ?? 1);
+        $roomType = substr(trim($data['room_type'] ?? 'Single Deluxe'), 0, 25);
+        $capacity = max(1, min(99, (int)($data['capacity'] ?? 1)));
         $description = trim($data['description'] ?? '');
-        $status = strtolower(trim($data['status'] ?? 'available'));
-        $pictureSupport = trim($data['picture_support'] ?? 'assets/images/rooms/room_101.jpeg');
+        $dbStatus = SchemaHelper::normalizeRoomStatusForDb($data['status'] ?? 'AVAILABLE');
+        $pictureSupport = trim($data['picture_support'] ?? 'assets/images/rooms/room_101.jpg');
         $facilityIds = isset($data['facility_ids']) && is_array($data['facility_ids']) ? $data['facility_ids'] : [];
 
-        if (empty($roomName)) {
+        if ($roomName === '') {
             throw new Exception("Room / Unit name is required");
         }
-        if ($pricePerNight <= 0) {
-            throw new Exception("Nightly rate must be greater than zero");
-        }
-        if ($capacity < 1) {
-            $capacity = 1;
-        }
-
-        $allowedStatuses = ['available', 'occupied', 'maintenance'];
-        if (!in_array($status, $allowedStatuses)) {
-            $status = 'available';
+        if ($pricePerNight < 0) {
+            throw new Exception("Nightly rate must not be negative");
         }
 
         $this->conn->begin_transaction();
 
         try {
-            $sql = "INSERT INTO rooms (room_name, price_per_night, room_type, capacity, description, status, picture_support) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?)";
+            $newRoomId = !empty($data['room_id'])
+                ? substr(trim((string)$data['room_id']), 0, 4)
+                : SchemaHelper::generateNextId($this->conn, 'room', 'room_id', 'R', 3);
+
+            $sql = "INSERT INTO room (room_id, room_name, price_per_night, room_type, capacity, description, status, picture_support) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->conn->prepare($sql);
             if (!$stmt) {
                 throw new Exception("Failed to prepare room insert statement: " . $this->conn->error);
             }
 
-            $stmt->bind_param("sdsisss", $roomName, $pricePerNight, $roomType, $capacity, $description, $status, $pictureSupport);
+            $stmt->bind_param("ssdsisss", $newRoomId, $roomName, $pricePerNight, $roomType, $capacity, $description, $dbStatus, $pictureSupport);
             if (!$stmt->execute()) {
                 throw new Exception("Failed to insert room: " . $stmt->error);
             }
-
-            $newRoomId = (int)$this->conn->insert_id;
             $stmt->close();
 
-            // Insert facility mappings into room_facilities junction table
             if (!empty($facilityIds)) {
                 $facSql = "INSERT INTO room_facilities (room_id, facility_id, quantity) VALUES (?, ?, 1)
                            ON DUPLICATE KEY UPDATE quantity = 1";
                 $facStmt = $this->conn->prepare($facSql);
                 if ($facStmt) {
                     foreach ($facilityIds as $fid) {
-                        $fid = (int)$fid;
-                        if ($fid > 0) {
-                            $facStmt->bind_param("ii", $newRoomId, $fid);
+                        $fid = trim((string)$fid);
+                        if ($fid !== '') {
+                            $facStmt->bind_param("ss", $newRoomId, $fid);
                             $facStmt->execute();
                         }
                     }
@@ -510,24 +492,17 @@ class RoomRepository {
 
     /**
      * Update an existing room's details and attached facilities.
-     * Transactional execution ensures data integrity.
-     *
-     * @param int $roomId
-     * @param array $data
-     * @return Room|null
-     * @throws Exception
      */
     public function updateRoom($roomId, array $data) {
         if (!$this->conn) {
             throw new Exception("Database connection unavailable");
         }
 
-        $roomId = (int)$roomId;
-        if ($roomId <= 0) {
+        $roomId = trim((string)$roomId);
+        if ($roomId === '') {
             throw new Exception("Invalid room ID");
         }
 
-        // Verify room exists
         $existing = $this->getRoomById($roomId);
         if (!$existing) {
             throw new Exception("Room with ID {$roomId} not found");
@@ -535,52 +510,44 @@ class RoomRepository {
 
         $roomName = trim($data['room_name'] ?? $existing->getRoomName());
         $pricePerNight = isset($data['price_per_night']) ? (float)$data['price_per_night'] : $existing->getPricePerNight();
-        $roomType = trim($data['room_type'] ?? $existing->getRoomType());
-        $capacity = isset($data['capacity']) ? (int)$data['capacity'] : $existing->getCapacity();
+        $roomType = substr(trim($data['room_type'] ?? $existing->getRoomType()), 0, 25);
+        $capacity = max(1, min(99, isset($data['capacity']) ? (int)$data['capacity'] : $existing->getCapacity()));
         $description = isset($data['description']) ? trim($data['description']) : $existing->getDescription();
-        $status = isset($data['status']) ? strtolower(trim($data['status'])) : $existing->getStatus();
-        $pictureSupport = isset($data['picture_support']) && $data['picture_support'] !== '' 
-            ? trim($data['picture_support']) 
+        $dbStatus = SchemaHelper::normalizeRoomStatusForDb($data['status'] ?? $existing->getStatus());
+        $pictureSupport = isset($data['picture_support']) && $data['picture_support'] !== ''
+            ? trim($data['picture_support'])
             : $existing->getPictureSupport();
-
-        $allowedStatuses = ['available', 'occupied', 'maintenance'];
-        if (!in_array($status, $allowedStatuses)) {
-            $status = $existing->getStatus();
-        }
 
         $this->conn->begin_transaction();
 
         try {
-            $sql = "UPDATE rooms SET room_name = ?, price_per_night = ?, room_type = ?, capacity = ?, description = ?, status = ?, picture_support = ? WHERE room_id = ?";
+            $sql = "UPDATE room SET room_name = ?, price_per_night = ?, room_type = ?, capacity = ?, description = ?, status = ?, picture_support = ? WHERE room_id = ?";
             $stmt = $this->conn->prepare($sql);
             if (!$stmt) {
                 throw new Exception("Failed to prepare room update: " . $this->conn->error);
             }
 
-            $stmt->bind_param("sdsisssi", $roomName, $pricePerNight, $roomType, $capacity, $description, $status, $pictureSupport, $roomId);
+            $stmt->bind_param("sdsissss", $roomName, $pricePerNight, $roomType, $capacity, $description, $dbStatus, $pictureSupport, $roomId);
             if (!$stmt->execute()) {
                 throw new Exception("Failed to execute room update: " . $stmt->error);
             }
             $stmt->close();
 
-            // Synchronize attached facilities if explicitly provided
             if (isset($data['facility_ids']) && is_array($data['facility_ids'])) {
-                $delSql = "DELETE FROM room_facilities WHERE room_id = ?";
-                $delStmt = $this->conn->prepare($delSql);
+                $delStmt = $this->conn->prepare("DELETE FROM room_facilities WHERE room_id = ?");
                 if ($delStmt) {
-                    $delStmt->bind_param("i", $roomId);
+                    $delStmt->bind_param("s", $roomId);
                     $delStmt->execute();
                     $delStmt->close();
                 }
 
                 if (!empty($data['facility_ids'])) {
-                    $insSql = "INSERT INTO room_facilities (room_id, facility_id, quantity) VALUES (?, ?, 1)";
-                    $insStmt = $this->conn->prepare($insSql);
+                    $insStmt = $this->conn->prepare("INSERT INTO room_facilities (room_id, facility_id, quantity) VALUES (?, ?, 1)");
                     if ($insStmt) {
                         foreach ($data['facility_ids'] as $fid) {
-                            $fid = (int)$fid;
-                            if ($fid > 0) {
-                                $insStmt->bind_param("ii", $roomId, $fid);
+                            $fid = trim((string)$fid);
+                            if ($fid !== '') {
+                                $insStmt->bind_param("ss", $roomId, $fid);
                                 $insStmt->execute();
                             }
                         }
@@ -599,19 +566,14 @@ class RoomRepository {
 
     /**
      * Delete a room from inventory after checking for active reservation conflicts.
-     *
-     * @param int $roomId
-     * @param bool $forceForceful
-     * @return array ['success' => bool, 'message' => string]
-     * @throws Exception
      */
     public function deleteRoom($roomId, $force = false) {
         if (!$this->conn) {
             return ['success' => false, 'message' => 'Database connection unavailable'];
         }
 
-        $roomId = (int)$roomId;
-        if ($roomId <= 0) {
+        $roomId = trim((string)$roomId);
+        if ($roomId === '') {
             return ['success' => false, 'message' => 'Invalid room ID'];
         }
 
@@ -620,13 +582,13 @@ class RoomRepository {
             return ['success' => false, 'message' => "Room #{$roomId} does not exist"];
         }
 
-        // Conflict check: Check for active or upcoming reservations (check_out_date >= CURDATE())
         $chkSql = "SELECT COUNT(*) AS active_cnt 
-                   FROM room_reservations
-                   WHERE room_id = ? AND check_out_date >= CURDATE()";
+                   FROM room_reservation rr
+                   JOIN reservation res ON rr.reservation_id = res.reservation_id
+                   WHERE rr.room_id = ? AND res.status != 'CANCEL' AND rr.check_out_date >= CURDATE()";
         $stmtChk = $this->conn->prepare($chkSql);
         if ($stmtChk) {
-            $stmtChk->bind_param("i", $roomId);
+            $stmtChk->bind_param("s", $roomId);
             $stmtChk->execute();
             $res = $stmtChk->get_result();
             if ($row = $res->fetch_assoc()) {
@@ -645,20 +607,18 @@ class RoomRepository {
         $this->conn->begin_transaction();
 
         try {
-            // Remove junction rows first
             $delRf = $this->conn->prepare("DELETE FROM room_facilities WHERE room_id = ?");
             if ($delRf) {
-                $delRf->bind_param("i", $roomId);
+                $delRf->bind_param("s", $roomId);
                 $delRf->execute();
                 $delRf->close();
             }
 
-            // Remove room row
-            $delR = $this->conn->prepare("DELETE FROM rooms WHERE room_id = ?");
+            $delR = $this->conn->prepare("DELETE FROM room WHERE room_id = ?");
             if (!$delR) {
                 throw new Exception("Failed to prepare room delete: " . $this->conn->error);
             }
-            $delR->bind_param("i", $roomId);
+            $delR->bind_param("s", $roomId);
             if (!$delR->execute()) {
                 throw new Exception("Failed to delete room: " . $delR->error);
             }
@@ -677,9 +637,6 @@ class RoomRepository {
 
     /**
      * Helper to map a database query row into a Room instance with Facility models attached.
-     *
-     * @param array $row
-     * @return Room
      */
     private function mapRowToRoom(array $row) {
         $facilities = [];
@@ -689,7 +646,7 @@ class RoomRepository {
             foreach ($facilityTokens as $token) {
                 $parts = explode('::', $token);
                 if (count($parts) >= 2) {
-                    $facId = !empty($parts[0]) ? (int)$parts[0] : null;
+                    $facId = !empty($parts[0]) ? trim((string)$parts[0]) : null;
                     $facName = $parts[1] ?? '';
                     $facCat = $parts[2] ?? '';
                     $facDesc = $parts[3] ?? '';
@@ -707,7 +664,7 @@ class RoomRepository {
             $row['room_type'] ?? '',
             $row['capacity'] ?? 1,
             $row['description'] ?? '',
-            $row['status'] ?? 'available',
+            $row['status'] ?? 'AVAILABLE',
             $row['picture_support'] ?? '',
             $facilities
         );
