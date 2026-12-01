@@ -848,6 +848,131 @@
     }
 }
 
+/* Resident Portal Reservation & Payment Pagination */
+.res-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.res-list-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.res-list-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.res-count-badge {
+    background: #e0e7ff;
+    color: #4338ca;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 9999px;
+}
+
+.res-cards-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.reservation-inner-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.res-pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 16px;
+    margin-top: 18px;
+}
+
+.res-pagination-info {
+    font-size: 0.82rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.res-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.res-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.res-page-btn:hover:not(:disabled):not(.is-active) {
+    background: #f8fafc;
+    border-color: #a5b4fc;
+    color: #4f46e5;
+}
+
+.res-page-btn.is-active {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+}
+
+.res-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.res-page-ellipsis {
+    padding: 0 4px;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    font-weight: 700;
+    user-select: none;
+}
+
+@media (max-width: 576px) {
+    .res-pagination-bar {
+        justify-content: center;
+    }
+}
+
 /* Resident Portal Specifics */
 .resident-allocations-grid {
     display: grid;

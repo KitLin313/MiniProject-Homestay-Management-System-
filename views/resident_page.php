@@ -213,8 +213,24 @@ include(__DIR__ . "/layouts/header.php");
         <!-- Column Left: Upcoming Reservations Cards & Payment Ledger -->
         <div class="resident-main-col">
 
-            <?php if (!empty($reservations)): ?>
-                <?php foreach ($reservations as $resItem):
+            <?php if (!empty($reservations)):
+                $resPerPage = 1;
+                $totalReservations = count($reservations);
+                $totalResPages = (int)ceil($totalReservations / $resPerPage);
+            ?>
+                <div class="custom-card" id="reservations-list-section">
+                    <div class="res-list-header">
+                        <div class="res-list-title-group">
+                            <h2 class="res-list-title">
+                                <i class="fas fa-calendar-check" style="color: #4f46e5;"></i>
+                                Your Reservations
+                            </h2>
+                            <span class="res-count-badge"><?= $totalReservations ?></span>
+                        </div>
+                    </div>
+
+                    <div class="res-cards-stack">
+                <?php foreach ($reservations as $resIndex => $resItem):
                     $resStatusNorm = strtoupper(trim((string)($resItem['reservation_status'] ?? 'CONFIRM')));
                     if ($resStatusNorm === 'PENDING') {
                         $resBadgeClass = 'status-badge-pending';
@@ -245,7 +261,7 @@ include(__DIR__ . "/layouts/header.php");
                     ];
                 ?>
                 <!-- Reservation Card (<?= htmlspecialchars($resItem['booking_reference']) ?>) -->
-                <div class="custom-card">
+                <div class="reservation-inner-card reservation-card-item" data-res-index="<?= (int)$resIndex ?>"<?= $resIndex >= $resPerPage ? ' style="display: none;"' : '' ?>>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
                         <div>
                             <span style="background-color: #e0e7ff; color: #4338ca; font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 9999px; display: inline-block; margin-bottom: 8px;">
@@ -388,6 +404,17 @@ include(__DIR__ . "/layouts/header.php");
                     </div>
                 </div>
                 <?php endforeach; ?>
+                    </div>
+
+                <?php if ($totalResPages > 1): ?>
+                    <div class="res-pagination-bar" id="res-pagination-bar" aria-label="Reservations pagination">
+                        <span class="res-pagination-info" id="res-pagination-info">
+                            Page 1 of <?= $totalResPages ?>
+                        </span>
+                        <div class="res-pagination-controls" id="res-pagination-controls"></div>
+                    </div>
+                <?php endif; ?>
+                </div>
             <?php else: ?>
                 <div class="custom-card">
                     <div style="text-align: center; padding: 40px 20px;">
@@ -404,11 +431,23 @@ include(__DIR__ . "/layouts/header.php");
             <?php endif; ?>
 
             <!-- Payment Receipt Ledger -->
-            <div class="custom-card">
-                <h2 class="card-title-section">
-                    <i class="fas fa-receipt" style="color: #4f46e5;"></i>
-                    Payment Receipt Ledger
-                </h2>
+            <?php
+                $payPerPage = 3;
+                $totalPayments = count($paymentHistory);
+                $totalPayPages = (int)ceil($totalPayments / $payPerPage);
+            ?>
+            <div class="custom-card" id="payment-ledger-section">
+                <div class="res-list-header">
+                    <div class="res-list-title-group">
+                        <h2 class="res-list-title">
+                            <i class="fas fa-receipt" style="color: #4f46e5;"></i>
+                            Payment Receipt Ledger
+                        </h2>
+                        <?php if ($totalPayments > 0): ?>
+                            <span class="res-count-badge"><?= $totalPayments ?></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
 
                 <div class="table-custom-responsive">
                     <table class="table-custom">
@@ -424,14 +463,14 @@ include(__DIR__ . "/layouts/header.php");
                         </thead>
                         <tbody>
                             <?php if (!empty($paymentHistory)): ?>
-                                <?php foreach ($paymentHistory as $pay): ?>
+                                <?php foreach ($paymentHistory as $payIndex => $pay): ?>
                                     <?php
                                         $payStatusNorm = strtoupper($pay['status'] ?? '');
                                         $payBadgeStyle = $payStatusNorm === 'PAID'
                                             ? 'background-color: #dcfce7; color: #166534;'
                                             : ($payStatusNorm === 'VOID' ? 'background-color: #fee2e2; color: #991b1b;' : 'background-color: #fef3c7; color: #92400e;');
                                     ?>
-                                    <tr>
+                                    <tr class="payment-row-item" data-pay-index="<?= (int)$payIndex ?>"<?= $payIndex >= $payPerPage ? ' style="display: none;"' : '' ?>>
                                         <td><strong>TXN-<?= htmlspecialchars($pay['payment_id']) ?></strong></td>
                                         <td><i class="fas fa-credit-card" style="color: #4f46e5;"></i> <?= htmlspecialchars($pay['payment_method']) ?></td>
                                         <td><?= date('d M Y, h:i A', strtotime($pay['payment_datetime'])) ?></td>
@@ -458,6 +497,15 @@ include(__DIR__ . "/layouts/header.php");
                         </tbody>
                     </table>
                 </div>
+
+                <?php if ($totalPayPages > 1): ?>
+                    <div class="res-pagination-bar" id="pay-pagination-bar" aria-label="Payment history pagination">
+                        <span class="res-pagination-info" id="pay-pagination-info">
+                            Page 1 of <?= $totalPayPages ?>
+                        </span>
+                        <div class="res-pagination-controls" id="pay-pagination-controls"></div>
+                    </div>
+                <?php endif; ?>
             </div>
 
         </div>
@@ -893,6 +941,107 @@ window.addEventListener('click', function(e) {
 
     syncDateChangeCheckout(true);
 })();
+
+function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, controlsId }) {
+    const items = Array.from(document.querySelectorAll(itemSelector));
+    const total = items.length;
+    if (total <= perPage) return;
+
+    const totalPages = Math.ceil(total / perPage);
+    let currentPage = 1;
+
+    const sectionEl = document.getElementById(sectionId);
+    const infoEl = document.getElementById(infoId);
+    const controlsEl = document.getElementById(controlsId);
+
+    function getVisiblePages(current, maxPages) {
+        if (maxPages <= 7) {
+            return Array.from({ length: maxPages }, (_, i) => i + 1);
+        }
+        const pages = [1];
+        if (current > 3) pages.push('...');
+        const start = Math.max(2, current - 1);
+        const end = Math.min(maxPages - 1, current + 1);
+        for (let p = start; p <= end; p++) pages.push(p);
+        if (current < maxPages - 2) pages.push('...');
+        pages.push(maxPages);
+        return pages;
+    }
+
+    function createBtn(html, disabled, active, ariaLabel, onClick) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'res-page-btn' + (active ? ' is-active' : '');
+        btn.innerHTML = html;
+        btn.disabled = disabled;
+        if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
+        if (active) btn.setAttribute('aria-current', 'page');
+        if (!disabled && onClick) btn.addEventListener('click', onClick);
+        return btn;
+    }
+
+    function renderPage(page, shouldScroll = false) {
+        currentPage = Math.max(1, Math.min(totalPages, page));
+        const startIdx = (currentPage - 1) * perPage;
+        const endIdx = Math.min(startIdx + perPage, total);
+
+        items.forEach((item, idx) => {
+            item.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+        });
+
+        if (infoEl) {
+            infoEl.textContent = `Page ${currentPage} of ${totalPages}`;
+        }
+        if (controlsEl) {
+            controlsEl.innerHTML = '';
+            controlsEl.appendChild(
+                createBtn('<i class="fas fa-chevron-left"></i> Prev', currentPage === 1, false, 'Previous page', () => renderPage(currentPage - 1, true))
+            );
+
+            getVisiblePages(currentPage, totalPages).forEach(item => {
+                if (item === '...') {
+                    const span = document.createElement('span');
+                    span.className = 'res-page-ellipsis';
+                    span.textContent = '...';
+                    controlsEl.appendChild(span);
+                } else {
+                    controlsEl.appendChild(
+                        createBtn(String(item), false, item === currentPage, `Page ${item}`, () => renderPage(item, true))
+                    );
+                }
+            });
+
+            controlsEl.appendChild(
+                createBtn('Next <i class="fas fa-chevron-right"></i>', currentPage === totalPages, false, 'Next page', () => renderPage(currentPage + 1, true))
+            );
+        }
+
+        if (shouldScroll && sectionEl) {
+            const topOffset = sectionEl.getBoundingClientRect().top + window.scrollY - 20;
+            if (window.scrollY > topOffset) {
+                window.scrollTo({ top: Math.max(0, topOffset), behavior: 'smooth' });
+            }
+        }
+    }
+
+    renderPage(1, false);
+}
+
+initCardPagination({
+    itemSelector: '.reservation-card-item',
+    perPage: 1,
+    sectionId: 'reservations-list-section',
+    infoId: 'res-pagination-info',
+    controlsId: 'res-pagination-controls'
+});
+
+initCardPagination({
+    itemSelector: '.payment-row-item',
+    perPage: 3,
+    sectionId: 'payment-ledger-section',
+    infoId: 'pay-pagination-info',
+    controlsId: 'pay-pagination-controls'
+});
 </script>
 
 <?php
