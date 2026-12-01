@@ -8,6 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../../app/repository/ReservationRepository.php");
 require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
+require_once(__DIR__ . "/../../app/helper/MailerHelper.php");
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -71,6 +72,14 @@ try {
     );
 
     if ($result['success']) {
+        $customer = $repo->getCustomerDetails($custId);
+        $emailStatus = MailerHelper::sendReservationConfirmation(
+            $customer['name'] ?? ($_SESSION['name'] ?? 'Guest'),
+            $customer['email'] ?? ($_SESSION['email'] ?? ''),
+            $result
+        );
+        $result['email_sent'] = !empty($emailStatus['success']);
+        $result['email_message'] = $emailStatus['message'] ?? '';
         echo json_encode($result);
     } else {
         http_response_code(400);

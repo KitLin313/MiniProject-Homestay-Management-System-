@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once(__DIR__ . "/../config/db/database.php");
 require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
 require_once(__DIR__ . "/../app/helper/SchemaHelper.php");
+require_once(__DIR__ . "/../app/helper/MailerHelper.php");
 
 $repo = new ReservationRepository($conn);
 $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
@@ -14,6 +15,7 @@ $customer = $repo->getCustomerDetails($custId);
 
 // Handle direct POST booking submission
 $bookingResult = null;
+$emailStatus = null;
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'confirm_booking') {
     $postRooms = $_POST['room_ids'] ?? [$_POST['room_id'] ?? 'R102'];
     if (is_string($postRooms)) {
@@ -36,6 +38,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
         $postTaxes,
         $postGrandTotal
     );
+
+    if (!empty($bookingResult['success'])) {
+        $emailStatus = MailerHelper::sendReservationConfirmation(
+            $customer['name'] ?? ($_SESSION['name'] ?? 'Guest'),
+            $customer['email'] ?? ($_SESSION['email'] ?? ''),
+            $bookingResult
+        );
+    }
 }
 
 // Determine selected rooms for checkout display
@@ -451,69 +461,112 @@ include(__DIR__ . "/layouts/header.php");
 
 <!-- Payment Success Confirmation Modal -->
 <?php if (!empty($bookingResult) && $bookingResult['success']): ?>
+<?php
+    $confirmedSummary  = $bookingResult['summary'] ?? [];
+    $confirmedRooms    = !empty($confirmedSummary['rooms']) ? $confirmedSummary['rooms'] : $selectedRooms;
+    $confirmedCheckIn  = $confirmedSummary['check_in_date'] ?? $checkInDate;
+    $confirmedCheckOut = $confirmedSummary['check_out_date'] ?? $checkOutDate;
+    $confirmedDuration = (int)($confirmedSummary['duration'] ?? $durationNights);
+    $confirmedNightTxt = $confirmedDuration === 1 ? '1 Night' : "{$confirmedDuration} Nights";
+    $confirmedRoomList = implode(', ', array_map(function ($r) {
+        return $r['room_name'] ?? ($r['room_id'] ?? 'Suite');
+    }, $confirmedRooms));
+?>
 <div class="modal-overlay" id="successBookingModal">
-    <div class="modal-dialog-custom">
-        <div class="modal-body-custom" style="text-align: center;">
-            <div class="modal-success-icon">
+    <div class="modal-dialog-custom confirm-modal-dialog">
+        <div class="confirm-modal-body">
+            <div class="confirm-hero-icon">
                 <i class="fas fa-check"></i>
             </div>
-            <h2 style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Reservation Confirmed!</h2>
-            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 20px;">
-                Payment successfully received. Your homestay accommodation is officially secured.
+            <h2 class="confirm-hero-title">Reservation Confirmed!</h2>
+            <p class="confirm-hero-subtitle">
+                Payment received &mdash; your homestay accommodation is secured.
             </p>
 
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; text-align: left; font-size: 0.85rem; margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Booking Reference:</span>
-                    <strong style="color: #4f46e5;"><?= htmlspecialchars($bookingResult['booking_reference']) ?></strong>
+            <?php if (!empty($emailStatus['success'])): ?>
+                <div class="confirm-email-pill confirm-email-pill--sent">
+                    <i class="fas fa-envelope-circle-check"></i>
+                    <span>Receipt emailed to <strong><?= htmlspecialchars($guestEmail) ?></strong></span>
                 </div>
-                <?php
-                    $confirmedCheckIn = $bookingResult['summary']['check_in_date'] ?? $checkInDate;
-                    $confirmedCheckOut = $bookingResult['summary']['check_out_date'] ?? $checkOutDate;
-                    $confirmedDuration = (int)($bookingResult['summary']['duration'] ?? $durationNights);
-                ?>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Reserved Units:</span>
-                    <strong style="color: #0f172a;"><?= count($selectedRooms) ?> Suite(s)</strong>
+            <?php elseif ($emailStatus !== null && !empty($emailStatus['skipped'])): ?>
+                <div class="confirm-email-pill confirm-email-pill--muted">
+                    <i class="fas fa-envelope"></i>
+                    <span><?= htmlspecialchars($emailStatus['message']) ?></span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Stay Dates:</span>
-                    <strong style="color: #0f172a;"><?= date('d M Y', strtotime($confirmedCheckIn)) ?> &rarr; <?= date('d M Y', strtotime($confirmedCheckOut)) ?> (<?= $confirmedDuration ?> Nights)</strong>
+            <?php elseif ($emailStatus !== null): ?>
+                <div class="confirm-email-pill confirm-email-pill--warn">
+                    <i class="fas fa-triangle-exclamation"></i>
+                    <span>Reservation saved, but confirmation email could not be sent.</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Subtotal:</span>
-                    <strong style="color: #0f172a;">RM <?= number_format($bookingResult['summary']['subtotal'], 2) ?></strong>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Service Tax (6% SST):</span>
-                    <strong style="color: #0f172a;">RM <?= number_format($bookingResult['summary']['taxes'], 2) ?></strong>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                    <span style="color: #64748b;">Grand Total Cleared:</span>
-                    <strong style="color: #16a34a; font-size: 1rem;">RM <?= number_format($bookingResult['summary']['grand_total'], 2) ?> (PAID)</strong>
+            <?php endif; ?>
+
+            <div class="confirm-receipt-card">
+                <div class="confirm-ref-bar">
+                    <div>
+                        <span class="confirm-ref-label">Booking Reference</span>
+                        <span class="confirm-ref-code"><?= htmlspecialchars($bookingResult['booking_reference']) ?></span>
+                    </div>
+                    <span class="confirm-paid-badge">
+                        <i class="fas fa-circle-check"></i> PAID &bull; RM <?= number_format((float)$confirmedSummary['grand_total'], 2) ?>
+                    </span>
                 </div>
 
-                <div class="smart-lock-pin-box">
-                    <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-                        <i class="fas fa-key" style="color: #eab308;"></i> Digital Smart Lock Door Keys:
-                    </div>
-                    <?php foreach ($selectedRooms as $index => $room): ?>
-                        <div style="margin-top: 4px;">
-                            <strong><?= htmlspecialchars($room['room_name']) ?>:</strong> PIN <code><?= (49100 + $index * 13) ?>#</code>
+                <div class="confirm-stay-grid">
+                    <div>
+                        <div class="confirm-detail-label">Stay Schedule</div>
+                        <div class="confirm-detail-value">
+                            <?= date('d M', strtotime($confirmedCheckIn)) ?> &rarr; <?= date('d M Y', strtotime($confirmedCheckOut)) ?>
                         </div>
-                    <?php endforeach; ?>
-                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; color: #92400e; font-size: 0.8rem;">
-                        <i class="fas fa-clock"></i> Please remember to return your room key by <strong>1:00 PM</strong> on your check-out date (<strong><?= date('d M Y', strtotime($confirmedCheckOut)) ?></strong>).
+                        <div class="confirm-detail-meta"><?= $confirmedNightTxt ?></div>
+                    </div>
+                    <div>
+                        <div class="confirm-detail-label">Reserved Suite<?= count($confirmedRooms) > 1 ? 's' : '' ?></div>
+                        <div class="confirm-detail-value"><?= count($confirmedRooms) ?> Suite<?= count($confirmedRooms) > 1 ? 's' : '' ?></div>
+                        <div class="confirm-detail-meta"><?= htmlspecialchars($confirmedRoomList) ?></div>
+                    </div>
+                </div>
+
+                <div class="confirm-ledger">
+                    <div class="confirm-ledger-row">
+                        <span>Accommodation Subtotal</span>
+                        <span>RM <?= number_format((float)$confirmedSummary['subtotal'], 2) ?></span>
+                    </div>
+                    <div class="confirm-ledger-row">
+                        <span>Service Tax (6% SST)</span>
+                        <span>RM <?= number_format((float)$confirmedSummary['taxes'], 2) ?></span>
+                    </div>
+                    <div class="confirm-ledger-total">
+                        <span>Total Paid</span>
+                        <span style="color: #16a34a;">RM <?= number_format((float)$confirmedSummary['grand_total'], 2) ?></span>
                     </div>
                 </div>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                <a href="/Mini_Project/Homestay/public/resident.php" class="btn-primary-checkout" style="padding: 12px 20px;">
-                    <i class="fas fa-calendar-check"></i> Go to Guest Services (Resident Portal)
-                </a>
-                <a href="/Mini_Project/Homestay/public/index.php" class="btn-secondary-custom" style="justify-content: center; padding: 10px 20px;">
+            <div class="confirm-access-card">
+                <div class="confirm-access-title">
+                    <i class="fas fa-key"></i>
+                    <span>Digital Smart Lock Access</span>
+                </div>
+                <div class="confirm-pin-list">
+                    <?php foreach ($confirmedRooms as $index => $room): ?>
+                        <div class="confirm-pin-row">
+                            <span><?= htmlspecialchars($room['room_name'] ?? $room['room_id']) ?></span>
+                            <code class="confirm-pin-chip">PIN <?= (49100 + $index * 13) ?>#</code>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="confirm-checkout-note">
+                    <i class="fas fa-clock"></i>
+                    <span>Return key by <strong>1:00 PM</strong> on check-out (<strong><?= date('d M Y', strtotime($confirmedCheckOut)) ?></strong>).</span>
+                </div>
+            </div>
+
+            <div class="confirm-actions">
+                <a href="/Mini_Project/Homestay/public/index.php" class="btn-secondary-custom">
                     Return to Home
+                </a>
+                <a href="/Mini_Project/Homestay/public/resident.php" class="btn-primary-checkout">
+                    <i class="fas fa-calendar-check"></i> Resident Portal
                 </a>
             </div>
         </div>
