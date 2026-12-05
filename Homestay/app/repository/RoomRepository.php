@@ -18,7 +18,7 @@ class RoomRepository {
             if ($conn instanceof mysqli) {
                 $this->conn = $conn;
             } else {
-                require(__DIR__ . "/../../config/db/database.php");
+                require_once(__DIR__ . "/../../config/db/database.php");
                 if (isset($conn) && $conn instanceof mysqli) {
                     $this->conn = $conn;
                     $GLOBALS['conn'] = $conn;
