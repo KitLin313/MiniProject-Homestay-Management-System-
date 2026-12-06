@@ -153,6 +153,7 @@ CREATE TABLE `leave_request` (
   `end_date` DATE NOT NULL,
   `reason` TEXT NULL,
   `status` BOOLEAN NOT NULL COMMENT 'TRUE = Approved, FALSE = Rejected',
+  `replacement_assignments` TEXT NULL COMMENT 'JSON map of covered schedule IDs to replacement staff IDs',
   CONSTRAINT `chk_lr_dates` CHECK (`end_date` >= `start_date`),
   CONSTRAINT `fk_lr_staff` FOREIGN KEY (`staff_id`)
     REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,

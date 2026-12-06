@@ -1098,6 +1098,10 @@
                 window.location.href = '/Mini_Project/Homestay/public/admin_timetable.php';
                 return;
             }
+            if (loginTarget === 'admin_mc' && window.USER_ROLE === 'admin') {
+                window.location.href = '/Mini_Project/Homestay/public/admin_mc.php';
+                return;
+            }
 
             if (window.USER_ROLE === 'customer') {
                 const urlParams = new URLSearchParams(window.location.search);

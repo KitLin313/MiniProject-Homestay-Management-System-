@@ -8,7 +8,7 @@ $formatStaffDate = static function ($date): string {
     $timestamp = strtotime((string)$date);
     return $timestamp ? date('D, d M', $timestamp) : (string)$date;
 };
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=1';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=2';
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
 ?>
@@ -102,8 +102,14 @@ include(__DIR__ . '/layouts/header.php');
                         <div class="staff-schedule-list">
                             <?php foreach ($upcomingSchedules as $shift): ?>
                                 <div class="staff-schedule-item">
-                                    <strong><?= $escapeStaff($formatStaffDate($shift['date'])) ?></strong>
-                                    <span><i class="fa-solid fa-clock"></i> <?= $escapeStaff(date('H:i', strtotime($shift['start_time']))) ?> – <?= $escapeStaff(date('H:i', strtotime($shift['end_time']))) ?></span>
+                                    <div class="staff-schedule-item-main">
+                                        <strong><?= $escapeStaff($formatStaffDate($shift['date'])) ?></strong>
+                                        <span><i class="fa-solid fa-clock"></i> <?= $escapeStaff(date('H:i', strtotime($shift['start_time']))) ?> – <?= $escapeStaff(date('H:i', strtotime($shift['end_time']))) ?></span>
+                                    </div>
+                                    <span class="staff-schedule-duty" title="Assigned duty">
+                                        <small>Assigned duty</small>
+                                        <i class="fa-solid fa-location-dot"></i> <?= $escapeStaff(trim((string)($shift['duty_zone'] ?? '')) ?: 'General Duty') ?>
+                                    </span>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -151,7 +157,7 @@ include(__DIR__ . '/layouts/header.php');
                 <label>End date<input type="date" name="end_date" min="<?= date('Y-m-d') ?>" required></label>
             </div>
             <label>Reason<textarea name="reason" rows="3" maxlength="5000" placeholder="Briefly explain your leave request"></textarea></label>
-            <label>Supporting document <span class="staff-muted">(optional, PDF/JPG/PNG, up to 5 MB)</span><input type="file" name="file_support" accept="application/pdf,image/jpeg,image/png"></label>
+            <label>Supporting document <span class="staff-muted">(optional, PDF/JPG/PNG, up to 5 MB)</span><input type="file" name="file_support" accept="application/pdf,image/jpeg,image/png" onclick="this.value=''"></label>
             <div class="staff-dialog-actions"><button type="button" class="staff-button staff-button-secondary" onclick="closeStaffLeaveDialog()">Cancel</button><button type="submit" class="staff-button staff-button-danger"><i class="fa-solid fa-paper-plane"></i> Submit Request</button></div>
         </form>
     </section>
@@ -165,6 +171,8 @@ function openStaffLeaveDialog() {
 }
 function closeStaffLeaveDialog() {
     const dialog = document.getElementById('staffLeaveDialog');
+    const fileInput = dialog.querySelector('input[name="file_support"]');
+    if (fileInput) fileInput.value = '';
     dialog.hidden = true;
     document.body.classList.remove('staff-dialog-open');
 }

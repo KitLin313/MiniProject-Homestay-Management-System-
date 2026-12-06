@@ -82,6 +82,9 @@
 .shift-assignment-morning { border-left-color: #0ea5e9; background: #f0f9ff; }
 .shift-assignment-afternoon { border-left-color: #f59e0b; background: #fffbeb; }
 .shift-assignment-night { border-left-color: #8b5cf6; background: #f5f3ff; }
+.shift-assignment-pending-leave { border-left-color: #dc2626; background: #fef2f2; box-shadow: inset 0 0 0 1px #fecaca; }
+.shift-assignment-pending-leave .shift-assignment-role,
+.shift-assignment-pending-leave .shift-assignment-zone { color: #7f1d1d; }
 .shift-assignment:hover { filter: saturate(1.15); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
 
 .timetable-footer { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
@@ -93,6 +96,7 @@
 .legend-morning { background: #0ea5e9; }
 .legend-afternoon { background: #f59e0b; }
 .legend-night { background: #8b5cf6; }
+.legend-pending-leave { background: #dc2626; }
 .timetable-export-button { margin-left: auto; }
 
 .timetable-modal-open { overflow: hidden; }

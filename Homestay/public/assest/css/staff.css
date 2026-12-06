@@ -234,15 +234,21 @@
 .staff-leave-list { display: grid; gap: 0; }
 
 .staff-schedule-item {
-    display: grid;
-    gap: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 12px 2px;
     border-bottom: 1px solid #e2e8f0;
     font-size: 0.83rem;
 }
+.staff-schedule-item-main { display: grid; gap: 5px; min-width: 0; }
 .staff-schedule-item:first-child { padding-top: 0; }
 .staff-schedule-item:last-child { border-bottom: 0; padding-bottom: 0; }
-.staff-schedule-item span { color: #2563eb; }
+.staff-schedule-item-main > span { color: #2563eb; }
+.staff-schedule-duty { max-width: 46%; color: #334155; text-align: right; font-size: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.staff-schedule-duty small { display: block; margin-bottom: 2px; color: #94a3b8; font-size: 0.63rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.staff-schedule-duty i { color: #4f46e5; }
 .staff-schedule-item i { margin-right: 4px; }
 
 .staff-leave-card {

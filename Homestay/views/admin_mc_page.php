@@ -1,0 +1,142 @@
+<?php
+$escapeMc = static function ($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+};
+$formatMcDate = static function ($date): string {
+    $timestamp = strtotime((string)$date);
+    return $timestamp ? date('d M Y', $timestamp) : (string)$date;
+};
+include(__DIR__ . '/layouts/head.php');
+include(__DIR__ . '/layouts/header.php');
+?>
+<main class="admin-mc-page">
+    <section class="mc-heading">
+        <div><p class="mc-eyebrow">ADMIN CONSOLE</p><h1><i class="fa-solid fa-notes-medical"></i> MC Approvals &amp; Replacement</h1><p>Review supporting documents and assign available staff to affected shifts.</p></div>
+    </section>
+
+    <?php if ($flash): ?>
+        <div class="mc-alert mc-alert-<?= $escapeMc($flash['type'] ?? 'success') ?>" role="status"><?= $escapeMc($flash['message'] ?? '') ?></div>
+    <?php endif; ?>
+    <?php if ($mcError): ?>
+        <div class="mc-alert mc-alert-error" role="alert"><?= $escapeMc($mcError) ?></div>
+    <?php endif; ?>
+
+    <section class="mc-summary-grid" aria-label="Leave request summary">
+        <article><span>Pending review</span><strong class="mc-pending-count"><?= $pendingCount ?></strong></article>
+        <article><span>Approved</span><strong><?= $approvedCount ?></strong></article>
+        <article><span>Rejected</span><strong><?= $rejectedCount ?></strong></article>
+    </section>
+
+    <section class="mc-panel">
+        <div class="mc-panel-heading">
+            <div><h2><i class="fa-solid fa-file-medical"></i> Medical Certificate Requests</h2><p>Approving a request reassigns all scheduled shifts that fall within the approved leave dates.</p></div>
+            <span class="mc-count-badge"><?= $pendingCount ?> Pending Approval<?= $pendingCount === 1 ? '' : 's' ?></span>
+        </div>
+
+        <?php if ($mcError): ?>
+            <div class="mc-empty-state">The MC review list will appear once the database upgrade has been applied.</div>
+        <?php elseif (!$mcRequests): ?>
+            <div class="mc-empty-state"><i class="fa-solid fa-circle-check"></i><strong>No MC requests found.</strong></div>
+        <?php else: ?>
+            <div class="mc-table-wrap">
+                <table class="mc-table">
+                    <thead><tr><th>MC Ref</th><th>Staff Member</th><th>Leave Dates</th><th>Reason</th><th>Document</th><th>Affected Shifts</th><th>Review</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($mcRequests as $request): ?>
+                        <tr>
+                            <td><strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong><small>Submitted <?= $escapeMc($formatMcDate($request['submitted_date'])) ?></small></td>
+                            <td><strong><?= $escapeMc($request['staff_name']) ?></strong><small><?= $escapeMc($request['position'] ?: 'Staff member') ?></small></td>
+                            <td><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?></td>
+                            <td class="mc-reason-cell"><?= $escapeMc($request['reason'] ?: 'No reason provided') ?></td>
+                            <td><?php if (!empty($request['file_support'])): ?><a class="mc-document-link" href="/Mini_Project/Homestay/public/admin_leave_document.php?leave_id=<?= rawurlencode($request['leave_id']) ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines"></i> View document</a><?php else: ?><span class="mc-muted">No document</span><?php endif; ?></td>
+                            <td>
+                                <?php if ($request['review_status'] === 'PENDING'): ?>
+                                    <strong><?= count($request['affected_shifts']) ?> shift<?= count($request['affected_shifts']) === 1 ? '' : 's' ?></strong>
+                                    <?php foreach ($request['affected_shifts'] as $shift): ?><small><?= $escapeMc($formatMcDate($shift['date'])) ?> · <?= $escapeMc(substr($shift['start_time'], 0, 5)) ?>–<?= $escapeMc(substr($shift['end_time'], 0, 5)) ?></small><?php endforeach; ?>
+                                <?php else: ?>
+                                    <?php if ($request['replacements']): ?>
+                                        <?php foreach ($request['replacements'] as $replacement): ?><small><?= $escapeMc($formatMcDate($replacement['date'])) ?> · <?= $escapeMc($replacement['replacement_name']) ?></small><?php endforeach; ?>
+                                    <?php else: ?><span class="mc-muted">No replacement recorded</span><?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php if ($request['review_status'] === 'PENDING'): ?>
+                                    <div class="mc-actions">
+                                        <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <button type="button" class="mc-reject-button" aria-label="Reject MC request" title="Reject MC request"
+                                            data-leave-id="<?= $escapeMc($request['leave_id']) ?>"
+                                            data-staff-name="<?= $escapeMc($request['staff_name']) ?>"
+                                            data-start-date="<?= $escapeMc($formatMcDate($request['start_date'])) ?>"
+                                            data-end-date="<?= $escapeMc($formatMcDate($request['end_date'])) ?>"
+                                            onclick="openMcRejectDialog(this)"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="mc-status mc-status-<?= strtolower($escapeMc($request['review_status'])) ?>"><?= $escapeMc(ucfirst(strtolower($request['review_status']))) ?></span>
+                                    <small>Reviewed by <?= $escapeMc($request['reviewer_name'] ?: 'Administrator') ?></small>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+</main>
+
+<?php foreach ($mcRequests as $request): ?>
+    <?php if ($request['review_status'] !== 'PENDING') continue; ?>
+    <dialog class="mc-dialog" id="mc-review-<?= $escapeMc($request['leave_id']) ?>">
+        <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php">
+            <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>"><input type="hidden" name="leave_id" value="<?= $escapeMc($request['leave_id']) ?>"><input type="hidden" name="action" value="approve">
+            <header><div><h2><i class="fa-solid fa-user-clock"></i> Approve MC &amp; Assign Replacement</h2><p><?= $escapeMc($request['staff_name']) ?> · <?= $escapeMc($formatMcDate($request['start_date'])) ?> to <?= $escapeMc($formatMcDate($request['end_date'])) ?></p></div><button type="button" class="mc-dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button></header>
+            <div class="mc-dialog-body">
+                <?php if (!$request['affected_shifts']): ?>
+                    <div class="mc-no-shifts">No timetable assignments fall within these leave dates. You can approve this request without assigning shift coverage.</div>
+                <?php else: ?>
+                    <p class="mc-dialog-instructions">Choose an available replacement for every affected shift. The system rechecks availability before saving.</p>
+                    <?php foreach ($request['affected_shifts'] as $shift): ?>
+                        <label class="mc-replacement-row">
+                            <span><strong><?= $escapeMc($formatMcDate($shift['date'])) ?> · <?= $escapeMc(substr($shift['start_time'], 0, 5)) ?>–<?= $escapeMc(substr($shift['end_time'], 0, 5)) ?></strong><small><?= $escapeMc($shift['duty_zone'] ?: 'General Duty') ?></small></span>
+                            <select name="replacement_staff[<?= $escapeMc($shift['schedule_id']) ?>]" required>
+                                <option value="">Select available staff</option>
+                                <?php foreach ($shift['available_staff'] as $candidate): ?><option value="<?= $escapeMc($candidate['staff_id']) ?>"><?= $escapeMc($candidate['name']) ?><?= $candidate['position'] ? ' · ' . $escapeMc($candidate['position']) : '' ?></option><?php endforeach; ?>
+                            </select>
+                            <?php if (!$shift['available_staff']): ?><small class="mc-no-candidates">No staff are currently available for this shift.</small><?php endif; ?>
+                        </label>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+            <footer><button type="button" class="mc-cancel-button" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="mc-confirm-button" <?= count($request['affected_shifts']) && count(array_filter($request['affected_shifts'], static fn($shift) => !empty($shift['available_staff']))) !== count($request['affected_shifts']) ? 'disabled' : '' ?>><i class="fa-solid fa-check-double"></i> Approve MC</button></footer>
+        </form>
+    </dialog>
+<?php endforeach; ?>
+
+<dialog class="mc-dialog mc-reject-dialog" id="mc-reject-dialog">
+    <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php">
+        <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>">
+        <input type="hidden" name="leave_id" id="mc-reject-leave-id" value="">
+        <input type="hidden" name="action" value="reject">
+        <header>
+            <div><h2><i class="fa-solid fa-circle-exclamation"></i> Reject MC Request</h2><p id="mc-reject-request-summary"></p></div>
+            <button type="button" class="mc-dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button>
+        </header>
+        <div class="mc-dialog-body">
+            <div class="mc-no-shifts">Are you sure you want to reject this request? The staff member’s roster will not be changed.</div>
+        </div>
+        <footer>
+            <button type="button" class="mc-cancel-button" onclick="this.closest('dialog').close()">Cancel</button>
+            <button type="submit" class="mc-reject-confirm-button"><i class="fa-solid fa-xmark"></i> Reject Request</button>
+        </footer>
+    </form>
+</dialog>
+
+<script>
+function openMcRejectDialog(button) {
+    document.getElementById('mc-reject-leave-id').value = button.dataset.leaveId || '';
+    document.getElementById('mc-reject-request-summary').textContent = `${button.dataset.staffName || 'Staff member'} · ${button.dataset.startDate || ''} to ${button.dataset.endDate || ''}`;
+    document.getElementById('mc-reject-dialog').showModal();
+}
+</script>
+
+<?php include(__DIR__ . '/layouts/footer.php'); ?>

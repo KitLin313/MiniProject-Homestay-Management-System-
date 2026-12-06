@@ -37,7 +37,7 @@ class StaffRepository {
 
     public function getUpcomingSchedules(string $staffId, int $limit = 8): array {
         $limit = max(1, min(30, $limit));
-        $sql = "SELECT sc.schedule_id, sc.date, sc.start_time, sc.end_time
+        $sql = "SELECT sc.schedule_id, sc.date, sc.start_time, sc.end_time, ss.duty_zone
                 FROM staff_scheduling ss
                 JOIN schedules sc ON sc.schedule_id = ss.schedule_id
                 WHERE ss.staff_id = ? AND sc.date >= CURDATE()
@@ -49,7 +49,9 @@ class StaffRepository {
         $result = $stmt->get_result();
         $rows = [];
         while ($row = $result->fetch_assoc()) {
-            $rows[] = (new Schedule($row['schedule_id'], $row['date'], $row['start_time'], $row['end_time']))->toArray();
+            $schedule = (new Schedule($row['schedule_id'], $row['date'], $row['start_time'], $row['end_time']))->toArray();
+            $schedule['duty_zone'] = $row['duty_zone'] ?? '';
+            $rows[] = $schedule;
         }
         $stmt->close();
         return $rows;

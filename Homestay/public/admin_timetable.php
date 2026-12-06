@@ -1,4 +1,7 @@
 <?php
+// Keep timetable dates aligned with the homestay's local calendar, not the web server timezone.
+date_default_timezone_set('Asia/Kuala_Lumpur');
+
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once(__DIR__ . '/../config/db/database.php');
 require_once(__DIR__ . '/../app/repository/StaffTimetableRepository.php');
@@ -83,7 +86,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $currentPage = 'admin_timetable';
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=2';
+  $pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=4';
 $flash = $_SESSION['admin_timetable_flash'] ?? null;
 unset($_SESSION['admin_timetable_flash']);
 $staffMembers = $repository->getStaffMembers();

@@ -36,7 +36,7 @@
         $userInitials = $defaultInitials;
     }
 ?>
-<header class="header">
+<header class="header <?= $role === 'admin' ? 'header_admin' : '' ?>">
     <div class="header_container">
         <!-- Brand Logo -->
         <div class="brand_container">
@@ -112,6 +112,7 @@
                 <nav class="nav_bar">
                     <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
                     <a href="/Mini_Project/Homestay/public/admin_timetable.php" class="nav_link <?= ($currentPage === 'admin_timetable') ? 'active' : '' ?>">Staff Timetable Scheduler</a>
+                    <a href="/Mini_Project/Homestay/public/admin_mc.php" class="nav_link <?= ($currentPage === 'admin_mc') ? 'active' : '' ?>">MC Approvals &amp; Replacement</a>
                     <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
                     <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations &amp; Date Changes</a>
                     <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>

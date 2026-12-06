@@ -74,7 +74,7 @@ include(__DIR__ . '/layouts/header.php');
                                         <span class="timetable-empty-cell">—</span>
                                     <?php else: ?>
                                         <?php foreach ($cellAssignments as $assignment): ?>
-                                            <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?>"
+                                            <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?>"
                                                 data-schedule-id="<?= $escapeSchedule($assignment['schedule_id']) ?>"
                                                 data-staff-id="<?= $escapeSchedule($assignment['staff_id']) ?>"
                                                 data-staff-name="<?= $escapeSchedule($assignment['staff_name']) ?>"
@@ -83,7 +83,7 @@ include(__DIR__ . '/layouts/header.php');
                                                 data-end-time="<?= $escapeSchedule(substr($assignment['end_time'], 0, 5)) ?>"
                                                 data-duty-zone="<?= $escapeSchedule($assignment['duty_zone'] ?? '') ?>"
                                                 onclick="openShiftDialog(this)"
-                                                title="Click to edit this shift assignment">
+                                                title="<?= !empty($assignment['has_pending_leave']) ? 'This shift falls on a pending leave date. Click to edit.' : 'Click to edit this shift assignment' ?>">
                                                 <strong><?= $escapeSchedule($assignment['staff_name']) ?></strong>
                                                 <span class="shift-assignment-role"><?= $escapeSchedule($assignment['position'] ?: 'Staff member') ?></span>
                                                 <span class="shift-assignment-zone"><?= $escapeSchedule($assignment['duty_zone'] ?: 'General Duty') ?></span>
@@ -104,6 +104,7 @@ include(__DIR__ . '/layouts/header.php');
                 <span><i class="legend-dot legend-morning"></i> Morning (08:00 – 16:00)</span>
                 <span><i class="legend-dot legend-afternoon"></i> Afternoon (14:00 – 22:00)</span>
                 <span><i class="legend-dot legend-night"></i> Night (22:00 – 06:00)</span>
+                <span><i class="legend-dot legend-pending-leave"></i> Pending Leave</span>
             </div>
             <button type="button" class="timetable-export-button" onclick="exportTimetableCsv()"><i class="fa-solid fa-download"></i> Export Schedule</button>
         </div>

@@ -28,7 +28,13 @@ class StaffTimetableRepository {
 
     public function getWeekAssignments(string $weekStart, string $weekEnd): array {
         $stmt = $this->conn->prepare("SELECT ss.staff_id, ss.schedule_id, ss.duty_zone,
-                    sc.date, sc.start_time, sc.end_time, u.name AS staff_name, s.position
+                    sc.date, sc.start_time, sc.end_time, u.name AS staff_name, s.position,
+                    EXISTS (
+                        SELECT 1 FROM leave_request lr
+                        WHERE lr.staff_id = ss.staff_id AND lr.admin_id IS NULL
+                          AND lr.start_date <= sc.date
+                          AND lr.end_date >= sc.date
+                    ) AS has_pending_leave
                 FROM staff_scheduling ss
                 JOIN schedules sc ON sc.schedule_id = ss.schedule_id
                 JOIN staff s ON s.staff_id = ss.staff_id

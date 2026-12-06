@@ -21,6 +21,10 @@
     position: relative;
 }
 
+.header_admin .header_container { max-width: 1560px; gap: 16px; }
+.header_admin .nav_menu { margin-left: auto; margin-right: 18px; }
+.header_admin .header_actions { margin-left: auto; }
+
 /* --- Brand / Logo --- */
 .home_btn {
     display: flex;
@@ -80,9 +84,32 @@
     font-weight: 600;
 }
 
-/* Keep the five-item admin navigation inside the shared header width. */
-.admin_nav_menu .nav_bar { gap: 2px; }
-.admin_nav_menu .nav_link { padding: 7px 8px; font-size: 0.8rem; }
+/* Keep the expanded admin navigation readable and leave the profile room on the right. */
+.admin_nav_menu .nav_bar { gap: 1px; }
+.admin_nav_menu .nav_link { padding: 7px 7px; font-size: 0.76rem; }
+
+@media (min-width: 769px) and (max-width: 1399px) {
+    .header_admin .three_dot_btn_header { display: flex; width: 36px; height: 36px; }
+    .header_admin .admin_nav_menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 12px;
+        right: 12px;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, .12), 0 8px 10px -6px rgba(15, 23, 42, .08);
+        flex-direction: column;
+        gap: 8px;
+        z-index: 100;
+    }
+    .header_admin .admin_nav_menu.is_open { display: flex; }
+    .header_admin .admin_nav_menu .nav_bar { align-items: stretch; flex-direction: column; gap: 4px; width: 100%; }
+    .header_admin .admin_nav_menu .nav_link { padding: 9px 12px; background: #f8fafc; font-size: .9rem; }
+    .header_admin .admin_nav_menu .mobile_user_actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+}
 
 /* Mobile user actions (Hidden on Desktop) */
 .mobile_user_actions {
