@@ -80,6 +80,10 @@
     font-weight: 600;
 }
 
+/* Keep the five-item admin navigation inside the shared header width. */
+.admin_nav_menu .nav_bar { gap: 2px; }
+.admin_nav_menu .nav_link { padding: 7px 8px; font-size: 0.8rem; }
+
 /* Mobile user actions (Hidden on Desktop) */
 .mobile_user_actions {
     display: none;

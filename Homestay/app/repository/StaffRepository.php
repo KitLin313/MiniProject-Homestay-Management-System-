@@ -1,0 +1,205 @@
+<?php
+require_once(__DIR__ . "/../../config/db/database.php");
+require_once(__DIR__ . "/../model/Staff.php");
+require_once(__DIR__ . "/../model/Schedule.php");
+require_once(__DIR__ . "/../model/Leave.php");
+require_once(__DIR__ . "/../helper/SchemaHelper.php");
+
+class StaffRepository {
+    private $conn;
+
+    public function __construct($dbConnection = null) {
+        if ($dbConnection instanceof mysqli) {
+            $this->conn = $dbConnection;
+        } else {
+            global $conn;
+            $this->conn = $conn;
+        }
+        if (!$this->conn instanceof mysqli) {
+            throw new RuntimeException('Database connection is unavailable.');
+        }
+    }
+
+    public function getStaffByUserId(string $userId): ?Staff {
+        $sql = "SELECT s.staff_id, s.user_id, s.salary, s.position,
+                       u.name, u.email, u.phone_num
+                FROM staff s JOIN users u ON u.user_id = s.user_id
+                WHERE s.user_id = ? AND u.status = 1 AND LOWER(u.role) = 'staff'
+                LIMIT 1";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param('s', $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$row) return null;
+        return new Staff($row['staff_id'], $row['user_id'], $row['name'], $row['email'], $row['phone_num'], $row['salary'], $row['position']);
+    }
+
+    public function getUpcomingSchedules(string $staffId, int $limit = 8): array {
+        $limit = max(1, min(30, $limit));
+        $sql = "SELECT sc.schedule_id, sc.date, sc.start_time, sc.end_time
+                FROM staff_scheduling ss
+                JOIN schedules sc ON sc.schedule_id = ss.schedule_id
+                WHERE ss.staff_id = ? AND sc.date >= CURDATE()
+                ORDER BY sc.date, sc.start_time
+                LIMIT {$limit}";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param('s', $staffId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $rows = [];
+        while ($row = $result->fetch_assoc()) {
+            $rows[] = (new Schedule($row['schedule_id'], $row['date'], $row['start_time'], $row['end_time']))->toArray();
+        }
+        $stmt->close();
+        return $rows;
+    }
+
+    public function getWorkOrders(string $staffId): array {
+        $sql = "SELECT m.maintenance_id, m.room_id, r.room_name, m.reported_date,
+                       m.completed_date, m.title, m.description, m.type, m.status,
+                       m.assigned_staff_id, m.resolution_notes, u.name AS reported_by
+                FROM maintenance m
+                JOIN room r ON r.room_id = m.room_id
+                JOIN customer c ON c.cust_id = m.cust_id
+                JOIN users u ON u.user_id = c.user_id
+                WHERE m.status <> 'COMPLETED'
+                  AND (m.assigned_staff_id IS NULL OR m.assigned_staff_id = ?)
+                ORDER BY FIELD(m.type, 'URGENT', 'HIGH', 'MEDIUM', 'LOW'), m.reported_date";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param('s', $staffId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $rows = [];
+        while ($row = $result->fetch_assoc()) $rows[] = $row;
+        $stmt->close();
+        return $rows;
+    }
+
+    public function startWorkOrder(string $maintenanceId, string $staffId): bool {
+        $stmt = $this->conn->prepare("UPDATE maintenance
+            SET assigned_staff_id = ?, status = 'IN PROGRESS'
+            WHERE maintenance_id = ? AND status = 'PENDING'
+              AND (assigned_staff_id IS NULL OR assigned_staff_id = ?)");
+        $stmt->bind_param('sss', $staffId, $maintenanceId, $staffId);
+        $stmt->execute();
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $ok;
+    }
+
+    public function saveWorkOrderNotes(string $maintenanceId, string $staffId, string $notes): bool {
+        $stmt = $this->conn->prepare("UPDATE maintenance SET resolution_notes = ?
+            WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS'");
+        $stmt->bind_param('sss', $notes, $maintenanceId, $staffId);
+        $stmt->execute();
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        if (!$ok) {
+            // MySQL reports zero changed rows when saving an unchanged draft.
+            $check = $this->conn->prepare("SELECT 1 FROM maintenance
+                WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS' LIMIT 1");
+            $check->bind_param('ss', $maintenanceId, $staffId);
+            $check->execute();
+            $ok = (bool)$check->get_result()->fetch_row();
+            $check->close();
+        }
+        return $ok;
+    }
+
+    public function completeWorkOrder(string $maintenanceId, string $staffId, string $notes): bool {
+        $stmt = $this->conn->prepare("UPDATE maintenance
+            SET resolution_notes = ?, status = 'COMPLETED',
+                completed_date = GREATEST(CURRENT_TIMESTAMP, reported_date)
+            WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS'");
+        $stmt->bind_param('sss', $notes, $maintenanceId, $staffId);
+        $stmt->execute();
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $ok;
+    }
+
+    public function getLeaveRequests(string $staffId, int $limit = 8): array {
+        $limit = max(1, min(30, $limit));
+        $sql = "SELECT lr.leave_id, lr.staff_id, lr.admin_id, lr.file_support,
+                       lr.submitted_date, lr.start_date, lr.end_date, lr.reason,
+                       lr.status, a.user_id AS reviewer_user_id, au.name AS reviewer_name
+                FROM leave_request lr
+                LEFT JOIN admin a ON a.admin_id = lr.admin_id
+                LEFT JOIN users au ON au.user_id = a.user_id
+                WHERE lr.staff_id = ?
+                ORDER BY lr.submitted_date DESC, lr.leave_id DESC
+                LIMIT {$limit}";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param('s', $staffId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $rows = [];
+        while ($row = $result->fetch_assoc()) {
+            $model = new LeaveRequest($row['leave_id'], $row['staff_id'], $row['admin_id'], $row['file_support'], $row['submitted_date'], $row['start_date'], $row['end_date'], $row['reason'], $row['status']);
+            $rows[] = array_merge($model->toArray(), ['reviewer_name' => $row['reviewer_name']]);
+        }
+        $stmt->close();
+        return $rows;
+    }
+
+    public function getLeaveAttachment(string $leaveId, string $staffId): ?string {
+        $stmt = $this->conn->prepare("SELECT file_support FROM leave_request
+            WHERE leave_id = ? AND staff_id = ? AND file_support IS NOT NULL LIMIT 1");
+        $stmt->bind_param('ss', $leaveId, $staffId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row ? (string)$row['file_support'] : null;
+    }
+
+    public function submitLeaveRequest(string $staffId, string $startDate, string $endDate, ?string $reason, ?string $fileSupport = null): string {
+        $start = DateTime::createFromFormat('!Y-m-d', $startDate);
+        $end = DateTime::createFromFormat('!Y-m-d', $endDate);
+        $today = new DateTime('today');
+        if (!$start || $start->format('Y-m-d') !== $startDate || !$end || $end->format('Y-m-d') !== $endDate || $end < $start || $start < $today) {
+            throw new InvalidArgumentException('Choose valid leave dates starting today or later.');
+        }
+        $reason = trim((string)$reason);
+        if (strlen($reason) > 5000) throw new InvalidArgumentException('Leave reason is too long.');
+
+        $conflict = $this->conn->prepare("SELECT leave_id FROM leave_request
+            WHERE staff_id = ? AND start_date <= ? AND end_date >= ?
+              AND (admin_id IS NULL OR status = 1) LIMIT 1");
+        $conflict->bind_param('sss', $staffId, $endDate, $startDate);
+        $conflict->execute();
+        $hasConflict = (bool)$conflict->get_result()->fetch_assoc();
+        $conflict->close();
+        if ($hasConflict) throw new InvalidArgumentException('These dates overlap a pending or approved leave request.');
+
+        $this->conn->begin_transaction();
+        try {
+            $leaveId = SchemaHelper::generateNextId($this->conn, 'leave_request', 'leave_id', 'L', 3);
+            $submittedDate = date('Y-m-d');
+            $pendingStatus = 0; // admin_id NULL differentiates pending from rejected.
+            $stmt = $this->conn->prepare("INSERT INTO leave_request
+                (leave_id, staff_id, admin_id, file_support, submitted_date, start_date, end_date, reason, status)
+                VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param('sssssssi', $leaveId, $staffId, $fileSupport, $submittedDate, $startDate, $endDate, $reason, $pendingStatus);
+            $stmt->execute();
+            $stmt->close();
+            $this->conn->commit();
+            return $leaveId;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Admin-side operation: pending requests have no admin_id; status records approve/reject. */
+    public function reviewLeaveRequest(string $leaveId, string $adminId, bool $approved): bool {
+        $status = $approved ? 1 : 0;
+        $stmt = $this->conn->prepare("UPDATE leave_request SET admin_id = ?, status = ?
+            WHERE leave_id = ? AND admin_id IS NULL");
+        $stmt->bind_param('sis', $adminId, $status, $leaveId);
+        $stmt->execute();
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $ok;
+    }
+}

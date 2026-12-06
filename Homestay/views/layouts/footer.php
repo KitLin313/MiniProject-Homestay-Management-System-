@@ -21,8 +21,7 @@
         <div class="footer_col">
             <h3 class="footer_col_title">Portal</h3>
             <a href="/Mini_Project/Homestay/public/resident.php" class="footer_col_link">Customer Portal</a>
-            <a href="" class="footer_col_link">Staff Board</a>
-            <a href="" class="footer_col_link">Management</a>
+            <a href="/Mini_Project/Homestay/public/staff.php" class="footer_col_link">Staff Board</a>
         </div>
 
         <div class="footer_col">

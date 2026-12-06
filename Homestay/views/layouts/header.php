@@ -58,7 +58,6 @@
                     <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Suites &amp; Rates</a>
                     <a href="/Mini_Project/Homestay/public/resident.php" class="nav_link <?= ($currentPage === 'resident') ? 'active' : '' ?>">Guest Portal</a>
                     <a href="/Mini_Project/Homestay/public/profile.php" class="nav_link <?= ($currentPage === 'profile') ? 'active' : '' ?>">My Profile</a>
-                    <a href="/Mini_Project/Homestay/public/checkout.php" class="nav_link <?= ($currentPage === 'checkout') ? 'active' : '' ?>">Checkout</a>
                 </nav>
 
                 <!-- Mobile only: Profile & Logout inside the dropdown -->
@@ -84,9 +83,8 @@
             <!-- Staff Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
             <div class="nav_menu" id="Nav_bar">
                 <nav class="nav_bar">
-                    <a href="/Mini_Project/Homestay/public/index.php" class="nav_link">Home</a>
-                    <a href="" class="nav_link active">Staff Board</a>
-                    <a href="" class="nav_link">Management</a>
+                    <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
+                    <a href="/Mini_Project/Homestay/public/staff.php" class="nav_link <?= ($currentPage === 'staff_board') ? 'active' : '' ?>">Staff Board</a>
                 </nav>
 
                 <!-- Mobile only: Profile & Logout inside the dropdown -->
@@ -110,9 +108,10 @@
 
         <?php elseif ($role === "admin"): ?>
             <!-- Admin Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
-            <div class="nav_menu" id="Nav_bar">
+            <div class="nav_menu admin_nav_menu" id="Nav_bar">
                 <nav class="nav_bar">
                     <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
+                    <a href="/Mini_Project/Homestay/public/admin_timetable.php" class="nav_link <?= ($currentPage === 'admin_timetable') ? 'active' : '' ?>">Staff Timetable Scheduler</a>
                     <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
                     <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations &amp; Date Changes</a>
                     <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>

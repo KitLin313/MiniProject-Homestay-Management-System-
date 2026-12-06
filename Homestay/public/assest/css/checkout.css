@@ -184,70 +184,72 @@
     color: #64748b;
 }
 
-/* Credit Card Mockup Visual */
-.credit-card-preview {
-    background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 50%, #312e81 100%);
-    color: #ffffff;
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 10px 20px -5px rgba(49, 46, 129, 0.4);
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 24px;
-}
-
-.credit-card-preview::before {
-    content: '';
-    position: absolute;
-    top: -50px;
-    right: -50px;
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.card-preview-header {
+/* Accepted Card Networks Strip */
+.accepted-cards-strip {
     display: flex;
-    justify-content: space-between;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: center;
-    margin-bottom: 28px;
-}
-
-.card-chip {
-    font-size: 1.8rem;
-    color: #fbbf24;
-}
-
-.card-brand-logo {
-    font-size: 1.6rem;
-    font-weight: 800;
-    font-style: italic;
-    color: #ffffff;
-    letter-spacing: 1px;
-}
-
-.card-preview-number {
-    font-size: 1.25rem;
-    letter-spacing: 3px;
-    font-family: monospace, Courier;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 4px 0 16px;
     margin-bottom: 24px;
-    color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.accepted-cards-label {
+    font-size: 0.82rem;
     font-weight: 600;
+    color: #334155;
+    font-family: inherit;
+    white-space: nowrap;
 }
 
-.card-preview-footer {
+.accepted-cards-logos {
     display: flex;
-    justify-content: space-between;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.85);
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
 }
 
-.card-preview-footer strong {
+.accepted-card-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height:24px;
+    flex: 0 0 auto;
+}
+
+.accepted-card-logo svg {
     display: block;
-    font-size: 0.9rem;
-    color: #ffffff;
+    height: 24px;
+    width: auto;
+    max-width: 56px;
+}
+
+@media (max-width: 480px) {
+    .accepted-cards-strip {
+        align-items: center;
+        flex-direction: row;
+        gap: 6px;
+        margin-bottom: 22px;
+    }
+
+    .accepted-cards-label {
+        font-size: 0.72rem;
+    }
+
+    .accepted-cards-logos {
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 4px;
+    }
+
+    .accepted-card-logo,
+    .accepted-card-logo svg {
+        height: 20px;
+    }
 }
 
 /* Form Controls */

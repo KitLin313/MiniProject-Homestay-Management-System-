@@ -1097,6 +1097,16 @@
                 }
             }
 
+            const loginTarget = new URLSearchParams(window.location.search).get('target');
+            if (loginTarget === 'staff' && window.USER_ROLE === 'staff') {
+                window.location.href = '/Mini_Project/Homestay/public/staff.php';
+                return;
+            }
+            if (loginTarget === 'admin_timetable' && window.USER_ROLE === 'admin') {
+                window.location.href = '/Mini_Project/Homestay/public/admin_timetable.php';
+                return;
+            }
+
             if (window.USER_ROLE === 'customer') {
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.get('target') === 'resident') {

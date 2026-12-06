@@ -244,21 +244,30 @@ include(__DIR__ . "/layouts/header.php");
 
                     <!-- Panel A: Credit / Debit Card -->
                     <div id="panel-card-payment">
-                        <div class="credit-card-preview">
-                            <div class="card-preview-header">
-                                <i class="fas fa-microchip card-chip"></i>
-                                <span class="card-brand-logo"><i class="fab fa-cc-visa"></i> VISA</span>
-                            </div>
-                            <div class="card-preview-number" id="cardPreviewDisplay">•••• •••• •••• 8821</div>
-                            <div class="card-preview-footer">
-                                <div>
-                                    <span>Cardholder</span>
-                                    <strong id="cardPreviewHolder"><?= htmlspecialchars($guestName) ?></strong>
-                                </div>
-                                <div>
-                                    <span>Expires</span>
-                                    <strong id="cardPreviewExpiry">12/28</strong>
-                                </div>
+                        <div class="accepted-cards-strip" aria-label="Accepted payment cards">
+                            <span class="accepted-cards-label">Supported Card Type:</span>
+                            <div class="accepted-cards-logos">
+                                <span class="accepted-card-logo" title="Visa">
+                                    <svg viewBox="0 0 42 24" width="42" height="24" aria-hidden="true">
+                                        <rect width="42" height="24" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+                                        <text x="21" y="15.5" text-anchor="middle" fill="#1A1F71" font-family="Arial, sans-serif" font-size="10" font-weight="900" font-style="italic" letter-spacing="0.4">VISA</text>
+                                    </svg>
+                                </span>
+                                <span class="accepted-card-logo" title="MasterCard">
+                                    <svg viewBox="0 0 38 24" width="38" height="24" aria-hidden="true">
+                                        <rect width="38" height="24" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+                                        <circle cx="14.5" cy="12" r="7" fill="#EB001B"/>
+                                        <circle cx="23.5" cy="12" r="7" fill="#F79E1B" fill-opacity="0.9"/>
+                                    </svg>
+                                </span>
+                                <span class="accepted-card-logo" title="MyDebit">
+                                    <svg viewBox="0 0 56 24" width="56" height="24" aria-hidden="true">
+                                        <rect width="56" height="24" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+                                        <rect x="3" y="4" width="4" height="16" rx="1" fill="#00529B"/>
+                                        <rect x="7" y="4" width="2.5" height="16" fill="#ED1C24"/>
+                                        <text x="32" y="15" text-anchor="middle" fill="#003876" font-family="Arial, sans-serif" font-size="8.5" font-weight="800" letter-spacing="0.2">MyDebit</text>
+                                    </svg>
+                                </span>
                             </div>
                         </div>
 
@@ -639,29 +648,14 @@ function selectPaymentMethod(method) {
     }
 }
 
-// Interactive Credit Card Mockup mirror
+// Format card number with spaces every 4 digits
 const cardNumInput = document.getElementById('input_cardnumber');
-const cardHolderInput = document.getElementById('input_cardholder');
-const cardExpiryInput = document.getElementById('input_cardexpiry');
 
 if (cardNumInput) {
     cardNumInput.addEventListener('input', function(e) {
         let val = e.target.value.replace(/\D/g, '').substring(0, 16);
         let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
         e.target.value = formatted;
-        document.getElementById('cardPreviewDisplay').textContent = formatted || '•••• •••• •••• 8821';
-    });
-}
-
-if (cardHolderInput) {
-    cardHolderInput.addEventListener('input', function(e) {
-        document.getElementById('cardPreviewHolder').textContent = e.target.value || 'ALEX TAN';
-    });
-}
-
-if (cardExpiryInput) {
-    cardExpiryInput.addEventListener('input', function(e) {
-        document.getElementById('cardPreviewExpiry').textContent = e.target.value || '12/28';
     });
 }
 
