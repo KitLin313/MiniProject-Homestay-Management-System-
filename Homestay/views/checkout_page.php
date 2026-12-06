@@ -189,7 +189,7 @@ include(__DIR__ . "/layouts/header.php");
                     </div>
                     <div>
                         <span class="guest-info-label">IC / Passport Number:</span>
-                        <span class="guest-info-val">950412-10-5831 / PASSPORT A882910</span>
+                        <span class="guest-info-val"><?= htmlspecialchars(!empty($customer['ic_passport']) ? $customer['ic_passport'] : 'Not provided') ?></span>
                     </div>
                     <div>
                         <span class="guest-info-label">Contact Phone:</span>
