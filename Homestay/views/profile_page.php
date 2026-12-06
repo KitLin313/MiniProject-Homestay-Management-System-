@@ -11,7 +11,7 @@ $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
 $role = strtolower(trim((string)($_SESSION['role'] ?? 'customer')));
 
 // Fetch user row
-$stmtUser = $conn->prepare("SELECT user_id, role, name, email, phone_num, created_at FROM users WHERE user_id = ? LIMIT 1");
+$stmtUser = $conn->prepare("SELECT user_id, role, name, email, phone_num FROM users WHERE user_id = ? LIMIT 1");
 $stmtUser->bind_param("s", $userId);
 $stmtUser->execute();
 $userRow = $stmtUser->get_result()->fetch_assoc();
@@ -20,8 +20,6 @@ $stmtUser->close();
 $userName = $userRow['name'] ?? ($_SESSION['name'] ?? 'Guest');
 $userEmail = $userRow['email'] ?? ($_SESSION['email'] ?? '');
 $userPhone = $userRow['phone_num'] ?? '';
-$memberSinceRaw = $userRow['created_at'] ?? date('Y-m-d');
-$memberSinceLabel = date('d M Y', strtotime($memberSinceRaw));
 
 // Initials for avatar
 $nameParts = array_values(array_filter(explode(" ", trim($userName))));
@@ -36,16 +34,6 @@ if (count($nameParts) >= 2) {
 // Fetch customer & latest reservation/payment info
 $repo = new ReservationRepository($conn);
 $custId = $repo->getCustIdByUserId($userId);
-
-$icPassport = '';
-$stmtCust = $conn->prepare("SELECT ic_passport FROM customer WHERE cust_id = ? LIMIT 1");
-if ($stmtCust) {
-    $stmtCust->bind_param("s", $custId);
-    $stmtCust->execute();
-    $custRow = $stmtCust->get_result()->fetch_assoc();
-    $stmtCust->close();
-    $icPassport = trim((string)($custRow['ic_passport'] ?? ''));
-}
 
 $allReservations = $repo->getReservationsByCustomer($custId);
 $latestReservation = null;
@@ -105,7 +93,7 @@ include(__DIR__ . "/layouts/header.php");
         </div>
         <h1 class="profile_page_title">Customer Profile &amp; Security</h1>
         <p class="profile_page_subtitle">
-            Manage your personal identification, contact details, authentication credentials, and security settings.
+            Manage your contact details, authentication credentials, and security settings.
         </p>
     </div>
 </div>
@@ -146,8 +134,8 @@ include(__DIR__ . "/layouts/header.php");
                         <span class="profile_payment_pill <?= $paymentBadgeClass ?>"><?= htmlspecialchars($paymentBadgeText) ?></span>
                     </div>
                     <div class="profile_meta_row">
-                        <span class="profile_meta_label">Member Since:</span>
-                        <span class="profile_meta_val"><?= htmlspecialchars($memberSinceLabel) ?></span>
+                        <span class="profile_meta_label">Account Status:</span>
+                        <span class="profile_meta_val">Active</span>
                     </div>
                 </div>
             </div>
@@ -196,6 +184,7 @@ include(__DIR__ . "/layouts/header.php");
                                 class="profile_input"
                                 value="<?= htmlspecialchars($userName) ?>"
                                 placeholder="Alex Tan Wei Sheng"
+                                maxlength="30"
                                 required
                             >
                             <small class="profile_field_hint">Used for booking records and room keycard registry.</small>
@@ -211,12 +200,13 @@ include(__DIR__ . "/layouts/header.php");
                                 class="profile_input"
                                 value="<?= htmlspecialchars($userEmail) ?>"
                                 placeholder="resident@goldenhomestay.com"
+                                maxlength="50"
                                 required
                             >
                             <small class="profile_field_hint">Confirmation receipts and notices are sent here.</small>
                         </div>
 
-                        <div class="profile_field_group">
+                        <div class="profile_field_group" style="grid-column: 1 / -1;">
                             <label for="prof_phone" class="profile_field_label">
                                 Contact Phone Number <span class="required_asterisk" aria-hidden="true">*</span>
                             </label>
@@ -228,19 +218,7 @@ include(__DIR__ . "/layouts/header.php");
                                 placeholder="+60 12-987 6543"
                                 required
                             >
-                        </div>
-
-                        <div class="profile_field_group">
-                            <label for="prof_ic_passport" class="profile_field_label">
-                                IC / Passport Number
-                            </label>
-                            <input
-                                type="text"
-                                id="prof_ic_passport"
-                                class="profile_input"
-                                value="<?= htmlspecialchars($icPassport) ?>"
-                                placeholder="950412-10-5831 / PASSPORT A882910"
-                            >
+                            <small class="profile_field_hint">Used for check-in coordination and urgent booking updates.</small>
                         </div>
                     </div>
 
@@ -263,7 +241,7 @@ include(__DIR__ . "/layouts/header.php");
                     <span class="profile_card_tag">Security</span>
                 </div>
                 <p class="profile_card_desc">
-                    Ensure your password contains at least 8 characters including numbers and symbols.
+                    Ensure your password is 12&ndash;20 characters and includes uppercase, lowercase, numbers, and symbols.
                 </p>
 
                 <div id="profile_password_feedback" class="profile_feedback" role="status"></div>
@@ -316,7 +294,7 @@ include(__DIR__ . "/layouts/header.php");
                     <div class="profile_security_footer">
                         <span class="profile_bcrypt_note">
                             <i class="fas fa-shield-halved" style="color: #16a34a;"></i>
-                            Password hashed securely via bcrypt.
+                            Protected with 12&ndash;20 character complexity policy.
                         </span>
                         <button type="submit" id="btn_update_password" class="btn_profile_secondary">
                             <i class="fas fa-lock"></i>
@@ -401,7 +379,6 @@ function submitProfileUpdate(event) {
     const name = (document.getElementById('prof_name')?.value || '').trim();
     const email = (document.getElementById('prof_email')?.value || '').trim();
     const phoneNum = (document.getElementById('prof_phone')?.value || '').trim();
-    const icPassport = (document.getElementById('prof_ic_passport')?.value || '').trim();
     const btn = document.getElementById('btn_save_profile');
 
     if (!name || !email || !phoneNum) {
@@ -418,8 +395,7 @@ function submitProfileUpdate(event) {
             action: 'update_profile',
             name: name,
             email: email,
-            phone_num: phoneNum,
-            ic_passport: icPassport
+            phone_num: phoneNum
         })
     })
     .then(res => res.json())
@@ -457,8 +433,8 @@ function submitPasswordUpdate(event) {
         setProfileFeedback('profile_password_feedback', false, 'Please fill in all password fields.');
         return;
     }
-    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
-        setProfileFeedback('profile_password_feedback', false, 'New password must be at least 8 characters including letters, numbers, and symbols.');
+    if (newPassword.length < 12 || newPassword.length > 20 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+        setProfileFeedback('profile_password_feedback', false, 'New password must be 12-20 characters including uppercase, lowercase, numbers, and symbols.');
         return;
     }
     if (newPassword !== confirmPassword) {

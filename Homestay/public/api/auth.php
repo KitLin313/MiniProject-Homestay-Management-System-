@@ -58,14 +58,18 @@ function establishUserSession(array $user, ?string $authProvider = null): array 
 }
 
 /**
- * Validate password strength (>= 8 chars, at least one letter, number, and symbol).
+ * Validate password strength matching users.chk_users_password (12-20 chars, upper, lower, digit, symbol).
  */
 function validatePasswordStrength(string $password): ?string {
-    if (strlen($password) < 8) {
-        return 'Password must be at least 8 characters long.';
+    $len = strlen($password);
+    if ($len < 12 || $len > 20) {
+        return 'Password must be between 12 and 20 characters long.';
     }
-    if (!preg_match('/[A-Za-z]/', $password)) {
-        return 'Password must include at least one letter.';
+    if (!preg_match('/[A-Z]/', $password)) {
+        return 'Password must include at least one uppercase letter.';
+    }
+    if (!preg_match('/[a-z]/', $password)) {
+        return 'Password must include at least one lowercase letter.';
     }
     if (!preg_match('/[0-9]/', $password)) {
         return 'Password must include at least one number.';
@@ -211,9 +215,9 @@ try {
             exit;
         }
 
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 30) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Full Legal Name must be between 2 and 100 characters.']);
+            echo json_encode(['status' => 'error', 'message' => 'Full Legal Name must be between 2 and 30 characters.']);
             exit;
         }
 
@@ -257,7 +261,6 @@ try {
             exit;
         }
 
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
         $role = 'Customer';
         $status = 1;
 
@@ -265,7 +268,7 @@ try {
         try {
             $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
             $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $hashedPassword, $status);
+            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $password, $status);
             if (!$insUser->execute()) {
                 throw new Exception($insUser->error);
             }
@@ -299,19 +302,16 @@ try {
         exit;
     }
 
-    // 5. Single Sign-In (SSO) via Google / Microsoft / Campus SSO
+    // 5. Google Sign-In
     if ($action === 'sso_login') {
-        $provider = strtolower(trim((string)($input['provider'] ?? 'google')));
-        if (!in_array($provider, ['google', 'microsoft', 'campus', 'sso'], true)) {
-            $provider = 'google';
-        }
+        $provider = 'google';
         $email = trim((string)($input['email'] ?? ''));
         $name = trim((string)($input['name'] ?? ''));
         $phoneNum = trim((string)($input['phone_num'] ?? '+60 12-345 6789'));
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 50) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Please enter a valid SSO email address (max 50 characters).']);
+            echo json_encode(['status' => 'error', 'message' => 'Please enter a valid Google email address (max 50 characters).']);
             exit;
         }
 
@@ -333,25 +333,24 @@ try {
             $sessionUser = establishUserSession($user, $provider);
             echo json_encode([
                 'status' => 'success',
-                'message' => "Signed in via " . ucfirst($provider) . " SSO!",
+                'message' => "Signed in with Google!",
                 'user' => $sessionUser
             ]);
             exit;
         }
 
-        // First-time SSO sign-in: auto-provision customer account
+        // First-time Google sign-in: auto-provision customer account
         if ($name === '') {
             $localPart = explode('@', $email)[0];
             $name = ucwords(str_replace(['.', '_', '-'], ' ', $localPart));
         }
-        $name = mb_substr($name, 0, 100);
+        $name = mb_substr($name, 0, 30);
         $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
         if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
             $normalizedPhone = '+60 12-345 6789';
         }
 
-        $randomSecret = bin2hex(random_bytes(16)) . '@A1!';
-        $hashedPassword = password_hash($randomSecret, PASSWORD_BCRYPT);
+        $generatedPassword = 'Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1';
         $role = 'Customer';
         $status = 1;
 
@@ -359,7 +358,7 @@ try {
         try {
             $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
             $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $hashedPassword, $status);
+            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $generatedPassword, $status);
             if (!$insUser->execute()) {
                 throw new Exception($insUser->error);
             }
@@ -385,7 +384,7 @@ try {
 
             echo json_encode([
                 'status' => 'success',
-                'message' => "Account provisioned and signed in via " . ucfirst($provider) . " SSO!",
+                'message' => "Account created and signed in with Google!",
                 'user' => $sessionUser
             ]);
         } catch (Exception $ssoEx) {
@@ -407,7 +406,6 @@ try {
         $name = trim((string)($input['name'] ?? ''));
         $email = trim((string)($input['email'] ?? ''));
         $phoneNum = trim((string)($input['phone_num'] ?? ''));
-        $icPassport = trim((string)($input['ic_passport'] ?? ''));
 
         if ($name === '' || $email === '' || $phoneNum === '') {
             http_response_code(400);
@@ -415,9 +413,9 @@ try {
             exit;
         }
 
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 30) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Full Legal Name must be between 2 and 100 characters.']);
+            echo json_encode(['status' => 'error', 'message' => 'Full Legal Name must be between 2 and 30 characters.']);
             exit;
         }
 
@@ -431,12 +429,6 @@ try {
         if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'Please enter a valid phone number (e.g. +60 12-987 6543).']);
-            exit;
-        }
-
-        if (mb_strlen($icPassport) > 50) {
-            http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'IC / Passport Number must be 50 characters or fewer.']);
             exit;
         }
 
@@ -463,13 +455,6 @@ try {
 
             if (strtolower((string)($_SESSION['role'] ?? 'customer')) === 'customer') {
                 ensureCustomerRecord($conn, $userId);
-                $updCust = $conn->prepare("UPDATE customer SET ic_passport = ? WHERE user_id = ?");
-                $icVal = $icPassport !== '' ? $icPassport : null;
-                $updCust->bind_param("ss", $icVal, $userId);
-                if (!$updCust->execute()) {
-                    throw new Exception($updCust->error);
-                }
-                $updCust->close();
             }
 
             $conn->commit();
@@ -484,8 +469,7 @@ try {
                     'user_id' => $userId,
                     'name' => $name,
                     'email' => $email,
-                    'phone_num' => $normalizedPhone,
-                    'ic_passport' => $icPassport
+                    'phone_num' => $normalizedPhone
                 ]
             ]);
         } catch (Exception $profEx) {
@@ -495,7 +479,7 @@ try {
         exit;
     }
 
-    // 7. Update Password (Authenticated user, stored via bcrypt)
+    // 7. Update Password (Authenticated user)
     if ($action === 'update_password') {
         if (empty($_SESSION['log_in']) || empty($_SESSION['user_id'])) {
             http_response_code(401);
@@ -547,9 +531,8 @@ try {
             exit;
         }
 
-        $hashedNew = password_hash($newPassword, PASSWORD_BCRYPT);
         $upd = $conn->prepare("UPDATE users SET password = ? WHERE user_id = ?");
-        $upd->bind_param("ss", $hashedNew, $userId);
+        $upd->bind_param("ss", $newPassword, $userId);
         if (!$upd->execute()) {
             throw new Exception($upd->error);
         }
@@ -557,7 +540,7 @@ try {
 
         echo json_encode([
             'status' => 'success',
-            'message' => 'Password updated and hashed securely via bcrypt.'
+            'message' => 'Password updated successfully.'
         ]);
         exit;
     }

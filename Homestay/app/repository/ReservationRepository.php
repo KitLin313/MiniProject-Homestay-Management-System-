@@ -53,7 +53,7 @@ class ReservationRepository {
      */
     public function getCustomerDetails($custId) {
         $custId = trim((string)$custId);
-        $sql = "SELECT c.cust_id, c.user_id, c.address, c.ic_passport, u.name, u.email, u.phone_num, u.role
+        $sql = "SELECT c.cust_id, c.user_id, c.address, u.name, u.email, u.phone_num, u.role
                 FROM customer c
                 JOIN users u ON c.user_id = u.user_id
                 WHERE c.cust_id = ? LIMIT 1";

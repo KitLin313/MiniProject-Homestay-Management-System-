@@ -13,7 +13,7 @@
                 <span class="auth_header_icon">🏨</span>
                 <div>
                     <h4 id="auth_modal_title">Golden Homestay Portal</h4>
-                    <small id="auth_modal_subtitle_bar">Sign in, register, or use Single Sign-In</small>
+                    <small id="auth_modal_subtitle_bar">Sign in or register for your homestay stay</small>
                 </div>
             </div>
             <button type="button" class="modal_close_btn auth_close_btn" onclick="closeLoginModal()" aria-label="Close modal">&times;</button>
@@ -37,19 +37,16 @@
             <div id="auth_modal_info" class="auth_alert auth_alert_info" style="display: none;"></div>
 
             <!-- ===============================================================
-                 PANEL 1: SIGN IN (Standard + Single Sign-In SSO)
+                 PANEL 1: SIGN IN (Standard + Google Sign-In)
                  =============================================================== -->
             <div id="auth_panel_signin">
                 <div class="auth_section_heading">
                     <h3>Welcome Back</h3>
-                    <p>Sign in with your homestay account or Single Sign-In (SSO)</p>
+                    <p>Sign in with your homestay account or Google</p>
                 </div>
 
-                <!-- Single Sign-In (SSO) Buttons -->
+                <!-- Continue with Google -->
                 <div class="sso_section">
-                    <span class="sso_label">
-                        <i class="fas fa-shield-halved" style="color: #0284c7;"></i> Single Sign-In (SSO)
-                    </span>
                     <div class="sso_btn_grid">
                         <button type="button" class="btn_sso_provider btn_sso_google" onclick="openSsoPanel('google')">
                             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -60,20 +57,15 @@
                             </svg>
                             <span>Continue with Google</span>
                         </button>
-
-                        <button type="button" class="btn_sso_provider btn_sso_campus" onclick="openSsoPanel('campus')">
-                            <i class="fas fa-id-badge" style="color: #0284c7; font-size: 1rem;"></i>
-                            <span>Guest / University SSO</span>
-                        </button>
                     </div>
 
-                    <!-- Interactive SSO Provider Selector / Prompt -->
+                    <!-- Interactive Google Account Selector / Prompt -->
                     <div id="sso_inline_panel" class="sso_inline_panel" style="display: none;">
                         <div class="sso_inline_header">
-                            <span id="sso_panel_badge" class="sso_panel_badge">Google Single Sign-In</span>
-                            <button type="button" class="sso_panel_close" onclick="closeSsoPanel()" aria-label="Close SSO panel">&times;</button>
+                            <span id="sso_panel_badge" class="sso_panel_badge">Google Sign-In</span>
+                            <button type="button" class="sso_panel_close" onclick="closeSsoPanel()" aria-label="Close Google sign-in panel">&times;</button>
                         </div>
-                        <p class="sso_panel_hint">Choose a connected SSO identity or enter your SSO email to sign in instantly without a password:</p>
+                        <p class="sso_panel_hint">Choose a Google account or enter your Google email to sign in:</p>
 
                         <div class="sso_quick_accounts">
                             <button type="button" class="btn_sso_quick" onclick="submitQuickSso('Alice Johnson', 'jllim-wm25@student.tarc.edu.my')">
@@ -82,7 +74,7 @@
                                     <strong>Alice Johnson</strong>
                                     <small>jllim-wm25@student.tarc.edu.my</small>
                                 </span>
-                                <span class="sso_pill_tag">SSO</span>
+                                <i class="fas fa-arrow-right" style="color: #4f46e5; font-size: 0.8rem;"></i>
                             </button>
                             <button type="button" class="btn_sso_quick" onclick="submitQuickSso('Muhammad Fikri', 'fikri.m@yahoo.com')">
                                 <span class="demo_avatar_circle" style="background: linear-gradient(135deg, #059669, #10b981);">MF</span>
@@ -90,26 +82,26 @@
                                     <strong>Muhammad Fikri</strong>
                                     <small>fikri.m@yahoo.com</small>
                                 </span>
-                                <span class="sso_pill_tag">SSO</span>
+                                <i class="fas fa-arrow-right" style="color: #059669; font-size: 0.8rem;"></i>
                             </button>
                         </div>
 
                         <form id="sso_custom_form" onsubmit="submitCustomSso(event)" class="sso_custom_form">
                             <div class="auth_field_group" style="margin-bottom: 10px;">
                                 <label for="sso_email_input" class="auth_field_label">
-                                    SSO Email Address <span class="required_asterisk" aria-hidden="true">*</span>
+                                    Google Email Address <span class="required_asterisk" aria-hidden="true">*</span>
                                 </label>
-                                <input type="email" id="sso_email_input" class="auth_field_input" placeholder="e.g. alex.tan@gmail.com" required>
+                                <input type="email" id="sso_email_input" class="auth_field_input" placeholder="e.g. alex.tan@gmail.com" maxlength="50" required>
                             </div>
                             <div class="auth_field_group" style="margin-bottom: 12px;">
                                 <label for="sso_name_input" class="auth_field_label">
-                                    Display Name <small style="font-weight: 500; color: #64748b;">(for first-time SSO)</small>
+                                    Display Name <small style="font-weight: 500; color: #64748b;">(for first-time Google sign-in)</small>
                                 </label>
-                                <input type="text" id="sso_name_input" class="auth_field_input" placeholder="e.g. Alex Tan Wei Sheng">
+                                <input type="text" id="sso_name_input" class="auth_field_input" placeholder="e.g. Alex Tan Wei Sheng" maxlength="30">
                             </div>
                             <button type="submit" id="btn_sso_submit" class="btn_auth_sso_submit">
-                                <i class="fas fa-key"></i>
-                                <span>Authenticate via Single Sign-In</span>
+                                <i class="fas fa-arrow-right-to-bracket"></i>
+                                <span>Continue with Google Account</span>
                             </button>
                         </form>
                     </div>
@@ -191,6 +183,7 @@
                             class="auth_field_input"
                             placeholder="Tan Wei Sheng"
                             autocomplete="name"
+                            maxlength="30"
                             required
                         >
                     </div>
@@ -205,6 +198,7 @@
                             class="auth_field_input"
                             placeholder="student@university.edu.my"
                             autocomplete="email"
+                            maxlength="50"
                             required
                         >
                     </div>
@@ -265,7 +259,7 @@
                     </div>
                     <small class="auth_field_guide" style="margin-top: -8px; margin-bottom: 16px; display: block;">
                         <i class="fas fa-circle-info" style="color: #0284c7;"></i>
-                        Password must be at least 8 characters and include letters, numbers, and symbols.
+                        Password must be 12&ndash;20 characters and include uppercase, lowercase, numbers, and symbols.
                     </small>
 
                     <button type="submit" id="btn_reg_submit" class="btn_auth_primary">
@@ -621,7 +615,7 @@
 
 .sso_btn_grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 10px;
 }
 
@@ -1006,13 +1000,11 @@
     }
 
     function openSsoPanel(provider) {
-        activeSsoProvider = provider || 'google';
+        activeSsoProvider = 'google';
         const panel = document.getElementById('sso_inline_panel');
         const badge = document.getElementById('sso_panel_badge');
         if (badge) {
-            badge.textContent = provider === 'campus'
-                ? 'Guest / University Single Sign-In'
-                : 'Google Single Sign-In';
+            badge.textContent = 'Google Sign-In';
         }
         if (panel) {
             panel.style.display = 'block';
@@ -1173,11 +1165,11 @@
             if (data.status === 'success') {
                 showLoginSuccessUI(data.user);
             } else {
-                showAuthError(data.message || 'Single Sign-In failed.');
+                showAuthError(data.message || 'Google sign-in failed.');
             }
         })
         .catch(() => {
-            showAuthError('Server connection error during Single Sign-In.');
+            showAuthError('Server connection error during Google sign-in.');
         });
     }
 
@@ -1190,7 +1182,7 @@
         const btn = document.getElementById('btn_sso_submit');
 
         if (!email) {
-            showAuthError('Please enter your SSO email address.');
+            showAuthError('Please enter your Google email address.');
             return;
         }
 
@@ -1212,12 +1204,12 @@
             if (data.status === 'success') {
                 showLoginSuccessUI(data.user);
             } else {
-                showAuthError(data.message || 'Single Sign-In failed.');
+                showAuthError(data.message || 'Google sign-in failed.');
             }
         })
         .catch(() => {
             if (btn) btn.disabled = false;
-            showAuthError('Server connection error during Single Sign-In.');
+            showAuthError('Server connection error during Google sign-in.');
         });
     }
 
@@ -1296,8 +1288,8 @@
             showAuthError('Please fill in all mandatory (*) fields.');
             return;
         }
-        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
-            showAuthError('Password must be at least 8 characters and include letters, numbers, and symbols.');
+        if (password.length < 12 || password.length > 20 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+            showAuthError('Password must be 12-20 characters and include uppercase, lowercase, numbers, and symbols.');
             return;
         }
         if (password !== confirmPassword) {
