@@ -1,0 +1,34 @@
+-- =============================================================================
+-- Table 12: MAINTENANCE (Tier 3 - Service & Incident Entity)
+-- Foreign Keys:
+--   - cust_id REFERENCES customer(cust_id)
+--   - room_id REFERENCES room(room_id)
+-- Prerequisites: customer and room tables must be populated first!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `maintenance`;
+CREATE TABLE `maintenance` (
+  `maintenance_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `cust_id` VARCHAR(4) NOT NULL,
+  `room_id` VARCHAR(4) NOT NULL,
+  `reported_date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `completed_date` TIMESTAMP NULL DEFAULT NULL,
+  `title` VARCHAR(100) NOT NULL,
+  `description` TEXT NULL,
+  `type` VARCHAR(6) NOT NULL,
+  `status` VARCHAR(12) NOT NULL DEFAULT 'PENDING',
+  CONSTRAINT `chk_maint_type` CHECK (`type` IN ('URGENT', 'LOW', 'MEDIUM', 'HIGH')),
+  CONSTRAINT `chk_maint_status` CHECK (`status` IN ('COMPLETED', 'IN PROGRESS', 'PENDING')),
+  CONSTRAINT `chk_maint_dates` CHECK (`completed_date` IS NULL OR `completed_date` >= `reported_date`),
+  CONSTRAINT `fk_maintenance_customer` FOREIGN KEY (`cust_id`)
+    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires cust_id ('C001', 'C002', 'C003') and room_id ('R101', 'R201', 'R301') to exist
+INSERT INTO `maintenance` (`maintenance_id`, `cust_id`, `room_id`, `reported_date`, `completed_date`, `title`, `description`, `type`, `status`) VALUES
+('M001', 'C001', 'R101', '2026-11-24 09:15:00', '2026-11-25 15:30:00', 'AC water dripping', 'The indoor aircon fan unit is dripping small water drops onto the floor', 'LOW', 'COMPLETED'),
+('M002', 'C002', 'R201', '2026-11-25 11:00:00', NULL, 'Bathroom light flickering', 'Ceiling recessed downlight in private bathroom keeps blinking', 'MEDIUM', 'IN PROGRESS'),
+('M003', 'C003', 'R301', '2026-11-26 08:45:00', NULL, 'Shower pipe leakage repair', 'Main shower head joint pipe is leaking water behind the partition', 'URGENT', 'PENDING');

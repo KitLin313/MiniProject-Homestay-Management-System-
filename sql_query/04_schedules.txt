@@ -1,0 +1,23 @@
+-- =============================================================================
+-- Table 04: SCHEDULES (Tier 1 - Base Independent Entity)
+-- Foreign Keys: None
+-- Description: Master shift schedules and working duty windows.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `schedules`;
+CREATE TABLE `schedules` (
+  `schedule_id` VARCHAR(5) NOT NULL PRIMARY KEY,
+  `date` DATE NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  CONSTRAINT `chk_schedules_start` CHECK (`start_time` >= '00:00:00' AND `start_time` <= '23:59:59'),
+  CONSTRAINT `chk_schedules_end` CHECK (`end_time` > `start_time` AND `end_time` <= '23:59:59')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+INSERT INTO `schedules` (`schedule_id`, `date`, `start_time`, `end_time`) VALUES
+('SE001', '2026-12-01', '08:00:00', '16:00:00'),
+('SE002', '2026-12-01', '14:00:00', '22:00:00'),
+('SE003', '2026-12-02', '08:00:00', '16:00:00'),
+('SE004', '2026-12-02', '14:00:00', '22:00:00'),
+('SE005', '2026-12-03', '08:00:00', '16:00:00');

@@ -1,0 +1,34 @@
+-- =============================================================================
+-- Table 14: PAYMENTS (Tier 4 - Billing Entity)
+-- Foreign Keys:
+--   - reservation_id REFERENCES reservation(reservation_id)
+-- Prerequisites: reservation table must be populated first!
+-- Note: Data Dictionary listed reservation_id as VARCHAR(4); aligned to VARCHAR(5)
+--       to match RESERVATION.reservation_id (e.g. 'RE001') for FK compatibility.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `payments`;
+CREATE TABLE `payments` (
+  `payment_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `reservation_id` VARCHAR(5) NOT NULL,
+  `subtotal` DECIMAL(10, 2) NOT NULL,
+  `taxes` DECIMAL(10, 2) NOT NULL,
+  `grand_total` DECIMAL(10, 2) NOT NULL,
+  `payment_method` VARCHAR(10) NOT NULL,
+  `payment_datetime` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `status` VARCHAR(12) NOT NULL DEFAULT 'IN PROGRESS',
+  CONSTRAINT `chk_payments_subtotal` CHECK (`subtotal` > 0),
+  CONSTRAINT `chk_payments_taxes` CHECK (`taxes` > 0),
+  CONSTRAINT `chk_payments_grand_total` CHECK (`grand_total` > 0),
+  CONSTRAINT `chk_payments_method` CHECK (`payment_method` IN ('Card', 'DuitNow QR')),
+  CONSTRAINT `chk_payments_status` CHECK (`status` IN ('VOID', 'PAID', 'IN PROGRESS')),
+  CONSTRAINT `fk_payments_reservation` FOREIGN KEY (`reservation_id`)
+    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires reservation_id = 'RE001', 'RE002', 'RE003' to exist in `reservation`
+INSERT INTO `payments` (`payment_id`, `reservation_id`, `subtotal`, `taxes`, `grand_total`, `payment_method`, `payment_datetime`, `status`) VALUES
+('P001', 'RE001', 255.00, 15.30, 270.30, 'Card', '2026-11-27 14:35:20', 'PAID'),
+('P002', 'RE002', 600.00, 36.00, 636.00, 'DuitNow QR', '2026-11-28 10:15:45', 'PAID'),
+('P003', 'RE003', 170.00, 10.20, 180.20, 'DuitNow QR', '2026-11-29 09:20:10', 'IN PROGRESS');

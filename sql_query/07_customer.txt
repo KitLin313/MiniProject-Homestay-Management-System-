@@ -1,0 +1,22 @@
+-- =============================================================================
+-- Table 07: CUSTOMER (Tier 2 - User Subtype)
+-- Foreign Keys:
+--   - user_id REFERENCES users(user_id)
+-- Prerequisites: users table must be populated before inserting into customer!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `customer`;
+CREATE TABLE `customer` (
+  `cust_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  `address` VARCHAR(100) NULL,
+  CONSTRAINT `fk_customer_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires user_id = 'U004', 'U005', 'U006' ('Customer') to exist in `users`
+INSERT INTO `customer` (`cust_id`, `user_id`, `address`) VALUES
+('C001', 'U004', '12 Jalan Universiti 3, Taman Mewah, 43000 Kajang, Selangor'),
+('C002', 'U005', 'No 45, Lorong Dahlia 7, Bandar Baru Bangi, 43650 Selangor'),
+('C003', 'U006', 'Block B-12-08, Cyber Heights Villa, 63000 Cyberjaya, Selangor');

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Access & Sign In — Golden Homestay</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- Live Role Navigation Bar -->
+  <div class="demo-role-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i> Business Edition</span>
+      <span class="d-none d-md-inline text-light opacity-75">Switch Perspective:</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="index.html" class="btn-role" data-role="guest"><i class="fas fa-globe me-1"></i> Public Home</a>
+      <a href="rooms.html" class="btn-role" data-role="rooms"><i class="fas fa-bed me-1"></i> Rooms & Rates</a>
+      <a href="checkout.html" class="btn-role" data-role="checkout"><i class="fas fa-credit-card me-1"></i> Direct Checkout</a>
+      <a href="resident.html" class="btn-role" data-role="resident"><i class="fas fa-user-graduate me-1"></i> Guest Portal</a>
+      <a href="profile.html" class="btn-role" data-role="profile"><i class="fas fa-user-gear me-1"></i> Customer Profile</a>
+      <a href="staff.html" class="btn-role" data-role="staff"><i class="fas fa-tools me-1"></i> Staff Board</a>
+      <a href="admin.html" class="btn-role" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin Management</a>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <i class="fas fa-building-user text-primary fa-lg"></i>
+        <span>Golden <span class="text-dark">Homestay</span></span>
+      </a>
+      <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="rooms.html">Rooms & Rates</a></li>
+          <li class="nav-item"><a class="nav-link active" href="auth.html">Authentication</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Authentication Section -->
+  <section class="py-5">
+    <div class="container">
+      <div class="text-center max-w-700 mx-auto mb-4">
+        <h2 class="fw-bold text-dark">Portal Authentication</h2>
+        <p class="text-muted small">Access your account securely via email or Google Single Sign-On (SSO).</p>
+      </div>
+
+      <div class="row justify-content-center">
+        <div class="col-lg-10">
+          <div class="card border-0 shadow-lg overflow-hidden rounded-4">
+            <div class="row g-0">
+              <!-- Left Visual Panel -->
+              <div class="col-lg-5 bg-dark text-white p-5 d-flex flex-column justify-content-between">
+                <div>
+                  <div class="d-inline-flex p-3 rounded-circle bg-primary bg-opacity-25 text-primary mb-4">
+                    <i class="fas fa-shield-halved fa-2x"></i>
+                  </div>
+                  <h3 class="fw-bold mb-3 text-white">Guest & Staff Portal</h3>
+                  <p class="text-secondary small mb-4">Access your room reservations, payment receipts, maintenance defect tickets, and duty schedules.</p>
+                  
+                  <div class="p-3 rounded-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-25 mb-4">
+                    <h6 class="fw-bold text-white mb-2 small"><i class="fas fa-wand-magic-sparkles text-warning me-1"></i> Quick Demo Logins:</h6>
+                    <div class="d-grid gap-2">
+                      <button class="btn btn-sm btn-outline-light text-start" onclick="fillLogin('resident@goldenhomestay.com', 'password123', 'resident')">
+                        <i class="fas fa-user-graduate me-1 text-info"></i> Vacation Guest Demo
+                      </button>
+                      <button class="btn btn-sm btn-outline-light text-start" onclick="fillLogin('staff@goldenhomestay.com', 'password123', 'staff')">
+                        <i class="fas fa-screwdriver-wrench me-1 text-warning"></i> Staff (Technician) Demo
+                      </button>
+                      <button class="btn btn-sm btn-outline-light text-start" onclick="fillLogin('admin@goldenhomestay.com', 'password123', 'admin')">
+                        <i class="fas fa-shield-cat me-1 text-danger"></i> Administrator Demo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="small text-secondary">
+                  <i class="fas fa-lock me-1"></i> Protected by Session Tokens & Bcrypt Encryption
+                </div>
+              </div>
+
+              <!-- Right Form Panel -->
+              <div class="col-lg-7 p-4 p-md-5 bg-white">
+                <ul class="nav nav-pills nav-fill mb-4 p-1 bg-light rounded-pill border" id="authTabs" role="tablist">
+                  <li class="nav-item">
+                    <button class="nav-link active rounded-pill fw-semibold py-2" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button">Sign In</button>
+                  </li>
+                  <li class="nav-item">
+                    <button class="nav-link rounded-pill fw-semibold py-2" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button">Register</button>
+                  </li>
+                </ul>
+
+                <div class="tab-content" id="authTabContent">
+                  <!-- Sign In -->
+                  <div class="tab-pane fade show active" id="login-pane">
+                    <h4 class="fw-bold text-dark mb-1">Welcome Back</h4>
+                    <p class="text-muted small mb-4">Sign in using your registered credentials or Google account</p>
+
+                    <!-- Google SSO -->
+                    <button class="btn btn-outline-dark w-100 py-2 mb-3 d-flex align-items-center justify-content-center gap-2 border-secondary-subtle" onclick="triggerGoogleSSO()">
+                      <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                      <span class="fw-semibold">Sign in with Google (SSO)</span>
+                    </button>
+
+                    <div class="d-flex align-items-center my-3 text-muted">
+                      <hr class="flex-grow-1">
+                      <span class="px-2 small fw-semibold">OR EMAIL</span>
+                      <hr class="flex-grow-1">
+                    </div>
+
+                    <form onsubmit="event.preventDefault(); handleLogin();">
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <input type="email" id="login-email" class="form-control" placeholder="name@goldenhomestay.com" value="resident@goldenhomestay.com" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Password</label>
+                        <input type="password" id="login-password" class="form-control" placeholder="••••••••" value="password123" required>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center mb-4 small">
+                        <div class="form-check">
+                          <input class="form-check-input" type="checkbox" id="rememberMe" checked>
+                          <label class="form-check-label" for="rememberMe">Remember Session</label>
+                        </div>
+                        <a href="#" class="text-primary text-decoration-none">Forgot password?</a>
+                      </div>
+                      <button type="submit" class="btn btn-primary-custom w-100 py-2"><i class="fas fa-right-to-bracket me-1"></i> Sign In to Portal</button>
+                    </form>
+                  </div>
+
+                  <!-- Register -->
+                  <div class="tab-pane fade" id="register-pane">
+                    <h4 class="fw-bold text-dark mb-1">Create an Account</h4>
+                    <p class="text-muted small mb-3">Register as a new student resident</p>
+                    <form onsubmit="event.preventDefault(); showToast('Account created successfully! Switching to login...', 'success'); document.getElementById('login-tab').click();">
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Legal Name</label>
+                        <input type="text" class="form-control" placeholder="Tan Wei Sheng" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <input type="email" class="form-control" placeholder="student@university.edu.my" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phone Number</label>
+                        <input type="tel" class="form-control" placeholder="+60 12-345 6789" required>
+                      </div>
+                      <div class="row g-2 mb-4">
+                        <div class="col-6">
+                          <label class="form-label small fw-semibold">Password</label>
+                          <input type="password" class="form-control" placeholder="••••••••" required>
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label small fw-semibold">Confirm Password</label>
+                          <input type="password" class="form-control" placeholder="••••••••" required>
+                        </div>
+                      </div>
+                      <button type="submit" class="btn btn-primary-custom w-100 py-2"><i class="fas fa-user-plus me-1"></i> Complete Registration</button>
+                    </form>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    function fillLogin(email, pwd, role) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-password').value = pwd;
+      document.getElementById('login-tab').click();
+      showToast(`Selected ${role.toUpperCase()} credentials. Click 'Sign In' to proceed.`, 'info');
+    }
+
+    function handleLogin() {
+      const email = document.getElementById('login-email').value;
+      if (email.includes('admin')) {
+        showToast('Authenticated as Administrator!', 'success');
+        setTimeout(() => window.location.href = 'admin.html', 700);
+      } else if (email.includes('staff')) {
+        showToast('Authenticated as Staff Technician!', 'success');
+        setTimeout(() => window.location.href = 'staff.html', 700);
+      } else {
+        showToast('Authenticated as Resident!', 'success');
+        setTimeout(() => window.location.href = 'resident.html', 700);
+      }
+    }
+
+    function triggerGoogleSSO() {
+      showToast('Google Identity Services: Verified token. Session active!', 'success');
+      setTimeout(() => window.location.href = 'resident.html', 800);
+    }
+  </script>
+</body>
+</html>

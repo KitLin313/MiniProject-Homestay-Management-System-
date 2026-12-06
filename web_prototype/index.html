@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golden Homestay — Scenic Vacation & Traveler Accommodations</title>
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- Live Role Navigation Bar -->
+  <div class="demo-role-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i> Business Edition</span>
+      <span class="d-none d-md-inline text-light opacity-75">Switch Perspective:</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="index.html" class="btn-role active" data-role="guest"><i class="fas fa-globe me-1"></i> Public Home</a>
+      <a href="rooms.html" class="btn-role" data-role="rooms"><i class="fas fa-bed me-1"></i> Rooms & Rates</a>
+      <a href="checkout.html" class="btn-role" data-role="checkout"><i class="fas fa-credit-card me-1"></i> Direct Checkout</a>
+      <a href="resident.html" class="btn-role" data-role="resident"><i class="fas fa-user-gear me-1"></i> Guest Portal</a>
+      <a href="profile.html" class="btn-role" data-role="profile"><i class="fas fa-id-card me-1"></i> Customer Profile</a>
+      <a href="staff.html" class="btn-role" data-role="staff"><i class="fas fa-tools me-1"></i> Staff Board</a>
+      <a href="admin.html" class="btn-role" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin Management</a>
+    </div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <i class="fas fa-hotel text-primary fa-lg"></i>
+        <span>Golden <span class="text-dark">Homestay</span> </span>
+      </a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item"><a class="nav-link active" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="rooms.html">Suites & Rates</a></li>
+          <li class="nav-item"><a class="nav-link" href="resident.html">Guest Portal</a></li>
+          <li class="nav-item"><a class="nav-link" href="admin.html">Management</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <!-- Clickable Customer Profile Badge -->
+                    <!-- Family Booking Cart Trigger -->
+          <button class="nav-cart-btn me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" title="Open Multi-Room Cart">
+            <i class="fas fa-cart-shopping"></i>
+            <span class="d-none d-sm-inline">Family Cart</span>
+            <span class="badge bg-danger rounded-pill cart-count-badge">2</span>
+          </button>
+<a href="profile.html" class="user-profile-badge" title="Click to view & edit your traveler profile">
+            <div class="user-avatar-circle">AT</div>
+            <div class="d-none d-sm-block text-start lh-1">
+              <span class="fw-bold small d-block profile-display-name">Alex Tan</span>
+              <small class="text-muted" style="font-size:0.7rem;">Passenger / Traveler Profile</small>
+            </div>
+            <i class="fas fa-angle-right text-muted small ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="row align-items-center gy-5">
+        <div class="col-lg-7">
+          <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-3">
+            <i class="fas fa-umbrella-beach text-warning me-1"></i> Vacation, Tourist & Long-Stay Homestay Living
+          </span>
+          <h1 class="display-4 fw-extrabold mb-3 text-dark lh-sm">
+            Comfortable, Connected, & Scenic <span class="text-primary">Homestay Retreat</span>
+          </h1>
+          <p class="lead text-muted mb-4">
+            Welcome to Golden Homestay — providing exceptional stays for vacation passengers, holiday travelers, families, and short-or-extended stay guests. Fully furnished air-conditioned suites, keyless digital check-in, high-speed Wi-Fi, and personalized hospitality.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="rooms.html" class="btn btn-primary-custom btn-lg"><i class="fas fa-magnifying-glass me-2"></i>Explore Available Suites</a>
+            <a href="#featured" class="btn btn-outline-custom btn-lg"><i class="fas fa-bed me-2"></i>View Rates & Facilities</a>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <!-- Room Availability Search Box -->
+          <div class="search-box-card">
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-calendar-check text-primary me-2"></i>Book Your Stay</h5>
+            <form action="rooms.html" method="GET">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold text-muted">Suite Category</label>
+                <select class="form-select" id="hero-room-type">
+                  <option selected>All Suites</option>
+                  <option value="single">Deluxe Studio Suite</option>
+                  <option value="twin">Twin Passenger Deluxe</option>
+                  <option value="family">Family Vacation Retreat</option>
+                </select>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold text-muted">Check-In</label>
+                  <input type="date" class="form-control" id="hero-checkin" value="2026-11-15">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold text-muted">Check-Out</label>
+                  <input type="date" class="form-control" id="hero-checkout" value="2026-11-18">
+                </div>
+              </div>
+              <a href="rooms.html" class="btn btn-primary-custom w-100 py-2 fw-semibold">
+                <i class="fas fa-magnifying-glass me-2"></i>Search Available Suites
+              </a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Rooms Showcase -->
+  <section class="py-5 bg-white" id="featured">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+          <span class="text-primary fw-bold text-uppercase small">Homestay Suites & Accommodations</span>
+          <h2 class="fw-bold text-dark mb-0">Featured Homestay Units</h2>
+        </div>
+        <a href="rooms.html" class="text-primary fw-bold text-decoration-none">View All Accommodations <i class="fas fa-arrow-right ms-1"></i></a>
+      </div>
+
+      <div class="row g-4">
+        <!-- Room 1 -->
+        <div class="col-md-4">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80" alt="Deluxe Suite">
+              <span class="badge badge-available position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Available</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite A-101</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Deluxe Studio Suite</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 180<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">En-suite private hot shower bath, king bed, smart TV with Netflix, panoramic balcony, and 500Mbps Wi-Fi.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-wind me-1"></i> Aircond</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-shower me-1"></i> Private Bath</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-tv me-1"></i> 55" Smart TV</span>
+              </div>
+              <div class="mt-auto d-flex flex-column gap-2">
+                <div class="d-flex gap-2">
+                  <a href="rooms.html" class="btn btn-outline-custom flex-grow-1"><i class="fas fa-info-circle me-1"></i> Details</a>
+                  <a href="checkout.html?room=Suite A-101&price=180&nights=3" class="btn btn-primary-custom flex-grow-1"><i class="fas fa-bolt me-1"></i> Book Now</a>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="addToCart('Suite A-101', 'Deluxe Studio Suite', 180, '1-2 Guests', 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80')">
+                  <i class="fas fa-cart-plus me-1"></i> Add to Family Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Room 2 -->
+        <div class="col-md-4">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=600&q=80" alt="Twin Deluxe">
+              <span class="badge badge-available position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Available</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite B-204</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Twin Passenger Deluxe</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 210<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">Dual queen beds ideal for traveling partners, tourists, and short-stay passengers. Includes kitchenette and balcony.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-user-friends me-1"></i> 2-3 Guests</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-snowflake me-1"></i> Aircond</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-mug-hot me-1"></i> Kitchenette</span>
+              </div>
+              <div class="mt-auto d-flex flex-column gap-2">
+                <div class="d-flex gap-2">
+                  <a href="rooms.html" class="btn btn-outline-custom flex-grow-1"><i class="fas fa-info-circle me-1"></i> Details</a>
+                  <a href="checkout.html?room=Suite B-204&price=210&nights=3" class="btn btn-primary-custom flex-grow-1"><i class="fas fa-bolt me-1"></i> Book Now</a>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="addToCart('Suite B-204', 'Twin Passenger Deluxe', 210, '2-3 Guests', 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=600&q=80')">
+                  <i class="fas fa-cart-plus me-1"></i> Add to Family Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Room 3 -->
+        <div class="col-md-4">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=600&q=80" alt="Family Vacation Suite">
+              <span class="badge badge-occupied position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Booked</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite C-302</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Family Vacation Retreat</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 320<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">Spacious family suite with 2 master bedrooms, full kitchen with microwave, refrigerator, and private dining area.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-people-roof me-1"></i> 4-5 Guests</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-utensils me-1"></i> Full Kitchen</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-square-parking me-1"></i> Free Parking</span>
+              </div>
+              <div class="mt-auto d-flex gap-2">
+                <a href="rooms.html" class="btn btn-outline-custom flex-grow-1"><i class="fas fa-info-circle me-1"></i> Details</a>
+                <button class="btn btn-secondary flex-grow-1 disabled" disabled><i class="fas fa-lock me-1"></i> Booked</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section (Business Flow) -->
+  <section class="py-5 bg-light">
+    <div class="container">
+      <div class="text-center max-w-700 mx-auto mb-5">
+        <h2 class="fw-bold text-dark">Seamless 3-Step Homestay Booking</h2>
+        <p class="text-muted">Instant online reservation confirmation with safe and verified payment clearance.</p>
+      </div>
+
+      <div class="row g-4 text-center">
+        <div class="col-md-4">
+          <div class="p-4 bg-white rounded-4 shadow-sm h-100 border">
+            <div class="stat-icon bg-primary-subtle text-primary mx-auto mb-3"><i class="fas fa-magnifying-glass"></i></div>
+            <h5 class="fw-bold text-dark">1. Select Suite & Dates</h5>
+            <p class="text-muted small mb-0">Choose your favorite homestay suite, specify dates or flexible duration, and view attached facilities.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-4 bg-white rounded-4 shadow-sm h-100 border">
+            <div class="stat-icon bg-success-subtle text-success mx-auto mb-3"><i class="fas fa-credit-card"></i></div>
+            <h5 class="fw-bold text-dark">2. Instant Secure Payment</h5>
+            <p class="text-muted small mb-0">Pay directly using Credit/Debit Card or DuitNow QR. Calculated with transparent 6% Service Tax (SST).</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-4 bg-white rounded-4 shadow-sm h-100 border">
+            <div class="stat-icon bg-info-subtle text-info mx-auto mb-3"><i class="fas fa-key"></i></div>
+            <h5 class="fw-bold text-dark">3. Keyless Self Check-In</h5>
+            <p class="text-muted small mb-0">Receive instant booking voucher and smart digital door PIN to enjoy your vacation comfortably.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-lg-5">
+          <h5 class="text-white fw-bold"><i class="fas fa-hotel text-primary me-2"></i>Golden Homestay</h5>
+          <p class="small text-secondary mb-3">Enterprise homestay reservation & management system welcoming travelers, vacation passengers, and tourist families across Malaysia.</p>
+          <p class="small text-secondary mb-0">&copy; 2026 Golden Homestay Management. All Rights Reserved.</p>
+        </div>
+        <div class="col-lg-2 col-6">
+          <h6 class="text-white fw-semibold mb-3">Accommodations</h6>
+          <ul class="list-unstyled small">
+            <li class="mb-2"><a href="index.html">Home</a></li>
+            <li class="mb-2"><a href="rooms.html">Browse Suites</a></li>
+            <li class="mb-2"><a href="checkout.html">Direct Checkout</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-2 col-6">
+          <h6 class="text-white fw-semibold mb-3">Portals</h6>
+          <ul class="list-unstyled small">
+            <li class="mb-2"><a href="resident.html">Guest Portal</a></li>
+            <li class="mb-2"><a href="profile.html">Traveler Profile</a></li>
+            <li class="mb-2"><a href="staff.html">Staff Board</a></li>
+            <li class="mb-2"><a href="admin.html">Management</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6 class="text-white fw-semibold mb-3">Customer Support</h6>
+          <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 small">
+            <div><strong class="text-light">Helpdesk:</strong> concierge@goldenhomestay.com</div>
+            <div><strong class="text-light">Hotline:</strong> +60 3-8921 5000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    function setHeroSearchMode(mode) {
+      const rangeBox = document.getElementById('hero-date-range-fields');
+      const durBox = document.getElementById('hero-duration-fields');
+      const pillRange = document.getElementById('hero-pill-range');
+      const pillDur = document.getElementById('hero-pill-duration');
+
+      if (mode === 'range') {
+        rangeBox.classList.remove('d-none');
+        durBox.classList.add('d-none');
+        pillRange.classList.add('active');
+        pillDur.classList.remove('active');
+        syncHeroDatesFromRange();
+      } else {
+        rangeBox.classList.add('d-none');
+        durBox.classList.remove('d-none');
+        pillRange.classList.remove('active');
+        pillDur.classList.add('active');
+        syncHeroDatesFromDuration();
+      }
+    }
+
+    function syncHeroDatesFromRange() {
+      const d1 = new Date(document.getElementById('hero-checkin-range').value || '2026-11-15');
+      const d2 = new Date(document.getElementById('hero-checkout-range').value || '2026-11-18');
+      const diffTime = Math.max(1, Math.round((d2 - d1) / (1000 * 3600 * 24)));
+      document.getElementById('hero-duration-badge').textContent = `${diffTime} Night${diffTime > 1 ? 's' : ''} (${document.getElementById('hero-checkin-range').value} → ${document.getElementById('hero-checkout-range').value})`;
+      document.getElementById('hero-checkin-dur').value = document.getElementById('hero-checkin-range').value;
+    }
+
+    function syncHeroDatesFromDuration() {
+      const nights = parseInt(document.getElementById('hero-duration-select').value || 3);
+      const d1 = new Date(document.getElementById('hero-checkin-dur').value || '2026-11-15');
+      const d2 = new Date(d1);
+      d2.setDate(d1.getDate() + nights);
+      const d2Str = d2.toISOString().split('T')[0];
+      document.getElementById('hero-checkout-range').value = d2Str;
+      document.getElementById('hero-checkin-range').value = document.getElementById('hero-checkin-dur').value;
+      document.getElementById('hero-duration-badge').textContent = `${nights} Night${nights > 1 ? 's' : ''} (${document.getElementById('hero-checkin-dur').value} → ${d2Str})`;
+    }
+  </script>
+
+  <!-- Multi-Room Booking Cart Offcanvas (Family & Group Stays) -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel" style="width: 440px; max-width: 90vw;">
+    <div class="offcanvas-header bg-light border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fas fa-cart-flatbed-suitcase text-primary fa-lg"></i>
+        <h5 class="offcanvas-title fw-bold text-dark" id="cartOffcanvasLabel">Family Booking Cart</h5>
+        <span class="badge bg-primary rounded-pill cart-count-badge">2</span>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-4">
+      
+
+      <!-- Empty State -->
+      <div id="cart-empty-state" class="text-center py-5 d-none">
+        <div class="stat-icon bg-light text-muted mx-auto mb-3" style="width:60px; height:60px; font-size:1.5rem;">
+          <i class="fas fa-cart-arrow-down"></i>
+        </div>
+        <h6 class="fw-bold text-dark">Your booking cart is empty</h6>
+        <p class="text-muted small mb-3">Browse our suites and click "Add to Cart" to book multiple rooms for your family.</p>
+        <a href="rooms.html" class="btn btn-primary-custom btn-sm">Browse Available Suites</a>
+      </div>
+
+      <!-- Cart Items Container -->
+      <div id="cart-items-container" class="flex-grow-1 overflow-auto pe-1">
+        <!-- Rendered dynamically by BookingCart.renderOffcanvas() -->
+      </div>
+
+      <!-- Cart Summary & Actions (Requirement 4: Distinct Colors) -->
+      <div id="cart-summary-box" class="pt-3 border-top mt-auto">
+        <div class="cart-summary-wrapper">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="cart-detail-pill-rooms" id="cart-rooms-count-label"><i class="fas fa-bed me-1"></i> 2 Rooms (Up to 5 Guests)</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle small fw-semibold"><i class="fas fa-check-circle me-1"></i> Ready</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Combined Subtotal:</span>
+            <span class="cart-detail-subtotal" id="cart-subtotal-val">RM 1,170.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Service Tax (6% SST):</span>
+            <span class="cart-detail-tax" id="cart-tax-val">RM 70.20</span>
+          </div>
+        </div>
+
+        <div class="cart-overall-total-box mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="text-muted small text-uppercase fw-bold d-block" style="font-size:0.7rem; letter-spacing:0.5px;">Overall Grand Total</span>
+            <div class="cart-overall-amount" id="cart-total-val">RM 1,240.20</div>
+          </div>
+          <span class="badge bg-primary text-white px-3 py-2 rounded-pill small"><i class="fas fa-tag me-1"></i> Best Rate</span>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="button" id="cart-checkout-btn" class="btn btn-primary-custom py-2 fw-bold" onclick="proceedCartToCheckout()">
+            <i class="fas fa-credit-card me-2"></i> Book All Rooms (Checkout)
+          </button>
+          <div class="d-flex justify-content-between align-items-center pt-1">
+            <button type="button" class="btn btn-link text-muted btn-sm p-0 text-decoration-none" onclick="BookingCart.clear()">
+              <i class="fas fa-trash-can me-1"></i> Clear Cart
+            </button>
+            <a href="rooms.html" class="btn btn-link text-primary btn-sm p-0 text-decoration-none">
+              <i class="fas fa-plus me-1"></i> Add More Rooms
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+
+</body>
+</html>

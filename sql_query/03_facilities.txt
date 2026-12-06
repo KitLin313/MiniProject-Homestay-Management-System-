@@ -1,0 +1,22 @@
+-- =============================================================================
+-- Table 03: FACILITIES (Tier 1 - Base Independent Entity)
+-- Foreign Keys: None
+-- Description: Master catalog of room amenities and facilities.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `facilities`;
+CREATE TABLE `facilities` (
+  `facility_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `facility_name` VARCHAR(30) NOT NULL,
+  `category` VARCHAR(30) NOT NULL,
+  `description` TEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+INSERT INTO `facilities` (`facility_id`, `facility_name`, `category`, `description`) VALUES
+('F001', 'Inverter Air Conditioner', 'HVAC', 'Daikin 1.5HP Energy-saving inverter unit'),
+('F002', 'High-Speed Wi-Fi 6', 'Connectivity', 'Unlimited 500Mbps dual-band fiber mesh network'),
+('F003', 'Study Table & Ergonomic Chair', 'Furniture', 'Ergonomic study set with multi-plug power outlets'),
+('F004', 'En-suite Private Bathroom', 'Sanitary', 'Attached hot water shower and modern toilet'),
+('F005', 'Smart LED TV 43"', 'Entertainment', 'Smart TV with streaming app support'),
+('F006', 'Mini Fridge', 'Appliance', 'Compact personal beverage cooler');

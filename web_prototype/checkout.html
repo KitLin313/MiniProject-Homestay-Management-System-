@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete Reservation Payment — Golden Homestay</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- Live Role Navigation Bar -->
+  <div class="demo-role-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i> Business Edition</span>
+      <span class="d-none d-md-inline text-light opacity-75">Switch Perspective:</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="index.html" class="btn-role" data-role="guest"><i class="fas fa-globe me-1"></i> Public Home</a>
+      <a href="rooms.html" class="btn-role" data-role="rooms"><i class="fas fa-bed me-1"></i> Suites & Rates</a>
+      <a href="checkout.html" class="btn-role active" data-role="checkout"><i class="fas fa-credit-card me-1"></i> Direct Checkout</a>
+      <a href="resident.html" class="btn-role" data-role="resident"><i class="fas fa-user-gear me-1"></i> Guest Portal</a>
+      <a href="profile.html" class="btn-role" data-role="profile"><i class="fas fa-id-card me-1"></i> Customer Profile</a>
+      <a href="staff.html" class="btn-role" data-role="staff"><i class="fas fa-tools me-1"></i> Staff Board</a>
+      <a href="admin.html" class="btn-role" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin Management</a>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <i class="fas fa-hotel text-primary fa-lg"></i>
+        <span>Golden <span class="text-dark">Homestay</span> </span>
+      </a>
+      <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="rooms.html">Suites & Rates</a></li>
+          <li class="nav-item"><a class="nav-link active" href="checkout.html">Direct Checkout</a></li>
+          <li class="nav-item"><a class="nav-link" href="resident.html">Guest Portal</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <!-- Clickable Customer Profile Badge -->
+                    <!-- Family Booking Cart Trigger -->
+          <button class="nav-cart-btn me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" title="Open Multi-Room Cart">
+            <i class="fas fa-cart-shopping"></i>
+            <span class="d-none d-sm-inline">Family Cart</span>
+            <span class="badge bg-danger rounded-pill cart-count-badge">2</span>
+          </button>
+<a href="profile.html" class="user-profile-badge" title="Click to view & edit your profile">
+            <div class="user-avatar-circle">AT</div>
+            <div class="d-none d-sm-block text-start lh-1">
+              <span class="fw-bold small d-block profile-display-name">Alex Tan</span>
+              <small class="text-muted" style="font-size:0.7rem;">Passenger Profile</small>
+            </div>
+            <i class="fas fa-angle-right text-muted small ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page Header -->
+  <section class="py-4 bg-white border-bottom">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+          <h2 class="fw-extrabold text-dark mb-1">Reservation Checkout & Payment</h2>
+          <p class="text-muted mb-0 small"><i class="fas fa-shield-halved text-success me-1"></i> 256-Bit Encrypted Payment Gateway &bull; Complete payment to finalize and confirm your room placement.</p>
+        </div>
+        <div>
+          <span class="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill fw-bold">
+            <i class="fas fa-clock text-warning me-1"></i> Status: Pending Payment Clearance
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Checkout Container -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+
+        <!-- Left Column: Payment Methods (Card & DuitNow QR) -->
+        <div class="col-lg-7">
+          <div class="custom-card p-4 mb-4">
+            
+            <!-- Passenger Details Check -->
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-id-card text-primary me-2"></i>1. Passenger / Guest Details</h5>
+            <div class="p-3 bg-light rounded-3 border mb-4 small">
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <span class="text-muted d-block">Passenger Full Name:</span>
+                  <strong class="text-dark profile-display-name">Alex Tan Wei Sheng</strong>
+                </div>
+                <div class="col-md-6">
+                  <span class="text-muted d-block">IC / Passport Number:</span>
+                  <strong class="text-dark">950412-10-5831 / PASSPORT A882910</strong>
+                </div>
+                <div class="col-md-6">
+                  <span class="text-muted d-block">Contact Phone:</span>
+                  <strong class="text-dark">+60 12-987 6543</strong>
+                </div>
+                <div class="col-md-6">
+                  <span class="text-muted d-block">Email Confirmation:</span>
+                  <strong class="text-dark">resident@goldenhomestay.com</strong>
+                </div>
+              </div>
+            </div>
+
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-credit-card text-primary me-2"></i>2. Select Payment Method</h5>
+
+            <!-- Payment Method Cards -->
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <div class="payment-method-card active" id="opt-card" onclick="switchPaymentMethod('card')">
+                  <div class="fs-4 text-primary"><i class="fas fa-credit-card"></i></div>
+                  <div>
+                    <h6 class="fw-bold mb-0 text-dark">Credit / Debit Card</h6>
+                    <small class="text-muted">Visa, Mastercard, MyDebit</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="payment-method-card" id="opt-qr" onclick="switchPaymentMethod('qr')">
+                  <div class="fs-4 text-danger"><i class="fas fa-qrcode"></i></div>
+                  <div>
+                    <h6 class="fw-bold mb-0 text-dark">DuitNow QR / Instant</h6>
+                    <small class="text-muted">All Malaysian Banks & e-Wallets</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel A: Credit / Debit Card Payment -->
+            <div id="card-payment-panel">
+              <!-- Visual Card Preview -->
+              <div class="credit-card-preview mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                  <i class="fas fa-sim-card fa-2x text-warning"></i>
+                  <i class="fab fa-cc-visa fa-2x text-white"></i>
+                </div>
+                <div class="fs-5 tracking-widest fw-mono mb-4 text-white" id="card-preview-number">•••• •••• •••• 8821</div>
+                <div class="d-flex justify-content-between text-uppercase small text-white opacity-75">
+                  <div>
+                    <span style="font-size:0.65rem;" class="d-block">Cardholder</span>
+                    <strong class="text-white profile-display-name">Alex Tan Wei Sheng</strong>
+                  </div>
+                  <div>
+                    <span style="font-size:0.65rem;" class="d-block">Expires</span>
+                    <strong class="text-white">12/28</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Input Form -->
+              <form onsubmit="event.preventDefault(); processBookingPayment('Credit Card');">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Cardholder Full Name</label>
+                  <input type="text" class="form-control" value="Alex Tan Wei Sheng" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Card Number</label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="fas fa-credit-card text-muted"></i></span>
+                    <input type="text" id="card-number" class="form-control" placeholder="4532 8901 2345 8821" maxlength="19" value="4532 8901 2345 8821" required>
+                  </div>
+                </div>
+                <div class="row g-3 mb-4">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Expiration Date</label>
+                    <input type="text" class="form-control" placeholder="MM/YY" maxlength="5" value="12/28" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Security Code (CVV)</label>
+                    <div class="input-group">
+                      <input type="password" class="form-control" placeholder="CVC" maxlength="4" value="882" required>
+                      <span class="input-group-text bg-white" title="3 digits on back of card"><i class="fas fa-question-circle text-muted"></i></span>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" id="btn-submit-payment" class="btn btn-primary-custom w-100 py-3 fs-6">
+                  <i class="fas fa-lock me-2"></i> <span id="multi-pay-btn-text">Pay RM 1,240.20 & Confirm 2 Family Suites</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Panel B: DuitNow QR Payment -->
+            <div id="qr-payment-panel" class="d-none">
+              <div class="p-3 bg-light rounded-3 border mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="fw-bold text-dark"><i class="fas fa-qrcode text-danger me-2"></i>Scan to Pay with DuitNow</span>
+                  <div class="qr-timer-pill">
+                    <i class="fas fa-clock"></i> <span id="checkout-qr-timer">14:59</span>
+                  </div>
+                </div>
+                <div class="row g-3 align-items-center">
+                  <div class="col-md-5 text-center">
+                    <div class="qr-card-container mx-auto" style="max-width: 200px;">
+                      <canvas id="checkout-qr-canvas" width="160" height="160" class="rounded shadow-sm mb-2"></canvas>
+                      <small class="text-muted d-block" style="font-size:0.75rem;">Ref: GHS-2026-0891</small>
+                    </div>
+                  </div>
+                  <div class="col-md-7 small">
+                    <div class="mb-2"><strong>Recipient:</strong> Golden Homestay Management Sdn Bhd</div>
+                    <div class="mb-2"><strong>Bank:</strong> Maybank Islamic Berhad</div>
+                    <div class="mb-2"><strong>Account:</strong> 5140 1209 8831</div>
+                    <div class="mb-3"><strong>Amount:</strong> <span class="text-primary fw-extrabold fs-6" id="qr-total-display">RM 1,240.20</span></div>
+                    <button class="btn btn-primary-custom w-100 btn-sm" onclick="processBookingPayment('DuitNow QR')">
+                      <i class="fas fa-check-circle me-1"></i> I Have Completed QR Transfer
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Column: Multi-Room Family Booking Summary -->
+        <div class="col-lg-5">
+          <div class="custom-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold text-dark mb-0"><i class="fas fa-receipt text-primary me-2"></i>3. Booking Summary</h5>
+              <span class="badge bg-primary-subtle text-primary fw-bold"><i class="fas fa-people-roof me-1"></i> Multi-Room Cart</span>
+            </div>
+
+            <div class="p-2 mb-3 bg-light rounded border small">
+              <span class="text-muted">Booking Reference:</span> <strong class="text-primary">GHS-2026-MULTI (Family Group)</strong>
+            </div>
+
+            <!-- List of All Rooms Booked in this Transaction -->
+            <div id="multi-room-checkout-list" class="mb-3">
+              <!-- Dynamically populated by renderMultiRoomCheckout() -->
+            </div>
+
+            <!-- Combined Price Ledger -->
+            <div class="p-3 bg-light rounded-3 border mb-3 small">
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Combined Accommodation Subtotal:</span>
+                <span class="fw-bold text-dark" id="multi-subtotal-display">RM 1,170.00</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Service Tax (6% SST):</span>
+                <span class="fw-bold text-dark" id="multi-tax-display">RM 70.20</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Security Deposit:</span>
+                <span class="text-success fw-semibold">RM 0.00 (None Required)</span>
+              </div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between align-items-baseline fs-5 fw-extrabold text-dark pt-1">
+                <span>Grand Total Due:</span>
+                <span class="text-primary" id="multi-total-display">RM 1,240.20</span>
+              </div>
+            </div>
+
+            <!-- Business Logic Guarantee Notice -->
+            <div class="p-3 rounded-3 bg-primary-subtle text-primary border border-primary border-opacity-25 small mb-3">
+              <i class="fas fa-circle-info me-1"></i>
+              <strong>Instant Confirmation Policy:</strong> Your room allocation is temporarily held for 15 minutes. Upon successful payment verification, your booking status changes to <strong>Confirmed</strong> immediately.
+            </div>
+
+            <div class="small text-muted text-center">
+              <i class="fas fa-lock me-1"></i> PCI-DSS Level 1 Compliant Transaction
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Payment Success Confirmation Modal (Requirement 8) -->
+  <div class="modal fade" id="paymentSuccessModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg text-center p-4">
+        <div class="modal-body p-2">
+          <div class="stat-icon bg-success-subtle text-success mx-auto mb-3" style="width:70px; height:70px; font-size:2rem;">
+            <i class="fas fa-circle-check"></i>
+          </div>
+          <h3 class="fw-extrabold text-dark mb-1">Reservation Confirmed!</h3>
+          <p class="text-muted small mb-4">Payment successfully received. Your homestay accommodation is officially secured.</p>
+
+          <div class="p-3 bg-light rounded-3 border text-start small mb-4">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Booking Reference:</span>
+              <strong class="text-primary">GHS-2026-MULTI</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Reserved Units:</span>
+              <strong class="text-dark">2 Suites (Suite A-101 & Suite B-204)</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Family Capacity:</span>
+              <strong class="text-dark">Up to 5 Guests</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Stay Dates:</span>
+              <strong class="text-dark">15 Nov 2026 &rarr; 18 Nov 2026 (3 Nights)</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Combined Subtotal:</span>
+              <strong class="text-dark">RM 1,170.00</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Service Tax (6% SST):</span>
+              <strong class="text-dark">RM 70.20</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Grand Total Cleared:</span>
+              <strong class="text-success fs-6">RM 1,240.20 (PAID)</strong>
+            </div>
+            <hr class="my-2">
+            <div class="small fw-semibold text-dark mb-1">Digital Smart Lock Door Keys:</div>
+            <div class="p-2 bg-white rounded border">
+              <div><i class="fas fa-key text-warning me-1"></i> <strong>Suite A-101:</strong> PIN <code>49102#</code></div>
+              <div><i class="fas fa-key text-warning me-1"></i> <strong>Suite B-204:</strong> PIN <code>83910#</code></div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <a href="resident.html" class="btn btn-primary-custom py-2"><i class="fas fa-calendar-check me-2"></i>Go to Guest Services (Portal)</a>
+            <a href="index.html" class="btn btn-outline-secondary btn-sm">Return to Home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/app.js"></script>
+
+  <!-- Multi-Room Booking Cart Offcanvas (Family & Group Stays) -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel" style="width: 440px; max-width: 90vw;">
+    <div class="offcanvas-header bg-light border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fas fa-cart-flatbed-suitcase text-primary fa-lg"></i>
+        <h5 class="offcanvas-title fw-bold text-dark" id="cartOffcanvasLabel">Family Booking Cart</h5>
+        <span class="badge bg-primary rounded-pill cart-count-badge">2</span>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-4">
+      
+
+      <!-- Empty State -->
+      <div id="cart-empty-state" class="text-center py-5 d-none">
+        <div class="stat-icon bg-light text-muted mx-auto mb-3" style="width:60px; height:60px; font-size:1.5rem;">
+          <i class="fas fa-cart-arrow-down"></i>
+        </div>
+        <h6 class="fw-bold text-dark">Your booking cart is empty</h6>
+        <p class="text-muted small mb-3">Browse our suites and click "Add to Cart" to book multiple rooms for your family.</p>
+        <a href="rooms.html" class="btn btn-primary-custom btn-sm">Browse Available Suites</a>
+      </div>
+
+      <!-- Cart Items Container -->
+      <div id="cart-items-container" class="flex-grow-1 overflow-auto pe-1">
+        <!-- Rendered dynamically by BookingCart.renderOffcanvas() -->
+      </div>
+
+      <!-- Cart Summary & Actions (Requirement 4: Distinct Colors) -->
+      <div id="cart-summary-box" class="pt-3 border-top mt-auto">
+        <div class="cart-summary-wrapper">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="cart-detail-pill-rooms" id="cart-rooms-count-label"><i class="fas fa-bed me-1"></i> 2 Rooms (Up to 5 Guests)</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle small fw-semibold"><i class="fas fa-check-circle me-1"></i> Ready</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Combined Subtotal:</span>
+            <span class="cart-detail-subtotal" id="cart-subtotal-val">RM 1,170.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Service Tax (6% SST):</span>
+            <span class="cart-detail-tax" id="cart-tax-val">RM 70.20</span>
+          </div>
+        </div>
+
+        <div class="cart-overall-total-box mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="text-muted small text-uppercase fw-bold d-block" style="font-size:0.7rem; letter-spacing:0.5px;">Overall Grand Total</span>
+            <div class="cart-overall-amount" id="cart-total-val">RM 1,240.20</div>
+          </div>
+          <span class="badge bg-primary text-white px-3 py-2 rounded-pill small"><i class="fas fa-tag me-1"></i> Best Rate</span>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="button" id="cart-checkout-btn" class="btn btn-primary-custom py-2 fw-bold" onclick="proceedCartToCheckout()">
+            <i class="fas fa-credit-card me-2"></i> Book All Rooms (Checkout)
+          </button>
+          <div class="d-flex justify-content-between align-items-center pt-1">
+            <button type="button" class="btn btn-link text-muted btn-sm p-0 text-decoration-none" onclick="BookingCart.clear()">
+              <i class="fas fa-trash-can me-1"></i> Clear Cart
+            </button>
+            <a href="rooms.html" class="btn btn-link text-primary btn-sm p-0 text-decoration-none">
+              <i class="fas fa-plus me-1"></i> Add More Rooms
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,35 @@
+-- =============================================================================
+-- Table 01: USERS (Tier 1 - Base Independent Entity)
+-- Foreign Keys: None
+-- Description: Central authentication and user profile table.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
+  `user_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `role` VARCHAR(8) NOT NULL,
+  `name` VARCHAR(30) NOT NULL,
+  `email` VARCHAR(50) NOT NULL UNIQUE,
+  `phone_num` VARCHAR(50) NOT NULL,
+  `password` VARCHAR(20) NOT NULL,
+  `status` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'TRUE = active, FALSE = deactivated',
+  CONSTRAINT `chk_users_role` CHECK (`role` IN ('Customer', 'Staff', 'Admin')),
+  CONSTRAINT `chk_users_email` CHECK (`email` REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'),
+  CONSTRAINT `chk_users_phone` CHECK (`phone_num` REGEXP '^[+]?[0-9][0-9 -]{7,20}$'),
+  CONSTRAINT `chk_users_password` CHECK (
+    CHAR_LENGTH(`password`) >= 12
+    AND `password` REGEXP BINARY '[A-Z]'
+    AND `password` REGEXP BINARY '[a-z]'
+    AND `password` REGEXP '[0-9]'
+    AND `password` REGEXP '[^A-Za-z0-9]'
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `status`) VALUES
+('U001', 'Admin', 'Michael Wong', 'admin.michael@hostel.com', '012-345-6789', 'Admin@Pass1234', TRUE),
+('U002', 'Staff', 'Siti Nurhaliza', 'siti.staff@hostel.com', '013-987-6543', 'Staff@Pass1234', TRUE),
+('U003', 'Staff', 'David Tan', 'david.tech@hostel.com', '017-555-1234', 'Tech@Pass5678!', TRUE),
+('U004', 'Customer', 'Alice Johnson', 'alice.j@gmail.com', '016-111-2233', 'Alice@Pass1234', TRUE),
+('U005', 'Customer', 'Muhammad Fikri', 'fikri.m@yahoo.com', '019-444-8899', 'Fikri@Pass1234', TRUE),
+('U006', 'Customer', 'Emily Chen', 'emily.chen@outlook.com', '011-3322-1100', 'Emily@Pass1234', TRUE);

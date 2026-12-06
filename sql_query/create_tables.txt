@@ -1,0 +1,267 @@
+-- =============================================================================
+-- 3NF DATABASE DESIGN - TABLE CREATION SCRIPT (DDL)
+-- Redesigned strictly from Section 2.7 Data Dictionary (Golden Homestay)
+-- Database Engine: MySQL / MariaDB (InnoDB)
+-- Character Set: utf8mb4
+-- Behavior: Checks if table exists, drops if yes, and recreates cleanly
+-- =============================================================================
+
+CREATE DATABASE IF NOT EXISTS `hostel_management_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `hostel_management_db`;
+
+-- Temporarily disable foreign key checks for clean recreation
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- =============================================================================
+-- TIER 1: BASE INDEPENDENT TABLES (No Foreign Keys)
+-- =============================================================================
+
+-- 1. USERS TABLE
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
+  `user_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `role` VARCHAR(8) NOT NULL,
+  `name` VARCHAR(30) NOT NULL,
+  `email` VARCHAR(50) NOT NULL UNIQUE,
+  `phone_num` VARCHAR(50) NOT NULL,
+  `password` VARCHAR(20) NOT NULL,
+  `status` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'TRUE = active, FALSE = deactivated',
+  CONSTRAINT `chk_users_role` CHECK (`role` IN ('Customer', 'Staff', 'Admin')),
+  CONSTRAINT `chk_users_email` CHECK (`email` REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'),
+  CONSTRAINT `chk_users_phone` CHECK (`phone_num` REGEXP '^[+]?[0-9][0-9 -]{7,20}$'),
+  CONSTRAINT `chk_users_password` CHECK (
+    CHAR_LENGTH(`password`) >= 12
+    AND `password` REGEXP BINARY '[A-Z]'
+    AND `password` REGEXP BINARY '[a-z]'
+    AND `password` REGEXP '[0-9]'
+    AND `password` REGEXP '[^A-Za-z0-9]'
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. ROOM TABLE
+DROP TABLE IF EXISTS `room`;
+CREATE TABLE `room` (
+  `room_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `room_name` VARCHAR(255) NOT NULL,
+  `price_per_night` DECIMAL(10, 2) NOT NULL,
+  `room_type` VARCHAR(25) NOT NULL,
+  `capacity` INT NOT NULL,
+  `description` TEXT NULL,
+  `status` VARCHAR(11) NOT NULL DEFAULT 'AVAILABLE',
+  `picture_support` VARCHAR(255) NULL,
+  CONSTRAINT `chk_room_price` CHECK (`price_per_night` >= 0),
+  CONSTRAINT `chk_room_capacity` CHECK (`capacity` > 0 AND `capacity` <= 99),
+  CONSTRAINT `chk_room_status` CHECK (`status` IN ('MAINTENANCE', 'AVAILABLE', 'RESERVED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. FACILITIES TABLE
+DROP TABLE IF EXISTS `facilities`;
+CREATE TABLE `facilities` (
+  `facility_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `facility_name` VARCHAR(30) NOT NULL,
+  `category` VARCHAR(30) NOT NULL,
+  `description` TEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. SCHEDULES TABLE
+DROP TABLE IF EXISTS `schedules`;
+CREATE TABLE `schedules` (
+  `schedule_id` VARCHAR(5) NOT NULL PRIMARY KEY,
+  `date` DATE NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  CONSTRAINT `chk_schedules_start` CHECK (`start_time` >= '00:00:00' AND `start_time` <= '23:59:59'),
+  CONSTRAINT `chk_schedules_end` CHECK (`end_time` > `start_time` AND `end_time` <= '23:59:59')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- TIER 2: FIRST-LEVEL DEPENDENT ENTITIES & SUBTYPES
+-- =============================================================================
+
+-- 5. ADMIN TABLE (User Subtype -> USERS)
+DROP TABLE IF EXISTS `admin`;
+CREATE TABLE `admin` (
+  `admin_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  CONSTRAINT `fk_admin_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. STAFF TABLE (User Subtype -> USERS)
+DROP TABLE IF EXISTS `staff`;
+CREATE TABLE `staff` (
+  `staff_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  `salary` DECIMAL(10, 2) NOT NULL,
+  `position` VARCHAR(20) NULL,
+  CONSTRAINT `chk_staff_salary` CHECK (`salary` >= 0),
+  CONSTRAINT `fk_staff_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. CUSTOMER TABLE (User Subtype -> USERS)
+DROP TABLE IF EXISTS `customer`;
+CREATE TABLE `customer` (
+  `cust_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  `address` VARCHAR(100) NULL,
+  CONSTRAINT `fk_customer_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. ROOM_FACILITIES TABLE (Junction: ROOM <-> FACILITIES)
+DROP TABLE IF EXISTS `room_facilities`;
+CREATE TABLE `room_facilities` (
+  `room_id` VARCHAR(4) NOT NULL,
+  `facility_id` VARCHAR(4) NOT NULL,
+  `quantity` INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (`room_id`, `facility_id`),
+  CONSTRAINT `chk_rf_quantity` CHECK (`quantity` > 0 AND `quantity` <= 99),
+  CONSTRAINT `fk_rf_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rf_facility` FOREIGN KEY (`facility_id`)
+    REFERENCES `facilities` (`facility_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- TIER 3: SECOND-LEVEL DEPENDENT ENTITIES & JUNCTIONS
+-- =============================================================================
+
+-- 9. STAFF_SCHEDULING TABLE (Junction: STAFF <-> SCHEDULES)
+DROP TABLE IF EXISTS `staff_scheduling`;
+CREATE TABLE `staff_scheduling` (
+  `staff_id` VARCHAR(4) NOT NULL,
+  `schedule_id` VARCHAR(5) NOT NULL,
+  PRIMARY KEY (`staff_id`, `schedule_id`),
+  CONSTRAINT `fk_ss_staff` FOREIGN KEY (`staff_id`)
+    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_ss_schedule` FOREIGN KEY (`schedule_id`)
+    REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. LEAVE_REQUEST TABLE (FK: STAFF, ADMIN)
+DROP TABLE IF EXISTS `leave_request`;
+CREATE TABLE `leave_request` (
+  `leave_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `staff_id` VARCHAR(4) NOT NULL,
+  `admin_id` VARCHAR(4) NULL,
+  `file_support` VARCHAR(255) NULL,
+  `submitted_date` DATE NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `reason` TEXT NULL,
+  `status` BOOLEAN NOT NULL COMMENT 'TRUE = Approved, FALSE = Rejected',
+  CONSTRAINT `chk_lr_dates` CHECK (`end_date` >= `start_date`),
+  CONSTRAINT `fk_lr_staff` FOREIGN KEY (`staff_id`)
+    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_lr_admin` FOREIGN KEY (`admin_id`)
+    REFERENCES `admin` (`admin_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 11. RESERVATION TABLE (FK: CUSTOMER)
+-- Note: reserve_date past-date limit check is enforced at application/trigger level.
+DROP TABLE IF EXISTS `reservation`;
+CREATE TABLE `reservation` (
+  `reservation_id` VARCHAR(5) NOT NULL PRIMARY KEY,
+  `cust_id` VARCHAR(4) NOT NULL,
+  `reserve_date` DATE NOT NULL,
+  `status` VARCHAR(11) NOT NULL DEFAULT 'CONFIRM',
+  CONSTRAINT `chk_reservation_status` CHECK (`status` IN ('PENDING', 'CONFIRM', 'CANCEL')),
+  CONSTRAINT `fk_reservation_customer` FOREIGN KEY (`cust_id`)
+    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12. MAINTENANCE TABLE (FK: CUSTOMER, ROOM)
+DROP TABLE IF EXISTS `maintenance`;
+CREATE TABLE `maintenance` (
+  `maintenance_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `cust_id` VARCHAR(4) NOT NULL,
+  `room_id` VARCHAR(4) NOT NULL,
+  `reported_date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `completed_date` TIMESTAMP NULL DEFAULT NULL,
+  `title` VARCHAR(100) NOT NULL,
+  `description` TEXT NULL,
+  `type` VARCHAR(6) NOT NULL,
+  `status` VARCHAR(12) NOT NULL DEFAULT 'PENDING',
+  CONSTRAINT `chk_maint_type` CHECK (`type` IN ('URGENT', 'LOW', 'MEDIUM', 'HIGH')),
+  CONSTRAINT `chk_maint_status` CHECK (`status` IN ('COMPLETED', 'IN PROGRESS', 'PENDING')),
+  CONSTRAINT `chk_maint_dates` CHECK (`completed_date` IS NULL OR `completed_date` >= `reported_date`),
+  CONSTRAINT `fk_maintenance_customer` FOREIGN KEY (`cust_id`)
+    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- TIER 4: THIRD-LEVEL DEPENDENT ENTITIES
+-- =============================================================================
+
+-- 13. ROOM_RESERVATION TABLE (Junction: ROOM <-> RESERVATION)
+-- Note: check_in_date / check_out_date past-date check enforced at app/trigger level.
+DROP TABLE IF EXISTS `room_reservation`;
+CREATE TABLE `room_reservation` (
+  `room_id` VARCHAR(4) NOT NULL,
+  `reservation_id` VARCHAR(5) NOT NULL,
+  `check_in_date` DATE NOT NULL,
+  `check_out_date` DATE NOT NULL,
+  `duration` INT NOT NULL COMMENT 'Duration in nights',
+  PRIMARY KEY (`room_id`, `reservation_id`),
+  CONSTRAINT `chk_rr_dates` CHECK (`check_out_date` > `check_in_date`),
+  CONSTRAINT `chk_rr_duration` CHECK (`duration` > 0 AND `duration` <= 99),
+  CONSTRAINT `fk_rr_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rr_reservation` FOREIGN KEY (`reservation_id`)
+    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. PAYMENTS TABLE (FK: RESERVATION)
+-- Note: Data Dictionary listed reservation_id as VARCHAR(4); aligned to VARCHAR(5)
+--       to match RESERVATION.reservation_id (e.g. 'RE001') for FK compatibility.
+DROP TABLE IF EXISTS `payments`;
+CREATE TABLE `payments` (
+  `payment_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `reservation_id` VARCHAR(5) NOT NULL,
+  `subtotal` DECIMAL(10, 2) NOT NULL,
+  `taxes` DECIMAL(10, 2) NOT NULL,
+  `grand_total` DECIMAL(10, 2) NOT NULL,
+  `payment_method` VARCHAR(10) NOT NULL,
+  `payment_datetime` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `status` VARCHAR(12) NOT NULL DEFAULT 'IN PROGRESS',
+  CONSTRAINT `chk_payments_subtotal` CHECK (`subtotal` > 0),
+  CONSTRAINT `chk_payments_taxes` CHECK (`taxes` > 0),
+  CONSTRAINT `chk_payments_grand_total` CHECK (`grand_total` > 0),
+  CONSTRAINT `chk_payments_method` CHECK (`payment_method` IN ('Card', 'DuitNow QR')),
+  CONSTRAINT `chk_payments_status` CHECK (`status` IN ('VOID', 'PAID', 'IN PROGRESS')),
+  CONSTRAINT `fk_payments_reservation` FOREIGN KEY (`reservation_id`)
+    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. DATE_CHANGE_REQUEST TABLE (FK: RESERVATION)
+DROP TABLE IF EXISTS `date_change_request`;
+CREATE TABLE `date_change_request` (
+  `request_id` VARCHAR(5) NOT NULL PRIMARY KEY,
+  `reservation_id` VARCHAR(5) NOT NULL,
+  `current_check_in` DATE NOT NULL,
+  `current_check_out` DATE NOT NULL,
+  `current_duration` INT NOT NULL,
+  `requested_check_in` DATE NOT NULL,
+  `requested_check_out` DATE NOT NULL,
+  `requested_duration` INT NOT NULL,
+  `reason` TEXT NOT NULL,
+  `status` VARCHAR(11) NOT NULL DEFAULT 'PENDING',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_at` TIMESTAMP NULL DEFAULT NULL,
+  CONSTRAINT `chk_dcr_current_dates` CHECK (`current_check_out` > `current_check_in`),
+  CONSTRAINT `chk_dcr_current_duration` CHECK (`current_duration` > 0 AND `current_duration` <= 99),
+  CONSTRAINT `chk_dcr_req_dates` CHECK (`requested_check_out` > `requested_check_in`),
+  CONSTRAINT `chk_dcr_req_duration` CHECK (`requested_duration` > 0 AND `requested_duration` <= 99),
+  CONSTRAINT `chk_dcr_status` CHECK (`status` IN ('PENDING', 'APPROVED', 'REJECTED')),
+  CONSTRAINT `fk_dcr_reservation` FOREIGN KEY (`reservation_id`)
+    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Restore foreign key checks
+SET FOREIGN_KEY_CHECKS = 1;

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Operations & Duty Roster — Golden Homestay</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- Live Role Navigation Bar -->
+  <div class="demo-role-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i> Business Edition</span>
+      <span class="d-none d-md-inline text-light opacity-75">Switch Perspective:</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="index.html" class="btn-role" data-role="guest"><i class="fas fa-globe me-1"></i> Public Home</a>
+      <a href="rooms.html" class="btn-role" data-role="rooms"><i class="fas fa-bed me-1"></i> Rooms & Rates</a>
+      <a href="checkout.html" class="btn-role" data-role="checkout"><i class="fas fa-credit-card me-1"></i> Direct Checkout</a>
+      <a href="resident.html" class="btn-role" data-role="resident"><i class="fas fa-user-graduate me-1"></i> Resident Portal</a>
+      <a href="profile.html" class="btn-role" data-role="profile"><i class="fas fa-user-gear me-1"></i> Customer Profile</a>
+      <a href="staff.html" class="btn-role active" data-role="staff"><i class="fas fa-tools me-1"></i> Staff Board</a>
+      <a href="admin.html" class="btn-role" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin Management</a>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <i class="fas fa-building-user text-primary fa-lg"></i>
+        <span>Golden <span class="text-dark">Homestay</span></span>
+      </a>
+      <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="staff.html">Staff Board</a></li>
+          <li class="nav-item"><a class="nav-link" href="admin.html">Management</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center gap-2">
+            <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:36px; height:36px;">KM</div>
+            <div class="d-none d-md-block text-start lh-1">
+              <span class="fw-bold text-dark small d-block">Kamal Aris</span>
+              <small class="text-muted" style="font-size:0.75rem;">Senior Technician (Staff)</small>
+            </div>
+          </div>
+          <a href="auth.html" class="btn btn-sm btn-outline-danger" title="Sign Out"><i class="fas fa-right-from-bracket"></i></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  
+
+  <!-- Main Content -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <!-- Left: Defect Repair Job Orders -->
+        <div class="col-lg-8">
+          <div class="custom-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <div>
+                <h5 class="fw-bold text-dark mb-0"><i class="fas fa-list-check text-primary me-2"></i>Assigned Repair Work Orders</h5>
+                <small class="text-muted">Inspect assigned resident defects and provide resolution updates</small>
+              </div>
+              <span class="badge bg-light text-dark border">2 Open Tasks</span>
+            </div>
+
+            <!-- Job 1 -->
+            <div class="p-3 bg-light rounded-3 border mb-3">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="badge priority-urgent px-2 py-1 rounded small fw-bold">URGENT</span>
+                  <span class="badge bg-dark ms-1">Room A-101</span>
+                </div>
+                <span class="badge bg-warning text-dark">In Progress</span>
+              </div>
+              <h6 class="fw-bold text-dark mb-1">Air Conditioner Water Leakage</h6>
+              <p class="text-muted small mb-3">Indoor fan coil drainage pipe blocked. Requires flushing and chemical cleaning.</p>
+              
+              <!-- Resolution Action Bar -->
+              <div class="p-3 bg-white rounded border">
+                <label class="form-label small fw-semibold text-dark">Technician Resolution Notes:</label>
+                <textarea class="form-control form-control-sm mb-2" id="job-notes-101" rows="2" placeholder="Describe actions taken (e.g. Flushed drain pan, vacuumed filter)..."></textarea>
+                <div class="d-flex justify-content-end gap-2">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="showToast('Resolution draft saved.', 'info')">Save Draft</button>
+                  <button class="btn btn-sm btn-success" onclick="showToast('Work order marked as RESOLVED! Resident notified.', 'success')">
+                    <i class="fas fa-check-circle me-1"></i> Complete & Close Ticket
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Job 2 -->
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="badge priority-medium px-2 py-1 rounded small fw-bold">MEDIUM</span>
+                  <span class="badge bg-dark ms-1">Room B-204</span>
+                </div>
+                <span class="badge bg-secondary">Pending</span>
+              </div>
+              <h6 class="fw-bold text-dark mb-1">Wardrobe Hinge Loose</h6>
+              <p class="text-muted small mb-3">Left cabinet door falling off track. Needs 4x M4 wood screws.</p>
+              <button class="btn btn-sm btn-outline-primary" onclick="showToast('Job accepted. Status changed to In Progress!', 'success')">
+                <i class="fas fa-play me-1"></i> Start Repair
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Duty Roster & Medical Certificate Summary -->
+        <div class="col-lg-4">
+          <div class="custom-card p-4">
+            <h5 class="fw-bold text-dark mb-1"><i class="fas fa-calendar-alt text-primary me-2"></i>My Scheduled Shifts</h5>
+            <small class="text-muted d-block mb-3">Upcoming weekly working timetable</small>
+
+            <div class="p-3 bg-light rounded-3 border mb-4 small">
+              <div class="py-2 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                  <span class="fw-bold text-dark d-block">Thursday, 05 Nov</span>
+                  <span class="text-primary fw-semibold"><i class="fas fa-clock me-1"></i> Morning: 08:00 - 16:00</span>
+                </div>
+              </div>
+              <div class="py-2 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                  <span class="fw-bold text-dark d-block">Friday, 06 Nov</span>
+                  <span class="text-primary fw-semibold"><i class="fas fa-clock me-1"></i> Afternoon: 14:00 - 22:00</span>
+                </div>
+              </div>
+              <div class="py-2 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                  <span class="fw-bold text-dark d-block">Saturday, 07 Nov</span>
+                  <span class="text-muted"><i class="fas fa-bed me-1"></i> Rest Day</span>
+                </div>
+              </div>
+              <div class="py-2 d-flex justify-content-between align-items-center">
+                <div>
+                  <span class="fw-bold text-dark d-block">Monday, 09 Nov</span>
+                  <span class="text-primary fw-semibold"><i class="fas fa-clock me-1"></i> Morning: 08:00 - 16:00</span>
+                </div>
+              </div>
+            </div>
+
+            <h6 class="fw-bold text-dark mb-2"><i class="fas fa-file-medical text-danger me-1"></i> Submitted Medical Leave (MC)</h6>
+            <div class="p-3 bg-light rounded border mb-3 small">
+              <div class="d-flex justify-content-between mb-1">
+                <strong class="text-dark">Ref: MC-2026-005</strong>
+                <span class="badge bg-warning text-dark">Under Review</span>
+              </div>
+              <div class="text-muted">06 Nov 2026 (1 Day) &bull; Acute Migraine</div>
+              <div class="text-muted mt-1"><i class="fas fa-clock text-warning me-1"></i> Pending Management Review & Replacement Assignment</div>
+            </div>
+
+            <button class="btn btn-outline-danger w-100 btn-sm" data-bs-toggle="modal" data-bs-target="#submitMCModal">
+              <i class="fas fa-plus me-1"></i> Submit Medical Certificate
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Submit MC Request Modal -->
+  <div class="modal fade" id="submitMCModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-notes-medical me-2"></i>Medical Certificate (MC) Leave Request</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form onsubmit="event.preventDefault(); submitStaffMC();">
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Leave Date</label>
+                <input type="date" class="form-control" value="2026-11-06" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Affected Shift</label>
+                <select class="form-select">
+                  <option selected>Afternoon Shift (14:00 - 22:00)</option>
+                  <option>Morning Shift (08:00 - 16:00)</option>
+                  <option>Night Shift (22:00 - 06:00)</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Medical Clinic / Diagnosis</label>
+              <input type="text" class="form-control" placeholder="e.g. Poliklinik Mediviron - Acute Migraine" required>
+            </div>
+            <div class="mb-4">
+              <label class="form-label small fw-semibold">Upload Doctor's Medical Certificate (MC)</label>
+              <input type="file" class="form-control" required>
+              <small class="text-muted" style="font-size:0.75rem;">Clear photo or PDF required for HR verification.</small>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-danger flex-grow-1"><i class="fas fa-paper-plane me-1"></i> Submit to Admin</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    function submitStaffMC() {
+      const modal = bootstrap.Modal.getInstance(document.getElementById('submitMCModal'));
+      modal.hide();
+      showToast('MC Leave request submitted to Admin. System will prompt Admin for shift replacement upon approval.', 'success');
+    }
+  </script>
+</body>
+</html>

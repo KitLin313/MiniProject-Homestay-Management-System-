@@ -1,0 +1,31 @@
+-- =============================================================================
+-- Table 10: LEAVE_REQUEST (Tier 3 - Staff Operations Entity)
+-- Foreign Keys:
+--   - staff_id REFERENCES staff(staff_id)
+--   - admin_id REFERENCES admin(admin_id)
+-- Prerequisites: staff and admin tables must be populated first!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `leave_request`;
+CREATE TABLE `leave_request` (
+  `leave_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `staff_id` VARCHAR(4) NOT NULL,
+  `admin_id` VARCHAR(4) NULL,
+  `file_support` VARCHAR(255) NULL,
+  `submitted_date` DATE NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `reason` TEXT NULL,
+  `status` BOOLEAN NOT NULL COMMENT 'TRUE = Approved, FALSE = Rejected',
+  CONSTRAINT `chk_lr_dates` CHECK (`end_date` >= `start_date`),
+  CONSTRAINT `fk_lr_staff` FOREIGN KEY (`staff_id`)
+    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_lr_admin` FOREIGN KEY (`admin_id`)
+    REFERENCES `admin` (`admin_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires staff_id ('S001', 'S002') and admin_id ('A001') to exist
+INSERT INTO `leave_request` (`leave_id`, `staff_id`, `admin_id`, `file_support`, `submitted_date`, `start_date`, `end_date`, `reason`, `status`) VALUES
+('L001', 'S001', 'A001', 'uploads/leave_docs/siti_medical_cert.pdf', '2026-11-25', '2026-12-05', '2026-12-07', 'Medical Leave - Annual Specialist Dental Surgery', TRUE),
+('L002', 'S002', 'A001', 'uploads/leave_docs/david_family_emerg.pdf', '2026-11-26', '2026-12-10', '2026-12-11', 'Emergency personal leave for family matter', FALSE);

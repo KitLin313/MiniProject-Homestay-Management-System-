@@ -1,0 +1,162 @@
+-- =============================================================================
+-- 3NF DATABASE DESIGN - SAMPLE DATA INSERT SCRIPT (DML)
+-- Redesigned strictly from Section 2.7 Data Dictionary (Golden Homestay)
+-- Database: hostel_management_db
+-- INSERTION ORDER MUST STRICTLY RESPECT FOREIGN KEY CONSTRAINTS
+-- =============================================================================
+
+USE `hostel_management_db`;
+
+-- =============================================================================
+-- STEP 1: POPULATE TIER 1 INDEPENDENT TABLES (No Foreign Keys)
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 1. INSERT INTO `users`
+-- -----------------------------------------------------------------------------
+INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `status`) VALUES
+('U001', 'Admin', 'Michael Wong', 'admin.michael@hostel.com', '012-345-6789', 'Admin@Pass1234', TRUE),
+('U002', 'Staff', 'Siti Nurhaliza', 'siti.staff@hostel.com', '013-987-6543', 'Staff@Pass1234', TRUE),
+('U003', 'Staff', 'David Tan', 'david.tech@hostel.com', '017-555-1234', 'Tech@Pass5678!', TRUE),
+('U004', 'Customer', 'Alice Johnson', 'alice.j@gmail.com', '016-111-2233', 'Alice@Pass1234', TRUE),
+('U005', 'Customer', 'Muhammad Fikri', 'fikri.m@yahoo.com', '019-444-8899', 'Fikri@Pass1234', TRUE),
+('U006', 'Customer', 'Emily Chen', 'emily.chen@outlook.com', '011-3322-1100', 'Emily@Pass1234', TRUE);
+
+-- -----------------------------------------------------------------------------
+-- 2. INSERT INTO `room`
+-- -----------------------------------------------------------------------------
+INSERT INTO `room` (`room_id`, `room_name`, `price_per_night`, `room_type`, `capacity`, `description`, `status`, `picture_support`) VALUES
+('R101', 'Unit A-101 (Garden View)', 85.00, 'Single Deluxe', 1, 'Cozy single room with private study desk and high-speed Wi-Fi', 'RESERVED', 'assets/images/rooms/room_101.jpg'),
+('R102', 'Unit A-102 (Quiet Wing)', 85.00, 'Single Deluxe', 1, 'Quiet single deluxe room with garden view', 'AVAILABLE', 'assets/images/rooms/room_102.jpg'),
+('R201', 'Unit B-201 (Twin Sharing)', 120.00, 'Double Standard', 2, 'Spacious twin sharing room with twin beds and built-in wardrobe', 'RESERVED', 'assets/images/rooms/room_201.jpg'),
+('R202', 'Unit B-202 (Pantry Side)', 120.00, 'Double Standard', 2, 'Well-lit twin sharing room close to communal pantry', 'AVAILABLE', 'assets/images/rooms/room_202.jpg'),
+('R301', 'Unit C-301 (Suite Loft)', 160.00, 'Family Suite', 4, 'Quad room equipped with bunk beds and en-suite private bathroom', 'MAINTENANCE', 'assets/images/rooms/room_301.jpg');
+
+-- -----------------------------------------------------------------------------
+-- 3. INSERT INTO `facilities`
+-- -----------------------------------------------------------------------------
+INSERT INTO `facilities` (`facility_id`, `facility_name`, `category`, `description`) VALUES
+('F001', 'Inverter Air Conditioner', 'HVAC', 'Daikin 1.5HP Energy-saving inverter unit'),
+('F002', 'High-Speed Wi-Fi 6', 'Connectivity', 'Unlimited 500Mbps dual-band fiber mesh network'),
+('F003', 'Study Table & Ergonomic Chair', 'Furniture', 'Ergonomic study set with multi-plug power outlets'),
+('F004', 'En-suite Private Bathroom', 'Sanitary', 'Attached hot water shower and modern toilet'),
+('F005', 'Smart LED TV 43"', 'Entertainment', 'Smart TV with streaming app support'),
+('F006', 'Mini Fridge', 'Appliance', 'Compact personal beverage cooler');
+
+-- -----------------------------------------------------------------------------
+-- 4. INSERT INTO `schedules`
+-- -----------------------------------------------------------------------------
+INSERT INTO `schedules` (`schedule_id`, `date`, `start_time`, `end_time`) VALUES
+('SE001', '2026-12-01', '08:00:00', '16:00:00'),
+('SE002', '2026-12-01', '14:00:00', '22:00:00'),
+('SE003', '2026-12-02', '08:00:00', '16:00:00'),
+('SE004', '2026-12-02', '14:00:00', '22:00:00'),
+('SE005', '2026-12-03', '08:00:00', '16:00:00');
+
+
+-- =============================================================================
+-- STEP 2: POPULATE TIER 2 DEPENDENT ENTITIES & JUNCTIONS
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 5. INSERT INTO `admin` (Requires: users)
+-- -----------------------------------------------------------------------------
+INSERT INTO `admin` (`admin_id`, `user_id`) VALUES
+('A001', 'U001');
+
+-- -----------------------------------------------------------------------------
+-- 6. INSERT INTO `staff` (Requires: users)
+-- -----------------------------------------------------------------------------
+INSERT INTO `staff` (`staff_id`, `user_id`, `salary`, `position`) VALUES
+('S001', 'U002', 3200.00, 'Front Desk Lead'),
+('S002', 'U003', 2800.00, 'Maintenance Tech');
+
+-- -----------------------------------------------------------------------------
+-- 7. INSERT INTO `customer` (Requires: users)
+-- -----------------------------------------------------------------------------
+INSERT INTO `customer` (`cust_id`, `user_id`, `address`) VALUES
+('C001', 'U004', '12 Jalan Universiti 3, Taman Mewah, 43000 Kajang, Selangor'),
+('C002', 'U005', 'No 45, Lorong Dahlia 7, Bandar Baru Bangi, 43650 Selangor'),
+('C003', 'U006', 'Block B-12-08, Cyber Heights Villa, 63000 Cyberjaya, Selangor');
+
+-- -----------------------------------------------------------------------------
+-- 8. INSERT INTO `room_facilities` (Requires: room, facilities)
+-- -----------------------------------------------------------------------------
+INSERT INTO `room_facilities` (`room_id`, `facility_id`, `quantity`) VALUES
+('R101', 'F001', 1),
+('R101', 'F002', 1),
+('R101', 'F003', 1),
+('R102', 'F001', 1),
+('R102', 'F002', 1),
+('R102', 'F003', 1),
+('R201', 'F001', 1),
+('R201', 'F002', 1),
+('R201', 'F003', 2),
+('R201', 'F004', 1),
+('R202', 'F001', 1),
+('R202', 'F002', 1),
+('R202', 'F003', 2),
+('R301', 'F001', 2),
+('R301', 'F002', 1),
+('R301', 'F004', 1),
+('R301', 'F005', 1),
+('R301', 'F006', 1);
+
+
+-- =============================================================================
+-- STEP 3: POPULATE TIER 3 DEPENDENT ENTITIES & JUNCTIONS
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 9. INSERT INTO `staff_scheduling` (Requires: staff, schedules)
+-- -----------------------------------------------------------------------------
+INSERT INTO `staff_scheduling` (`staff_id`, `schedule_id`) VALUES
+('S001', 'SE001'),
+('S002', 'SE002'),
+('S001', 'SE003'),
+('S002', 'SE004'),
+('S002', 'SE005');
+
+-- -----------------------------------------------------------------------------
+-- 10. INSERT INTO `leave_request` (Requires: staff, admin)
+-- -----------------------------------------------------------------------------
+INSERT INTO `leave_request` (`leave_id`, `staff_id`, `admin_id`, `file_support`, `submitted_date`, `start_date`, `end_date`, `reason`, `status`) VALUES
+('L001', 'S001', 'A001', 'uploads/leave_docs/siti_medical_cert.pdf', '2026-11-25', '2026-12-05', '2026-12-07', 'Medical Leave - Annual Specialist Dental Surgery', TRUE),
+('L002', 'S002', 'A001', 'uploads/leave_docs/david_family_emerg.pdf', '2026-11-26', '2026-12-10', '2026-12-11', 'Emergency personal leave for family matter', FALSE);
+
+-- -----------------------------------------------------------------------------
+-- 11. INSERT INTO `reservation` (Requires: customer)
+-- -----------------------------------------------------------------------------
+INSERT INTO `reservation` (`reservation_id`, `cust_id`, `reserve_date`, `status`) VALUES
+('RE001', 'C001', '2026-11-27', 'CONFIRM'),
+('RE002', 'C002', '2026-11-28', 'CONFIRM'),
+('RE003', 'C003', '2026-11-29', 'CONFIRM');
+
+-- -----------------------------------------------------------------------------
+-- 12. INSERT INTO `maintenance` (Requires: customer, room)
+-- -----------------------------------------------------------------------------
+INSERT INTO `maintenance` (`maintenance_id`, `cust_id`, `room_id`, `reported_date`, `completed_date`, `title`, `description`, `type`, `status`) VALUES
+('M001', 'C001', 'R101', '2026-11-24 09:15:00', '2026-11-25 15:30:00', 'AC water dripping', 'The indoor aircon fan unit is dripping small water drops onto the floor', 'LOW', 'COMPLETED'),
+('M002', 'C002', 'R201', '2026-11-25 11:00:00', NULL, 'Bathroom light flickering', 'Ceiling recessed downlight in private bathroom keeps blinking', 'MEDIUM', 'IN PROGRESS'),
+('M003', 'C003', 'R301', '2026-11-26 08:45:00', NULL, 'Shower pipe leakage repair', 'Main shower head joint pipe is leaking water behind the partition', 'URGENT', 'PENDING');
+
+
+-- =============================================================================
+-- STEP 4: POPULATE TIER 4 DEPENDENT ENTITIES
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 13. INSERT INTO `room_reservation` (Requires: room, reservation)
+-- -----------------------------------------------------------------------------
+INSERT INTO `room_reservation` (`room_id`, `reservation_id`, `check_in_date`, `check_out_date`, `duration`) VALUES
+('R101', 'RE001', '2026-12-01', '2026-12-04', 3),
+('R201', 'RE002', '2026-12-02', '2026-12-07', 5),
+('R102', 'RE003', '2026-12-10', '2026-12-12', 2);
+
+-- -----------------------------------------------------------------------------
+-- 14. INSERT INTO `payments` (Requires: reservation)
+-- -----------------------------------------------------------------------------
+INSERT INTO `payments` (`payment_id`, `reservation_id`, `subtotal`, `taxes`, `grand_total`, `payment_method`, `payment_datetime`, `status`) VALUES
+('P001', 'RE001', 255.00, 15.30, 270.30, 'Card', '2026-11-27 14:35:20', 'PAID'),
+('P002', 'RE002', 600.00, 36.00, 636.00, 'DuitNow QR', '2026-11-28 10:15:45', 'PAID'),
+('P003', 'RE003', 170.00, 10.20, 180.20, 'DuitNow QR', '2026-11-29 09:20:10', 'IN PROGRESS');

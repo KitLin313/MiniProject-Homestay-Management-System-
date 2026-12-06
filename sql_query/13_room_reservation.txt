@@ -1,0 +1,31 @@
+-- =============================================================================
+-- Table 13: ROOM_RESERVATION (Tier 4 - Junction Entity: ROOM <-> RESERVATION)
+-- Foreign Keys:
+--   - room_id REFERENCES room(room_id)
+--   - reservation_id REFERENCES reservation(reservation_id)
+-- Prerequisites: room and reservation tables must be populated first!
+-- Note: check_in_date / check_out_date past-date check enforced at app/trigger level.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `room_reservation`;
+CREATE TABLE `room_reservation` (
+  `room_id` VARCHAR(4) NOT NULL,
+  `reservation_id` VARCHAR(5) NOT NULL,
+  `check_in_date` DATE NOT NULL,
+  `check_out_date` DATE NOT NULL,
+  `duration` INT NOT NULL COMMENT 'Duration in nights',
+  PRIMARY KEY (`room_id`, `reservation_id`),
+  CONSTRAINT `chk_rr_dates` CHECK (`check_out_date` > `check_in_date`),
+  CONSTRAINT `chk_rr_duration` CHECK (`duration` > 0 AND `duration` <= 99),
+  CONSTRAINT `fk_rr_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rr_reservation` FOREIGN KEY (`reservation_id`)
+    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires room_ids ('R101', 'R201', 'R102') and reservation_ids ('RE001', 'RE002', 'RE003')
+INSERT INTO `room_reservation` (`room_id`, `reservation_id`, `check_in_date`, `check_out_date`, `duration`) VALUES
+('R101', 'RE001', '2026-12-01', '2026-12-04', 3),
+('R201', 'RE002', '2026-12-02', '2026-12-07', 5),
+('R102', 'RE003', '2026-12-10', '2026-12-12', 2);

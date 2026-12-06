@@ -1,0 +1,23 @@
+-- =============================================================================
+-- Table 06: STAFF (Tier 2 - User Subtype)
+-- Foreign Keys:
+--   - user_id REFERENCES users(user_id)
+-- Prerequisites: users table must be populated before inserting into staff!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `staff`;
+CREATE TABLE `staff` (
+  `staff_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  `salary` DECIMAL(10, 2) NOT NULL,
+  `position` VARCHAR(20) NULL,
+  CONSTRAINT `chk_staff_salary` CHECK (`salary` >= 0),
+  CONSTRAINT `fk_staff_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires user_id = 'U002' and 'U003' ('Staff') to exist in `users`
+INSERT INTO `staff` (`staff_id`, `user_id`, `salary`, `position`) VALUES
+('S001', 'U002', 3200.00, 'Front Desk Lead'),
+('S002', 'U003', 2800.00, 'Maintenance Tech');

@@ -1,0 +1,25 @@
+-- =============================================================================
+-- Table 11: RESERVATION (Tier 3 - Customer Booking Header)
+-- Foreign Keys:
+--   - cust_id REFERENCES customer(cust_id)
+-- Prerequisites: customer table must be populated first!
+-- Note: reserve_date past-date limit check is enforced at application/trigger level.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `reservation`;
+CREATE TABLE `reservation` (
+  `reservation_id` VARCHAR(5) NOT NULL PRIMARY KEY,
+  `cust_id` VARCHAR(4) NOT NULL,
+  `reserve_date` DATE NOT NULL,
+  `status` VARCHAR(11) NOT NULL DEFAULT 'CONFIRM',
+  CONSTRAINT `chk_reservation_status` CHECK (`status` IN ('PENDING', 'CONFIRM', 'CANCEL')),
+  CONSTRAINT `fk_reservation_customer` FOREIGN KEY (`cust_id`)
+    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires cust_id = 'C001', 'C002', 'C003' to exist in `customer`
+INSERT INTO `reservation` (`reservation_id`, `cust_id`, `reserve_date`, `status`) VALUES
+('RE001', 'C001', '2026-11-27', 'CONFIRM'),
+('RE002', 'C002', '2026-11-28', 'CONFIRM'),
+('RE003', 'C003', '2026-11-29', 'CONFIRM');

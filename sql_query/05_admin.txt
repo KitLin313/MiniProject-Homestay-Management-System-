@@ -1,0 +1,19 @@
+-- =============================================================================
+-- Table 05: ADMIN (Tier 2 - User Subtype)
+-- Foreign Keys:
+--   - user_id REFERENCES users(user_id)
+-- Prerequisites: users table must be populated before inserting into admin!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `admin`;
+CREATE TABLE `admin` (
+  `admin_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(4) NOT NULL UNIQUE,
+  CONSTRAINT `fk_admin_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires user_id = 'U001' ('Admin') to exist in `users`
+INSERT INTO `admin` (`admin_id`, `user_id`) VALUES
+('A001', 'U001');

@@ -1,0 +1,28 @@
+-- =============================================================================
+-- Table 02: ROOM (Tier 1 - Base Independent Entity)
+-- Foreign Keys: None
+-- Description: Room inventory with room_name, pricing, capacity, and status.
+-- =============================================================================
+
+DROP TABLE IF EXISTS `room`;
+CREATE TABLE `room` (
+  `room_id` VARCHAR(4) NOT NULL PRIMARY KEY,
+  `room_name` VARCHAR(255) NOT NULL,
+  `price_per_night` DECIMAL(10, 2) NOT NULL,
+  `room_type` VARCHAR(25) NOT NULL,
+  `capacity` INT NOT NULL,
+  `description` TEXT NULL,
+  `status` VARCHAR(11) NOT NULL DEFAULT 'AVAILABLE',
+  `picture_support` VARCHAR(255) NULL,
+  CONSTRAINT `chk_room_price` CHECK (`price_per_night` >= 0),
+  CONSTRAINT `chk_room_capacity` CHECK (`capacity` > 0 AND `capacity` <= 99),
+  CONSTRAINT `chk_room_status` CHECK (`status` IN ('MAINTENANCE', 'AVAILABLE', 'RESERVED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+INSERT INTO `room` (`room_id`, `room_name`, `price_per_night`, `room_type`, `capacity`, `description`, `status`, `picture_support`) VALUES
+('R101', 'Unit A-101 (Garden View)', 85.00, 'Single Deluxe', 1, 'Cozy single room with private study desk and high-speed Wi-Fi', 'RESERVED', 'assets/images/rooms/room_101.jpg'),
+('R102', 'Unit A-102 (Quiet Wing)', 85.00, 'Single Deluxe', 1, 'Quiet single deluxe room with garden view', 'AVAILABLE', 'assets/images/rooms/room_102.jpg'),
+('R201', 'Unit B-201 (Twin Sharing)', 120.00, 'Double Standard', 2, 'Spacious twin sharing room with twin beds and built-in wardrobe', 'RESERVED', 'assets/images/rooms/room_201.jpg'),
+('R202', 'Unit B-202 (Pantry Side)', 120.00, 'Double Standard', 2, 'Well-lit twin sharing room close to communal pantry', 'AVAILABLE', 'assets/images/rooms/room_202.jpg'),
+('R301', 'Unit C-301 (Suite Loft)', 160.00, 'Family Suite', 4, 'Quad room equipped with bunk beds and en-suite private bathroom', 'MAINTENANCE', 'assets/images/rooms/room_301.jpg');

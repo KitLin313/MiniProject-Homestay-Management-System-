@@ -1,0 +1,27 @@
+-- =============================================================================
+-- Table 09: STAFF_SCHEDULING (Tier 3 - Junction Entity: STAFF <-> SCHEDULES)
+-- Foreign Keys:
+--   - staff_id REFERENCES staff(staff_id)
+--   - schedule_id REFERENCES schedules(schedule_id)
+-- Prerequisites: staff and schedules tables must be populated first!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `staff_scheduling`;
+CREATE TABLE `staff_scheduling` (
+  `staff_id` VARCHAR(4) NOT NULL,
+  `schedule_id` VARCHAR(5) NOT NULL,
+  PRIMARY KEY (`staff_id`, `schedule_id`),
+  CONSTRAINT `fk_ss_staff` FOREIGN KEY (`staff_id`)
+    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_ss_schedule` FOREIGN KEY (`schedule_id`)
+    REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires staff_ids ('S001', 'S002') and schedule_ids ('SE001'..'SE005') to exist
+INSERT INTO `staff_scheduling` (`staff_id`, `schedule_id`) VALUES
+('S001', 'SE001'),
+('S002', 'SE002'),
+('S001', 'SE003'),
+('S002', 'SE004'),
+('S002', 'SE005');

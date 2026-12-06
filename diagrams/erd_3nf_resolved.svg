@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1380 970" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="erd-3nf-title erd-3nf-desc" id="erd_3nf_resolved-root">
+      <title id="erd-3nf-title">Hostel Reservation System · 3NF Resolved Database Model</title>
+      <desc id="erd-3nf-desc">Third normal form physical entity relationship diagram specifying MySQL data types, primary keys, foreign keys, cardinality ratios, and referential integrity actions for users, rooms, reservations, payments, maintenance, and staff scheduling.</desc>
+
+      <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #erd_3nf_resolved-root { --color-paper:   #f5f5f5;
+      --color-paper-2: #ececec;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-accent:  #bf4520;
+      --color-accent-tint: rgba(191,69,32,0.08);
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #erd_3nf_resolved-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #erd_3nf_resolved-root .lead-text { font-size: 0.9rem;
+      color: var(--color-muted);
+      max-width: 1050px;
+      line-height: 1.5;
+      margin-bottom: 1.5rem; }</style>
+        <pattern id="erd_3nf_resolved-dot-grid-3nf" width="20" height="20" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.8" fill="#2d3142" fill-opacity="0.08"/>
+        </pattern>
+        <marker id="erd_3nf_resolved-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="erd_3nf_resolved-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <!-- Background -->
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#erd_3nf_resolved-dot-grid-3nf)"/>
+
+      <!-- ============================================================== -->
+      <!-- RELATIONSHIP CONNECTORS (FK Edges drawn before boxes)           -->
+      <!-- ============================================================== -->
+
+      <!-- FK1: reservations.room_id -> rooms.id (ON DELETE CASCADE) -->
+      <path d="M 440,478 H 392 Q 380,478 380,466 V 118 Q 380,106 368,106 H 360" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#erd_3nf_resolved-arrow-accent)"/>
+      <rect x="340" y="270" width="80" height="13" rx="2" fill="#f5f5f5" stroke="#bf4520" stroke-width="0.7"/>
+      <text x="380" y="279" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:N · CASCADE</text>
+
+      <!-- FK2: reservations.user_id -> users.id (ON DELETE CASCADE) -->
+      <path d="M 440,454 H 422 Q 412,454 412,444 V 116 Q 412,106 422,106 H 440" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#erd_3nf_resolved-arrow-accent)"/>
+      <rect x="372" y="340" width="80" height="13" rx="2" fill="#f5f5f5" stroke="#bf4520" stroke-width="0.7"/>
+      <text x="412" y="349" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:N · CASCADE</text>
+
+      <!-- FK3: payments.reservation_id -> reservations.id (ON DELETE CASCADE) -->
+      <path d="M 620,684 V 638" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#erd_3nf_resolved-arrow-accent)"/>
+      <rect x="580" y="652" width="80" height="13" rx="2" fill="#f5f5f5" stroke="#bf4520" stroke-width="0.7"/>
+      <text x="620" y="661" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:1 · CASCADE</text>
+
+      <!-- FK4: maintenance_requests.room_id -> rooms.id (ON DELETE CASCADE) -->
+      <path d="M 180,360 V 288" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#erd_3nf_resolved-arrow)"/>
+      <rect x="140" y="316" width="80" height="13" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.7"/>
+      <text x="180" y="325" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:N · CASCADE</text>
+
+      <!-- FK5: maintenance_requests.user_id -> users.id (ON DELETE CASCADE) -->
+      <path d="M 380,454 H 400 Q 406,454 406,442 V 130 Q 406,118 418,118 H 440" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#erd_3nf_resolved-arrow)"/>
+
+      <!-- FK6: maintenance_requests.assigned_staff_id -> users.id (ON DELETE SET NULL) -->
+      <path d="M 380,622 H 426 Q 434,622 434,610 V 226 Q 434,214 442,214 H 440" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#erd_3nf_resolved-arrow)"/>
+      <rect x="368" y="525" width="84" height="13" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.7"/>
+      <text x="410" y="534" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle">1:N · SET NULL</text>
+
+      <!-- FK7: staff_schedules.staff_id -> users.id (ON DELETE CASCADE) -->
+      <path d="M 880,130 H 810" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#erd_3nf_resolved-arrow)"/>
+      <rect x="822" y="122" width="46" height="13" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.7"/>
+      <text x="845" y="131" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:N</text>
+
+      <!-- FK8: mc_requests.staff_id -> users.id (ON DELETE CASCADE) -->
+      <path d="M 880,454 H 842 Q 830,454 830,442 V 118 Q 830,106 820,106 H 800" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#erd_3nf_resolved-arrow)"/>
+      <rect x="804" y="310" width="52" height="13" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.7"/>
+      <text x="830" y="319" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">1:N (Staff)</text>
+
+      <!-- FK9: mc_requests.reviewed_by -> users.id (ON DELETE SET NULL) -->
+      <path d="M 880,598 H 854 Q 844,598 844,586 V 230 Q 844,218 834,218 H 800" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#erd_3nf_resolved-arrow)"/>
+      <rect x="814" y="515" width="60" height="13" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.7"/>
+      <text x="844" y="524" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle">1:N · SET NULL</text>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 1: USERS (Aggregate Root / Central Authentication)       -->
+      <!-- ============================================================== -->
+      <g id="table-users">
+        <rect x="440" y="60" width="360" height="250" rx="6" fill="#ffffff" stroke="#bf4520" stroke-width="1.2"/>
+        
+        <!-- Header -->
+        <rect x="440" y="60" width="360" height="34" rx="6 6 0 0" fill="#bf4520" fill-opacity="0.08"/>
+        <rect x="452" y="70" width="38" height="14" rx="2" fill="#bf4520"/>
+        <text x="471" y="80" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="498" y="82" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">users</text>
+        <text x="788" y="82" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">Focal Entity</text>
+        <line x1="440" y1="94" x2="800" y2="94" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="440" y="94" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="452" y="100" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="461" y="109" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="476" y="110" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="788" y="110" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="440" y1="118" x2="800" y2="118" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: name -->
+        <text x="452" y="134" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">name</text>
+        <text x="788" y="134" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(100) NOT NULL</text>
+        <line x1="440" y1="142" x2="800" y2="142" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: email [UQ] -->
+        <rect x="440" y="142" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="452" y="148" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="461" y="157" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="476" y="158" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">email</text>
+        <text x="788" y="158" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(150) NOT NULL</text>
+        <line x1="440" y1="166" x2="800" y2="166" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: password_hash -->
+        <text x="452" y="182" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">password_hash</text>
+        <text x="788" y="182" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255) NULL</text>
+        <line x1="440" y1="190" x2="800" y2="190" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: phone -->
+        <rect x="440" y="190" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="206" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">phone</text>
+        <text x="788" y="206" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(30) NULL</text>
+        <line x1="440" y1="214" x2="800" y2="214" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: role -->
+        <text x="452" y="230" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">role</text>
+        <text x="788" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('resident','staff','admin')</text>
+        <line x1="440" y1="238" x2="800" y2="238" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: google_id [UQ] -->
+        <rect x="440" y="238" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="452" y="244" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="461" y="253" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="476" y="254" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">google_id</text>
+        <text x="788" y="254" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(100) NULL</text>
+        <line x1="440" y1="262" x2="800" y2="262" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: session_token -->
+        <text x="452" y="278" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">session_token</text>
+        <text x="788" y="278" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255) NULL</text>
+        <line x1="440" y1="286" x2="800" y2="286" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 8: created_at -->
+        <rect x="440" y="286" width="360" height="24" rx="0 0 6 6" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="302" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">created_at</text>
+        <text x="788" y="302" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATETIME DEFAULT CURRENT</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 2: ROOMS (Physical Property Asset)                       -->
+      <!-- ============================================================== -->
+      <g id="table-rooms">
+        <rect x="40" y="60" width="320" height="226" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="40" y="60" width="320" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="52" y="70" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="71" y="80" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="98" y="82" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">rooms</text>
+        <line x1="40" y1="94" x2="360" y2="94" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="40" y="94" width="320" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="52" y="100" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="61" y="109" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="76" y="110" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="348" y="110" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="40" y1="118" x2="360" y2="118" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: room_number [UQ] -->
+        <rect x="52" y="124" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="61" y="133" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="76" y="134" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">room_number</text>
+        <text x="348" y="134" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(30) NOT NULL</text>
+        <line x1="40" y1="142" x2="360" y2="142" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: room_type -->
+        <rect x="40" y="142" width="320" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="158" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">room_type</text>
+        <text x="348" y="158" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="40" y1="166" x2="360" y2="166" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: capacity -->
+        <text x="52" y="182" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">capacity</text>
+        <text x="348" y="182" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT DEFAULT 1</text>
+        <line x1="40" y1="190" x2="360" y2="190" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: price_per_month -->
+        <rect x="40" y="190" width="320" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="206" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">price_per_month</text>
+        <text x="348" y="206" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DECIMAL(10,2) NOT NULL</text>
+        <line x1="40" y1="214" x2="360" y2="214" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: status -->
+        <text x="52" y="230" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">status</text>
+        <text x="348" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('available','occupied',..)</text>
+        <line x1="40" y1="238" x2="360" y2="238" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: amenities -->
+        <rect x="40" y="238" width="320" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="254" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">amenities</text>
+        <text x="348" y="254" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TEXT NULL</text>
+        <line x1="40" y1="262" x2="360" y2="262" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: image_url -->
+        <rect x="40" y="262" width="320" height="24" rx="0 0 6 6" fill="#ffffff"/>
+        <text x="52" y="278" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">image_url</text>
+        <text x="348" y="278" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255) NULL</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 3: RESERVATIONS (Core Transactional Booking Entity)       -->
+      <!-- ============================================================== -->
+      <g id="table-reservations">
+        <rect x="440" y="360" width="360" height="274" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="440" y="360" width="360" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="452" y="370" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="471" y="380" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="498" y="382" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">reservations</text>
+        <line x1="440" y1="394" x2="800" y2="394" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="440" y="394" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="452" y="400" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="461" y="409" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="476" y="410" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="788" y="410" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="440" y1="418" x2="800" y2="418" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: booking_reference [UQ] -->
+        <rect x="452" y="424" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="461" y="433" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="476" y="434" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">booking_reference</text>
+        <text x="788" y="434" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="440" y1="442" x2="800" y2="442" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: user_id [FK] -->
+        <rect x="440" y="442" width="360" height="24" fill="#bf4520" fill-opacity="0.04"/>
+        <rect x="452" y="448" width="18" height="12" rx="2" fill="#bf4520"/>
+        <text x="461" y="457" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="476" y="458" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">user_id → users.id</text>
+        <text x="788" y="458" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="440" y1="466" x2="800" y2="466" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: room_id [FK] -->
+        <rect x="452" y="472" width="18" height="12" rx="2" fill="#bf4520"/>
+        <text x="461" y="481" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="476" y="482" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">room_id → rooms.id</text>
+        <text x="788" y="482" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="440" y1="490" x2="800" y2="490" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: check_in_date -->
+        <rect x="440" y="490" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="506" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">check_in_date</text>
+        <text x="788" y="506" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATE NOT NULL</text>
+        <line x1="440" y1="514" x2="800" y2="514" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: check_out_date -->
+        <text x="452" y="530" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">check_out_date</text>
+        <text x="788" y="530" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATE NOT NULL</text>
+        <line x1="440" y1="538" x2="800" y2="538" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: duration_months -->
+        <rect x="440" y="538" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="554" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">duration_months</text>
+        <text x="788" y="554" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT DEFAULT 1</text>
+        <line x1="440" y1="562" x2="800" y2="562" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: total_amount -->
+        <text x="452" y="578" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">total_amount</text>
+        <text x="788" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DECIMAL(10,2) NOT NULL</text>
+        <line x1="440" y1="586" x2="800" y2="586" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 8: status -->
+        <rect x="440" y="586" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="602" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">status</text>
+        <text x="788" y="602" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('pending','confirmed',..)</text>
+        <line x1="440" y1="610" x2="800" y2="610" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 9: email_sent -->
+        <rect x="440" y="610" width="360" height="24" rx="0 0 6 6" fill="#ffffff"/>
+        <text x="452" y="626" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">email_sent</text>
+        <text x="788" y="626" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TINYINT(1) DEFAULT 0</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 4: PAYMENTS (Transaction Receipts & Dynamic QR)          -->
+      <!-- ============================================================== -->
+      <g id="table-payments">
+        <rect x="440" y="684" width="360" height="250" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="440" y="684" width="360" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="452" y="694" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="471" y="704" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="498" y="706" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">payments</text>
+        <line x1="440" y1="718" x2="800" y2="718" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="440" y="718" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="452" y="724" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="461" y="733" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="476" y="734" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="788" y="734" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="440" y1="742" x2="800" y2="742" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: transaction_reference [UQ] -->
+        <rect x="452" y="748" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="461" y="757" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="476" y="758" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">transaction_reference</text>
+        <text x="788" y="758" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="440" y1="766" x2="800" y2="766" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: reservation_id [FK] -->
+        <rect x="440" y="766" width="360" height="24" fill="#bf4520" fill-opacity="0.04"/>
+        <rect x="452" y="772" width="18" height="12" rx="2" fill="#bf4520"/>
+        <text x="461" y="781" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="476" y="782" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">reservation_id → reservations.id</text>
+        <text x="788" y="782" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="440" y1="790" x2="800" y2="790" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: user_id [FK] -->
+        <rect x="452" y="796" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="461" y="805" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="476" y="806" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">user_id → users.id</text>
+        <text x="788" y="806" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="440" y1="814" x2="800" y2="814" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: amount -->
+        <rect x="440" y="814" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="830" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">amount</text>
+        <text x="788" y="830" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DECIMAL(10,2) NOT NULL</text>
+        <line x1="440" y1="838" x2="800" y2="838" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: payment_method -->
+        <text x="452" y="854" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">payment_method</text>
+        <text x="788" y="854" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('qr_code','cash',..)</text>
+        <line x1="440" y1="862" x2="800" y2="862" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: qr_payload -->
+        <rect x="440" y="862" width="360" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="878" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">qr_payload</text>
+        <text x="788" y="878" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TEXT NULL</text>
+        <line x1="440" y1="886" x2="800" y2="886" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: receipt_file -->
+        <text x="452" y="902" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">receipt_file</text>
+        <text x="788" y="902" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255) NULL</text>
+        <line x1="440" y1="910" x2="800" y2="910" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 8: status -->
+        <rect x="440" y="910" width="360" height="24" rx="0 0 6 6" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="452" y="926" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="500">status</text>
+        <text x="788" y="926" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('pending','paid','void',..)</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 5: MAINTENANCE_REQUESTS (Facility Defects & Repairs)     -->
+      <!-- ============================================================== -->
+      <g id="table-maintenance">
+        <rect x="40" y="360" width="340" height="274" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="40" y="360" width="340" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="52" y="370" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="71" y="380" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="98" y="382" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">maintenance_requests</text>
+        <line x1="40" y1="394" x2="380" y2="394" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="40" y="394" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="52" y="400" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="61" y="409" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="76" y="410" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="368" y="410" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="40" y1="418" x2="380" y2="418" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: ticket_number [UQ] -->
+        <rect x="52" y="424" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="61" y="433" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="76" y="434" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">ticket_number</text>
+        <text x="368" y="434" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="40" y1="442" x2="380" y2="442" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: user_id [FK] -->
+        <rect x="40" y="442" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="52" y="448" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="61" y="457" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="76" y="458" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">user_id → users.id</text>
+        <text x="368" y="458" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="40" y1="466" x2="380" y2="466" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: room_id [FK] -->
+        <rect x="52" y="472" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="61" y="481" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="76" y="482" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">room_id → rooms.id</text>
+        <text x="368" y="482" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="40" y1="490" x2="380" y2="490" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: category -->
+        <rect x="40" y="490" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="506" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">category</text>
+        <text x="368" y="506" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="40" y1="514" x2="380" y2="514" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: title -->
+        <text x="52" y="530" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">title</text>
+        <text x="368" y="530" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(150) NOT NULL</text>
+        <line x1="40" y1="538" x2="380" y2="538" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: description -->
+        <rect x="40" y="538" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="554" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">description</text>
+        <text x="368" y="554" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TEXT NOT NULL</text>
+        <line x1="40" y1="562" x2="380" y2="562" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: priority -->
+        <text x="52" y="578" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">priority</text>
+        <text x="368" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('low','high','urgent')</text>
+        <line x1="40" y1="586" x2="380" y2="586" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 8: status -->
+        <rect x="40" y="586" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="52" y="602" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">status</text>
+        <text x="368" y="602" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('pending','resolved',..)</text>
+        <line x1="40" y1="610" x2="380" y2="610" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 9: assigned_staff_id [FK] -->
+        <rect x="40" y="610" width="340" height="24" rx="0 0 6 6" fill="#ffffff"/>
+        <rect x="52" y="616" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="61" y="625" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="76" y="626" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">assigned_staff_id → users.id</text>
+        <text x="368" y="626" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NULL</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 6: STAFF_SCHEDULES (Duty & Shift Roster)                 -->
+      <!-- ============================================================== -->
+      <g id="table-schedules">
+        <rect x="880" y="60" width="330" height="178" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="880" y="60" width="330" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="892" y="70" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="911" y="80" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="938" y="82" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">staff_schedules</text>
+        <line x1="880" y1="94" x2="1210" y2="94" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="880" y="94" width="330" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="892" y="100" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="901" y="109" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="916" y="110" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="1198" y="110" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="880" y1="118" x2="1210" y2="118" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: staff_id [FK] -->
+        <rect x="892" y="124" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="901" y="133" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="916" y="134" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">staff_id → users.id</text>
+        <text x="1198" y="134" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="880" y1="142" x2="1210" y2="142" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: shift_date -->
+        <rect x="880" y="142" width="330" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="892" y="158" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">shift_date</text>
+        <text x="1198" y="158" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATE NOT NULL</text>
+        <line x1="880" y1="166" x2="1210" y2="166" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: shift_type -->
+        <text x="892" y="182" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">shift_type</text>
+        <text x="1198" y="182" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('morning','night',..)</text>
+        <line x1="880" y1="190" x2="1210" y2="190" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: assigned_duty -->
+        <rect x="880" y="190" width="330" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="892" y="206" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">assigned_duty</text>
+        <text x="1198" y="206" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(150) NOT NULL</text>
+        <line x1="880" y1="214" x2="1210" y2="214" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: status -->
+        <rect x="880" y="214" width="330" height="24" rx="0 0 6 6" fill="#ffffff"/>
+        <text x="892" y="230" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">status</text>
+        <text x="1198" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('scheduled','absent_mc')</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- TABLE 7: MC_REQUESTS (Staff Medical Leave & Review)            -->
+      <!-- ============================================================== -->
+      <g id="table-mc">
+        <rect x="880" y="360" width="340" height="250" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        
+        <!-- Header -->
+        <rect x="880" y="360" width="340" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <rect x="892" y="370" width="38" height="14" rx="2" fill="#4f5d75"/>
+        <text x="911" y="380" fill="#ffffff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">TABLE</text>
+        <text x="938" y="382" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">mc_requests</text>
+        <line x1="880" y1="394" x2="1220" y2="394" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Row 0: id [PK] -->
+        <rect x="880" y="394" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="892" y="400" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="901" y="409" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="916" y="410" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">id</text>
+        <text x="1208" y="410" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT AUTO_INCREMENT</text>
+        <line x1="880" y1="418" x2="1220" y2="418" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 1: mc_reference [UQ] -->
+        <rect x="892" y="424" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="901" y="433" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="916" y="434" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">mc_reference</text>
+        <text x="1208" y="434" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(50) NOT NULL</text>
+        <line x1="880" y1="442" x2="1220" y2="442" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 2: staff_id [FK] -->
+        <rect x="880" y="442" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <rect x="892" y="448" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="901" y="457" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="916" y="458" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">staff_id → users.id</text>
+        <text x="1208" y="458" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NOT NULL</text>
+        <line x1="880" y1="466" x2="1220" y2="466" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 3: start_date -->
+        <text x="892" y="482" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">start_date</text>
+        <text x="1208" y="482" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATE NOT NULL</text>
+        <line x1="880" y1="490" x2="1220" y2="490" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 4: end_date -->
+        <rect x="880" y="490" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="892" y="506" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">end_date</text>
+        <text x="1208" y="506" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATE NOT NULL</text>
+        <line x1="880" y1="514" x2="1220" y2="514" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 5: reason -->
+        <text x="892" y="530" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">reason</text>
+        <text x="1208" y="530" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TEXT NOT NULL</text>
+        <line x1="880" y1="538" x2="1220" y2="538" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 6: certificate_file -->
+        <rect x="880" y="538" width="340" height="24" fill="#2d3142" fill-opacity="0.02"/>
+        <text x="892" y="554" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">certificate_file</text>
+        <text x="1208" y="554" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255) NULL</text>
+        <line x1="880" y1="562" x2="1220" y2="562" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 7: status -->
+        <text x="892" y="578" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">status</text>
+        <text x="1208" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">ENUM('pending','approved',..)</text>
+        <line x1="880" y1="586" x2="1220" y2="586" stroke="#2d3142" stroke-width="1" stroke-opacity="0.06"/>
+
+        <!-- Row 8: reviewed_by [FK] -->
+        <rect x="880" y="586" width="340" height="24" rx="0 0 6 6" fill="#ffffff"/>
+        <rect x="892" y="592" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="901" y="601" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="916" y="602" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif">reviewed_by → users.id</text>
+        <text x="1208" y="602" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT NULL</text>
+      </g>
+
+      <!-- ============================================================== -->
+      <!-- 3NF VERIFICATION & NORMALIZATION EVIDENCE SUMMARY (Bottom)     -->
+      <!-- ============================================================== -->
+      <g transform="translate(40, 684)">
+        <rect width="360" height="250" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect width="360" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <text x="14" y="22" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">3NF Normalization Proof &amp; Rules</text>
+        <line x1="0" y1="34" x2="360" y2="34" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <text x="14" y="56" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">✓ 1NF: Atomic Attribute Domains</text>
+        <text x="14" y="74" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif">All fields contain single atomic values. Comma-separated</text>
+        <text x="14" y="88" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif">groups removed; payment transactions separated.</text>
+
+        <text x="14" y="114" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">✓ 2NF: No Partial Key Dependencies</text>
+        <text x="14" y="132" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif">Composite schedule-staff keys replaced by surrogate</text>
+        <text x="14" y="146" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif"><tspan font-family="'Geist Mono', monospace">id [PK]</tspan>. Staff attributes strictly live in <tspan font-family="'Geist Mono', monospace">users</tspan>.</text>
+
+        <text x="14" y="172" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" font-weight="600">✓ 3NF: No Transitive Dependencies</text>
+        <text x="14" y="190" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif">Non-key fields depend ONLY on the primary key.</text>
+        <text x="14" y="204" fill="#4f5d75" font-size="9.5" font-family="'Geist', sans-serif">Room rates, guest contact, and technician details are isolated.</text>
+
+        <rect x="14" y="218" width="332" height="20" rx="3" fill="#bf4520" fill-opacity="0.08"/>
+        <text x="20" y="232" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', monospace" font-weight="600">Zero Update, Insertion, or Deletion Anomalies.</text>
+      </g>
+
+      <!-- Cardinality and Reference Legend (Bottom Right) -->
+      <g transform="translate(880, 684)">
+        <rect width="340" height="250" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect width="340" height="34" rx="6 6 0 0" fill="#ececec"/>
+        <text x="14" y="22" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600">Referential Integrity &amp; Foreign Keys</text>
+        <line x1="0" y1="34" x2="340" y2="34" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- Legend Item 1 -->
+        <rect x="14" y="48" width="18" height="12" rx="2" fill="#2d3142"/>
+        <text x="23" y="57" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PK</text>
+        <text x="40" y="58" fill="#2d3142" font-size="10.5" font-family="'Geist', sans-serif" font-weight="500">Primary Key (Unique, Non-null Identifier)</text>
+
+        <!-- Legend Item 2 -->
+        <rect x="14" y="72" width="18" height="12" rx="2" fill="#4f5d75"/>
+        <text x="23" y="81" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">UQ</text>
+        <text x="40" y="82" fill="#2d3142" font-size="10.5" font-family="'Geist', sans-serif" font-weight="500">Unique Constraint (Email, Reference Codes)</text>
+
+        <!-- Legend Item 3 -->
+        <rect x="14" y="96" width="18" height="12" rx="2" fill="#bf4520"/>
+        <text x="23" y="105" fill="#ffffff" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">FK</text>
+        <text x="40" y="106" fill="#2d3142" font-size="10.5" font-family="'Geist', sans-serif" font-weight="500">Foreign Key (Referential link to Parent)</text>
+
+        <!-- Legend Item 4 -->
+        <line x1="14" y1="130" x2="34" y2="130" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="40" y="133" fill="#2d3142" font-size="10" font-family="'Geist', sans-serif"><tspan font-family="'Geist Mono', monospace" font-weight="600">ON DELETE CASCADE</tspan>: Child deleted if parent purged</text>
+
+        <!-- Legend Item 5 -->
+        <line x1="14" y1="154" x2="34" y2="154" stroke="#4f5d75" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="40" y="157" fill="#2d3142" font-size="10" font-family="'Geist', sans-serif"><tspan font-family="'Geist Mono', monospace" font-weight="600">ON DELETE SET NULL</tspan>: Retains ticket if staff leaves</text>
+
+        <!-- SQL Schema Script Link Box -->
+        <rect x="14" y="180" width="312" height="54" rx="4" fill="#fafafa" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="24" y="200" fill="#2d3142" font-size="9.5" font-family="'Geist', sans-serif" font-weight="600">Directly implements schema in:</text>
+        <text x="24" y="218" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace">hostel_db.sql (MySQL / MariaDB 8.x)</text>
+      </g>
+    </svg>

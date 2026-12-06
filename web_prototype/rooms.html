@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suites & Rates — Golden Homestay</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- Live Role Navigation Bar -->
+  <div class="demo-role-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i> Business Edition</span>
+      <span class="d-none d-md-inline text-light opacity-75">Switch Perspective:</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="index.html" class="btn-role" data-role="guest"><i class="fas fa-globe me-1"></i> Public Home</a>
+      <a href="rooms.html" class="btn-role active" data-role="rooms"><i class="fas fa-bed me-1"></i> Suites & Rates</a>
+      <a href="checkout.html" class="btn-role" data-role="checkout"><i class="fas fa-credit-card me-1"></i> Direct Checkout</a>
+      <a href="resident.html" class="btn-role" data-role="resident"><i class="fas fa-user-gear me-1"></i> Guest Portal</a>
+      <a href="profile.html" class="btn-role" data-role="profile"><i class="fas fa-id-card me-1"></i> Customer Profile</a>
+      <a href="staff.html" class="btn-role" data-role="staff"><i class="fas fa-tools me-1"></i> Staff Board</a>
+      <a href="admin.html" class="btn-role" data-role="admin"><i class="fas fa-shield-alt me-1"></i> Admin Management</a>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <i class="fas fa-hotel text-primary fa-lg"></i>
+        <span>Golden <span class="text-dark">Homestay</span> </span>
+      </a>
+      <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="rooms.html">Suites & Rates</a></li>
+          <li class="nav-item"><a class="nav-link" href="resident.html">Guest Portal</a></li>
+          <li class="nav-item"><a class="nav-link" href="admin.html">Management</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <!-- Clickable Customer Profile Badge -->
+                    <!-- Family Booking Cart Trigger -->
+          <button class="nav-cart-btn me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" title="Open Multi-Room Cart">
+            <i class="fas fa-cart-shopping"></i>
+            <span class="d-none d-sm-inline">Family Cart</span>
+            <span class="badge bg-danger rounded-pill cart-count-badge">2</span>
+          </button>
+<a href="profile.html" class="user-profile-badge" title="Click to view & edit your profile">
+            <div class="user-avatar-circle">AT</div>
+            <div class="d-none d-sm-block text-start lh-1">
+              <span class="fw-bold small d-block profile-display-name">Alex Tan</span>
+              <small class="text-muted" style="font-size:0.7rem;">Passenger Profile</small>
+            </div>
+            <i class="fas fa-angle-right text-muted small ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page Header -->
+  <section class="py-4 bg-white border-bottom">
+    <div class="container">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2 small">
+          <li class="breadcrumb-item"><a href="index.html" class="text-decoration-none">Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Suites & Rates</li>
+        </ol>
+      </nav>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+          <h2 class="fw-extrabold text-dark mb-1">Available Homestay Suites</h2>
+          <p class="text-muted mb-0 small">Choose your stay dates. Prices are calculated dynamically with 6% Service Tax (SST) and zero hidden deposit.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <select class="form-select form-select-sm" style="width: 170px;">
+            <option selected>All Suite Types</option>
+            <option>Deluxe Studio Suite</option>
+            <option>Twin Passenger Deluxe</option>
+            <option>Family Vacation Suite</option>
+          </select>
+          <select class="form-select form-select-sm" style="width: 150px;">
+            <option selected>Status: All</option>
+            <option>Available Only</option>
+            <option>Booked</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rooms Grid Section -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <!-- Room 101 -->
+        <div class="col-lg-4 col-md-6">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80" alt="Suite A-101">
+              <span class="badge badge-available position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Available</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite A-101</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Deluxe Studio Suite</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 180<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">En-suite private hot shower bath, king-size bed, 55" Smart TV with Netflix, balcony view, and high-speed Wi-Fi.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-user me-1"></i> 1-2 Guests</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-wind me-1"></i> Inverter AC</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-bath me-1"></i> Attached Bath</span>
+              </div>
+              <div class="mt-auto d-flex flex-column gap-2">
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline-custom flex-grow-1" data-bs-toggle="modal" data-bs-target="#roomModal101"><i class="fas fa-eye me-1"></i> Details</button>
+                  <button class="btn btn-primary-custom flex-grow-1" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="prepareBooking('Suite A-101', 'Deluxe Studio Suite', 180)"><i class="fas fa-bolt me-1"></i> Reserve</button>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="addToCart('Suite A-101', 'Deluxe Studio Suite', 180, '1-2 Guests', 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80')">
+                  <i class="fas fa-cart-plus me-1"></i> Add to Family Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Room 204 -->
+        <div class="col-lg-4 col-md-6">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=600&q=80" alt="Suite B-204">
+              <span class="badge badge-available position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Available</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite B-204</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Twin Passenger Deluxe</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 210<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">Spacious dual-bed layout tailored for vacation partners and traveling passengers, with kitchenette and private terrace.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-users me-1"></i> 2-3 Guests</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-snowflake me-1"></i> AC</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-mug-hot me-1"></i> Kitchenette</span>
+              </div>
+              <div class="mt-auto d-flex flex-column gap-2">
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline-custom flex-grow-1" data-bs-toggle="modal" data-bs-target="#roomModal101"><i class="fas fa-eye me-1"></i> Details</button>
+                  <button class="btn btn-primary-custom flex-grow-1" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="prepareBooking('Suite B-204', 'Twin Passenger Deluxe', 210)"><i class="fas fa-bolt me-1"></i> Reserve</button>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="addToCart('Suite B-204', 'Twin Passenger Deluxe', 210, '2-3 Guests', 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=600&q=80')">
+                  <i class="fas fa-cart-plus me-1"></i> Add to Family Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Room 302 -->
+        <div class="col-lg-4 col-md-6">
+          <div class="custom-card h-100 d-flex flex-column">
+            <div class="card-img-wrapper">
+              <img src="https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=600&q=80" alt="Suite C-302">
+              <span class="badge badge-occupied position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">Booked</span>
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded">Suite C-302</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h5 class="fw-bold text-dark mb-0">Family Vacation Retreat</h5>
+                <span class="text-primary fw-extrabold fs-5">RM 320<small class="text-muted fs-6 fw-normal">/night</small></span>
+              </div>
+              <p class="text-muted small mb-3">Two-bedroom holiday residence with complete dining area, microwave oven, refrigerator, and reserved parking.</p>
+              <div class="d-flex gap-2 mb-4 flex-wrap">
+                <span class="badge bg-light text-secondary border"><i class="fas fa-people-roof me-1"></i> 4-5 Guests</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-utensils me-1"></i> Kitchen</span>
+                <span class="badge bg-light text-secondary border"><i class="fas fa-square-parking me-1"></i> Parking</span>
+              </div>
+              <div class="mt-auto d-flex gap-2">
+                <button class="btn btn-outline-custom flex-grow-1" data-bs-toggle="modal" data-bs-target="#roomModal101"><i class="fas fa-eye me-1"></i> Details</button>
+                <button class="btn btn-secondary flex-grow-1 disabled" disabled><i class="fas fa-ban me-1"></i> Booked</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Booking & Calculation Modal (Requirement 2 & 3: Flexible Duration & Service Tax) -->
+  <div class="modal fade" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-calendar-plus me-2"></i>Configure Stay & Reserve</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <!-- Unit Summary Header -->
+          <div class="p-3 bg-light rounded mb-3 border">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted small">Selected Unit:</span>
+              <span class="fw-bold text-dark" id="modal-room-id">Suite A-101</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted small">Type:</span>
+              <span class="fw-semibold text-primary" id="modal-room-type">Deluxe Studio Suite</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted small">Nightly Rate:</span>
+              <span class="fw-bold text-dark" id="modal-room-price">RM 180.00 / night</span>
+            </div>
+          </div>
+
+          <form onsubmit="event.preventDefault(); proceedToDirectCheckout();">
+            <input type="hidden" id="room-price-val" value="180">
+
+            <!-- Stay Dates Selection -->
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Check-In Date</label>
+                <input type="date" id="booking-checkin" class="form-control" value="2026-11-15" onchange="handleDateRangeChange()" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Check-Out Date</label>
+                <input type="date" id="booking-checkout" class="form-control" value="2026-11-18" onchange="handleDateRangeChange()" required>
+              </div>
+            </div>
+
+            <!-- Price Breakdown Box (Requirement 3: Subtotal + Service Tax = Grand Total) -->
+            <div class="card border-primary border-opacity-25 bg-primary-subtle p-3 mb-4">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span>Calculated Stay Duration:</span>
+                <span class="fw-bold text-dark display-duration-nights">3 Nights</span>
+              </div>
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span>Accommodation Subtotal:</span>
+                <span class="fw-semibold text-dark display-subtotal">RM 540.00</span>
+              </div>
+              <div class="d-flex justify-content-between text-muted small mb-2">
+                <span>Service Tax (6% SST):</span>
+                <span class="fw-semibold text-dark display-service-tax">RM 32.40</span>
+              </div>
+              <div class="d-flex justify-content-between fw-extrabold text-dark fs-5 pt-2 border-top border-primary border-opacity-25">
+                <span>Grand Total Due:</span>
+                <span class="text-primary display-grand-total">RM 572.40</span>
+              </div>
+              <small class="text-muted mt-2"><i class="fas fa-shield-halved text-success me-1"></i> No security deposit collected. Payment confirms booking directly.</small>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary-custom py-2"><i class="fas fa-credit-card me-1"></i> Continue to Single Checkout</button>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-outline-primary flex-grow-1" onclick="addToCart(document.getElementById('modal-room-id').textContent, document.getElementById('modal-room-type').textContent, document.getElementById('room-price-val').value, '1-2 Guests'); bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();">
+                  <i class="fas fa-cart-plus me-1"></i> Add to Family Cart
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Details Lightbox Modal -->
+  <div class="modal fade" id="roomModal101" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-dark"><i class="fas fa-hotel text-primary me-2"></i>Deluxe Studio Suite — Suite A-101</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-4">
+            <div class="col-md-7">
+              <img src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80" class="img-fluid rounded shadow-sm mb-3" alt="Suite preview">
+              <p class="text-muted small">Modern fully air-conditioned homestay suite located on Level 1. Features panoramic sunset balcony, orthopedic king bed, smart digital door lock, soundproof glazing, and 500Mbps optical Wi-Fi.</p>
+              
+              <h6 class="fw-bold text-dark mb-2">Attached Predefined Facilities</h6>
+              <div class="d-flex flex-wrap gap-1 mb-2">
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-wind text-primary me-1"></i> Inverter Aircond</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-bed text-primary me-1"></i> King Size Bed</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-wifi text-primary me-1"></i> 500Mbps Wi-Fi</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-tv text-primary me-1"></i> 55" Smart TV</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-bath text-primary me-1"></i> Private Bathroom</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-shower text-primary me-1"></i> Hot Water Shower</span>
+                <span class="badge bg-light text-dark border p-2"><i class="fas fa-square-parking text-primary me-1"></i> Reserved Parking</span>
+              </div>
+            </div>
+            <div class="col-md-5">
+              <h6 class="fw-bold text-dark mb-3">Suite Specifications</h6>
+              <ul class="list-unstyled small mb-4">
+                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Capacity:</strong> 1-2 Guests</li>
+                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Dimensions:</strong> 240 sq.ft</li>
+                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Air Conditioning:</strong> Daikin 1.5 HP Inverter</li>
+                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Work Station:</strong> High-speed laptop desk</li>
+                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Check-In Style:</strong> Self Keyless PIN Lock</li>
+              </ul>
+              <div class="p-3 bg-light rounded text-center mb-3">
+                <span class="text-muted small d-block">Starting Nightly Rate</span>
+                <span class="fs-4 fw-extrabold text-primary">RM 180.00 / night</span>
+              </div>
+              <button class="btn btn-primary-custom w-100" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="prepareBooking('Suite A-101', 'Deluxe Studio Suite', 180)">
+                <i class="fas fa-bolt me-1"></i> Reserve This Suite
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    function prepareBooking(roomId, roomType, price) {
+      document.getElementById('modal-room-id').textContent = roomId;
+      document.getElementById('modal-room-type').textContent = roomType;
+      document.getElementById('modal-room-price').textContent = `RM ${price.toFixed(2)} / night`;
+      document.getElementById('room-price-val').value = price;
+      recalculateBookingSummary();
+    }
+
+    // Direct continuation to Checkout (Requirement 4 & 8)
+    function proceedToDirectCheckout() {
+      const roomId = document.getElementById('modal-room-id').textContent;
+      const price = document.getElementById('room-price-val').value;
+      const checkin = document.getElementById('booking-checkin').value;
+      const checkout = document.getElementById('booking-checkout').value;
+      
+      showToast('Proceeding directly to payment checkout...', 'info');
+      setTimeout(() => {
+        window.location.href = `checkout.html?room=${encodeURIComponent(roomId)}&price=${price}&checkin=${checkin}&checkout=${checkout}`;
+      }, 500);
+    }
+  </script>
+
+  <!-- Multi-Room Booking Cart Offcanvas (Family & Group Stays) -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel" style="width: 440px; max-width: 90vw;">
+    <div class="offcanvas-header bg-light border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fas fa-cart-flatbed-suitcase text-primary fa-lg"></i>
+        <h5 class="offcanvas-title fw-bold text-dark" id="cartOffcanvasLabel">Family Booking Cart</h5>
+        <span class="badge bg-primary rounded-pill cart-count-badge">2</span>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-4">
+      
+
+      <!-- Empty State -->
+      <div id="cart-empty-state" class="text-center py-5 d-none">
+        <div class="stat-icon bg-light text-muted mx-auto mb-3" style="width:60px; height:60px; font-size:1.5rem;">
+          <i class="fas fa-cart-arrow-down"></i>
+        </div>
+        <h6 class="fw-bold text-dark">Your booking cart is empty</h6>
+        <p class="text-muted small mb-3">Browse our suites and click "Add to Cart" to book multiple rooms for your family.</p>
+        <a href="rooms.html" class="btn btn-primary-custom btn-sm">Browse Available Suites</a>
+      </div>
+
+      <!-- Cart Items Container -->
+      <div id="cart-items-container" class="flex-grow-1 overflow-auto pe-1">
+        <!-- Rendered dynamically by BookingCart.renderOffcanvas() -->
+      </div>
+
+      <!-- Cart Summary & Actions (Requirement 4: Distinct Colors) -->
+      <div id="cart-summary-box" class="pt-3 border-top mt-auto">
+        <div class="cart-summary-wrapper">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="cart-detail-pill-rooms" id="cart-rooms-count-label"><i class="fas fa-bed me-1"></i> 2 Rooms (Up to 5 Guests)</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle small fw-semibold"><i class="fas fa-check-circle me-1"></i> Ready</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Combined Subtotal:</span>
+            <span class="cart-detail-subtotal" id="cart-subtotal-val">RM 1,170.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="text-muted small">Service Tax (6% SST):</span>
+            <span class="cart-detail-tax" id="cart-tax-val">RM 70.20</span>
+          </div>
+        </div>
+
+        <div class="cart-overall-total-box mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="text-muted small text-uppercase fw-bold d-block" style="font-size:0.7rem; letter-spacing:0.5px;">Overall Grand Total</span>
+            <div class="cart-overall-amount" id="cart-total-val">RM 1,240.20</div>
+          </div>
+          <span class="badge bg-primary text-white px-3 py-2 rounded-pill small"><i class="fas fa-tag me-1"></i> Best Rate</span>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="button" id="cart-checkout-btn" class="btn btn-primary-custom py-2 fw-bold" onclick="proceedCartToCheckout()">
+            <i class="fas fa-credit-card me-2"></i> Book All Rooms (Checkout)
+          </button>
+          <div class="d-flex justify-content-between align-items-center pt-1">
+            <button type="button" class="btn btn-link text-muted btn-sm p-0 text-decoration-none" onclick="BookingCart.clear()">
+              <i class="fas fa-trash-can me-1"></i> Clear Cart
+            </button>
+            <a href="rooms.html" class="btn btn-link text-primary btn-sm p-0 text-decoration-none">
+              <i class="fas fa-plus me-1"></i> Add More Rooms
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+
+</body>
+</html>

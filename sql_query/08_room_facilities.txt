@@ -1,0 +1,42 @@
+-- =============================================================================
+-- Table 08: ROOM_FACILITIES (Tier 2 - Junction Entity: ROOM <-> FACILITIES)
+-- Foreign Keys:
+--   - room_id REFERENCES room(room_id)
+--   - facility_id REFERENCES facilities(facility_id)
+-- Prerequisites: room and facilities tables must be populated first!
+-- =============================================================================
+
+DROP TABLE IF EXISTS `room_facilities`;
+CREATE TABLE `room_facilities` (
+  `room_id` VARCHAR(4) NOT NULL,
+  `facility_id` VARCHAR(4) NOT NULL,
+  `quantity` INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (`room_id`, `facility_id`),
+  CONSTRAINT `chk_rf_quantity` CHECK (`quantity` > 0 AND `quantity` <= 99),
+  CONSTRAINT `fk_rf_room` FOREIGN KEY (`room_id`)
+    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rf_facility` FOREIGN KEY (`facility_id`)
+    REFERENCES `facilities` (`facility_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Insert Query
+-- Requires room_ids ('R101', 'R102', 'R201', 'R202', 'R301') and facility_ids ('F001'..'F006')
+INSERT INTO `room_facilities` (`room_id`, `facility_id`, `quantity`) VALUES
+('R101', 'F001', 1),
+('R101', 'F002', 1),
+('R101', 'F003', 1),
+('R102', 'F001', 1),
+('R102', 'F002', 1),
+('R102', 'F003', 1),
+('R201', 'F001', 1),
+('R201', 'F002', 1),
+('R201', 'F003', 2),
+('R201', 'F004', 1),
+('R202', 'F001', 1),
+('R202', 'F002', 1),
+('R202', 'F003', 2),
+('R301', 'F001', 2),
+('R301', 'F002', 1),
+('R301', 'F004', 1),
+('R301', 'F005', 1),
+('R301', 'F006', 1);
