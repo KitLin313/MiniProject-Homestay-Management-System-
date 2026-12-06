@@ -185,6 +185,21 @@
     text-decoration: none;
 }
 
+a.user_profile_link {
+    padding: 4px 12px 4px 6px;
+    border-radius: 9999px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    transition: all 0.18s ease;
+}
+
+a.user_profile_link:hover,
+a.user_profile_link.is_active {
+    border-color: #38bdf8;
+    background: #f0f9ff;
+    box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.35);
+}
+
 .profile_avatar {
     width: 36px;
     height: 36px;

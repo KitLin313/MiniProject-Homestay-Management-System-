@@ -16,7 +16,7 @@
         $defaultInitials = "KM";
     } elseif ($isLoggedIn) {
         $userName = $_SESSION["name"] ?? "Alice Johnson";
-        $userRoleSubtitle = "Passenger Profile";
+        $userRoleSubtitle = "Active Profile";
         $avatarClass = "avatar_customer";
         $defaultInitials = "AJ";
     } else {
@@ -57,18 +57,19 @@
                     <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
                     <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Suites &amp; Rates</a>
                     <a href="/Mini_Project/Homestay/public/resident.php" class="nav_link <?= ($currentPage === 'resident') ? 'active' : '' ?>">Guest Portal</a>
+                    <a href="/Mini_Project/Homestay/public/profile.php" class="nav_link <?= ($currentPage === 'profile') ? 'active' : '' ?>">My Profile</a>
                     <a href="/Mini_Project/Homestay/public/checkout.php" class="nav_link <?= ($currentPage === 'checkout') ? 'active' : '' ?>">Checkout</a>
                 </nav>
 
                 <!-- Mobile only: Profile & Logout inside the dropdown -->
                 <div class="mobile_user_actions">
-                    <div class="user_profile">
+                    <a href="/Mini_Project/Homestay/public/profile.php" class="user_profile user_profile_link <?= ($currentPage === 'profile') ? 'is_active' : '' ?>">
                         <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
                         <div class="profile_details">
                             <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
                             <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
                         </div>
-                    </div>
+                    </a>
                     <a href="/Mini_Project/Homestay/public/index.php?action=logout" class="logout_btn" title="Logout" style="text-decoration: none;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
                             <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z" />
@@ -170,13 +171,23 @@
 
                 <!-- Desktop User Profile & Logout -->
                 <div class="desktop_user_actions">
-                    <div class="user_profile">
-                        <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
-                        <div class="profile_details">
-                            <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
-                            <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                    <?php if ($role === "customer"): ?>
+                        <a href="/Mini_Project/Homestay/public/profile.php" class="user_profile user_profile_link <?= ($currentPage === 'profile') ? 'is_active' : '' ?>" title="Open My Profile &amp; Security">
+                            <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                            <div class="profile_details">
+                                <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                                <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                            </div>
+                        </a>
+                    <?php else: ?>
+                        <div class="user_profile">
+                            <div class="profile_avatar <?= $avatarClass ?>"><?= $userInitials ?></div>
+                            <div class="profile_details">
+                                <span class="profile_name"><?= htmlspecialchars($userName) ?></span>
+                                <small class="profile_role"><?= htmlspecialchars($userRoleSubtitle) ?></small>
+                            </div>
                         </div>
-                    </div>
+                    <?php endif; ?>
 
                     <a href="/Mini_Project/Homestay/public/index.php?action=logout" class="logout_btn" title="Logout" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">

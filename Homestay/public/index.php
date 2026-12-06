@@ -14,7 +14,7 @@
         header("Location: " . $redirect);
         exit;
     }
-
+    
     // Initialize guest state if no session exists
     if (!isset($_SESSION["log_in"])) {
         $_SESSION["log_in"] = false;
