@@ -34,7 +34,7 @@ include(__DIR__ . '/layouts/header.php');
         </div>
 
         <?php if ($mcError): ?>
-            <div class="mc-empty-state">The MC review list will appear once the database upgrade has been applied.</div>
+            <div class="mc-empty-state">MC requests could not be loaded. Please try again later.</div>
         <?php elseif (!$mcRequests): ?>
             <div class="mc-empty-state"><i class="fa-solid fa-circle-check"></i><strong>No MC requests found.</strong></div>
         <?php else: ?>

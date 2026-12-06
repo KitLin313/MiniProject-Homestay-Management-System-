@@ -19,9 +19,10 @@ try {
     $staffRepository = new StaffRepository($conn);
     $staffProfile = $staffRepository->getStaffByUserId(trim((string)$_SESSION['user_id']));
 } catch (Throwable $e) {
+    error_log('Staff board could not be loaded: ' . $e->getMessage());
     http_response_code(503);
     $staffProfile = null;
-    $staffLoadError = 'The staff board could not connect to the database.';
+    $staffLoadError = 'The staff board could not be loaded. Please try again later.';
 }
 
 if (!$staffProfile && !isset($staffLoadError)) {
@@ -90,7 +91,11 @@ if ($staffProfile && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
     } catch (Throwable $e) {
         if ($movedFilePath && is_file($movedFilePath)) unlink($movedFilePath);
-        $_SESSION['staff_flash'] = ['type' => 'error', 'message' => $e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'Unable to save the staff update. Please try again.'];
+        error_log('Staff update failed: ' . $e->getMessage());
+        $message = $e instanceof mysqli_sql_exception
+            ? 'Unable to save the staff update. Please try again.'
+            : ($e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'Unable to save the staff update. Please try again.');
+        $_SESSION['staff_flash'] = ['type' => 'error', 'message' => $message];
     }
     header('Location: ' . $redirectUrl);
     exit;
@@ -111,7 +116,8 @@ if ($staffProfile) {
         $upcomingSchedules = $staffRepository->getUpcomingSchedules($staffId);
         $leaveRequests = $staffRepository->getLeaveRequests($staffId);
     } catch (Throwable $e) {
-        $staffLoadError = 'Some staff board data could not be loaded. Run the staff module database upgrade and retry.';
+        error_log('Staff board data could not be loaded: ' . $e->getMessage());
+        $staffLoadError = 'Some staff board information could not be loaded. Please refresh the page or try again later.';
     }
 }
 

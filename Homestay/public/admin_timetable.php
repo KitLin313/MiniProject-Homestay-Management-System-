@@ -72,9 +72,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         header('Location: /Mini_Project/Homestay/public/admin_timetable.php?week=' . $redirectWeek->format('Y-m-d'));
         exit;
     } catch (Throwable $e) {
+        error_log('Staff timetable update failed: ' . $e->getMessage());
         $_SESSION['admin_timetable_flash'] = [
             'type' => 'error',
-            'message' => $e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'Unable to save the shift. Please try again.'
+            'message' => $e instanceof mysqli_sql_exception
+                ? 'Unable to save the shift. Please try again.'
+                : ($e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'Unable to save the shift. Please try again.')
         ];
         $postedDate = trim((string)($_POST['shift_date'] ?? $weekStart));
         $redirectDate = DateTime::createFromFormat('!Y-m-d', $postedDate);
@@ -95,7 +98,8 @@ $timetableSchemaError = null;
 try {
     $assignments = $repository->getWeekAssignments($weekStart, $weekEnd);
 } catch (Throwable $e) {
-    $timetableSchemaError = 'Apply database/admin_timetable_upgrade.sql and database/admin_timetable_24_hour_upgrade.sql in phpMyAdmin to enable shift duty zones and overnight shifts.';
+    error_log('Staff timetable could not be loaded: ' . $e->getMessage());
+    $timetableSchemaError = 'The staff timetable could not be loaded. Please refresh the page or try again later.';
 }
 $currentWeekLabel = $weekDate->format('d M') . ' – ' . $weekEndDate->format('d M Y');
 $shiftRows = [

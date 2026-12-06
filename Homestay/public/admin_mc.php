@@ -39,7 +39,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             throw new InvalidArgumentException('Choose a valid review action.');
         }
     } catch (Throwable $e) {
-        $_SESSION['admin_mc_flash'] = ['type' => 'error', 'message' => $e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'The MC request could not be updated. Please retry.'];
+        error_log('MC approval update failed: ' . $e->getMessage());
+        $message = $e instanceof mysqli_sql_exception
+            ? 'The MC request could not be updated. Please try again.'
+            : ($e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'The MC request could not be updated. Please try again.');
+        $_SESSION['admin_mc_flash'] = ['type' => 'error', 'message' => $message];
     }
     header('Location: /Mini_Project/Homestay/public/admin_mc.php');
     exit;
@@ -60,7 +64,8 @@ try {
     }
     unset($request);
 } catch (Throwable $e) {
-    $mcError = 'Apply database/admin_mc_replacement_upgrade.sql in phpMyAdmin before using MC approvals.';
+    error_log('MC requests could not be loaded: ' . $e->getMessage());
+    $mcError = 'MC requests could not be loaded. Please refresh the page or try again later.';
 }
 
 $pendingCount = count(array_filter($mcRequests, static fn($request) => $request['review_status'] === 'PENDING'));
