@@ -676,7 +676,7 @@ if (checkoutForm) {
         }
 
         const amount = Number(checkoutForm.elements.grand_total.value || 0).toFixed(2);
-        const methodLabel = `Card ending in ${document.getElementById('input_cardnumber').value.replace(/\D/g, '').slice(-4)}`;
+        const methodLabel = 'Credit Card';
         const guestName = document.getElementById('input_cardholder').value.trim();
         const checkIn = checkoutForm.elements.check_in_date.value;
         const nights = Number(checkoutForm.elements.duration_nights.value || 1);
@@ -823,9 +823,6 @@ function updateCheckoutDatesAndDuration() {
     if (subtotalDisp) subtotalDisp.textContent = `RM ${newSubtotal.toFixed(2)}`;
     if (taxDisp) taxDisp.textContent = `RM ${newTax.toFixed(2)}`;
     if (grandtotalDisp) grandtotalDisp.textContent = `RM ${newGrandTotal.toFixed(2)}`;
-    const qrAmountDisp = document.getElementById('checkout-qr-amount');
-    if (qrAmountDisp) qrAmountDisp.textContent = `RM ${newGrandTotal.toFixed(2)}`;
-
     const keyReturnDateEl = document.getElementById('checkout-key-return-date');
     if (keyReturnDateEl) keyReturnDateEl.textContent = checkOutStr;
 
