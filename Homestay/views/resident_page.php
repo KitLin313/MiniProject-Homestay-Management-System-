@@ -481,9 +481,13 @@ include(__DIR__ . "/layouts/header.php");
                                             </span>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="btn-secondary-custom" style="padding: 4px 8px; font-size: 0.75rem;" onclick="alert('Downloading official receipt PDF for TXN-<?= htmlspecialchars($pay['payment_id']) ?>...')">
-                                                <i class="fas fa-download"></i>
-                                            </button>
+                                            <?php if ($payStatusNorm === 'PAID'): ?>
+                                                <a href="/Mini_Project/Homestay/public/receipt.php?payment_id=<?= urlencode((string)$pay['payment_id']) ?>" target="_blank" rel="noopener" class="btn-secondary-custom" style="display: inline-block; padding: 4px 8px; font-size: 0.75rem;" aria-label="View receipt for TXN-<?= htmlspecialchars($pay['payment_id'], ENT_QUOTES, 'UTF-8') ?>" title="View receipt">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            <?php else: ?>
+                                                <span style="color: #94a3b8;">—</span>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

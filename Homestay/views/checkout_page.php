@@ -457,6 +457,18 @@ include(__DIR__ . "/layouts/header.php");
                     </span>
                 </div>
 
+                <div class="confirm-stay-grid" style="margin-top: 14px;">
+                    <div>
+                        <div class="confirm-detail-label">Transaction ID</div>
+                        <div class="confirm-detail-value"><?= htmlspecialchars((string)($bookingResult['payment_id'] ?? '')) ?></div>
+                    </div>
+                    <div>
+                        <div class="confirm-detail-label">Payment Details</div>
+                        <div class="confirm-detail-value"><?= htmlspecialchars((string)($confirmedSummary['payment_method'] ?? 'Card')) ?></div>
+                        <div class="confirm-detail-meta"><?= !empty($confirmedSummary['payment_datetime']) ? date('d M Y, h:i A', strtotime($confirmedSummary['payment_datetime'])) : '' ?></div>
+                    </div>
+                </div>
+
                 <div class="confirm-stay-grid">
                     <div>
                         <div class="confirm-detail-label">Stay Schedule</div>
@@ -513,6 +525,9 @@ include(__DIR__ . "/layouts/header.php");
                 </a>
                 <a href="/Mini_Project/Homestay/public/resident.php" class="btn-primary-checkout">
                     <i class="fas fa-calendar-check"></i> Resident Portal
+                </a>
+                <a href="/Mini_Project/Homestay/public/receipt.php?payment_id=<?= urlencode((string)($bookingResult['payment_id'] ?? '')) ?>" target="_blank" rel="noopener" class="btn-secondary-custom confirm-receipt-action">
+                    <i class="fas fa-eye"></i> View Receipt
                 </a>
             </div>
         </div>
