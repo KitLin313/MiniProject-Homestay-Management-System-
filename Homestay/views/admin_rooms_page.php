@@ -73,11 +73,11 @@
     include(__DIR__ . "/layouts/header.php");
 ?>
 
-<main class="admin-rooms-page" style="flex: 1; padding: 28px 16px; max-width: 1320px; margin: 0 auto; width: 100%;">
+<main class="admin-rooms-page">
 
     <!-- Admin KPI Overview Ribbon -->
     <div class="admin-stats-ribbon">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+        <div class="admin-stats-grid">
             <!-- Widget 1: Total Accommodations -->
             <div class="stat-widget">
                 <div class="stat-icon icon-primary">
@@ -149,8 +149,8 @@
                     Create new accommodation units, attach predefined catalog facilities by category, update rates, and manage booking availability.
                 </span>
             </div>
-            <div>
-                <button type="button" class="btn btn-primary" onclick="openAddRoomModal()" style="background-color: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.875rem; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 2px 4px rgba(37,99,235,0.2);">
+            <div class="admin-card-header-action">
+                <button type="button" class="btn btn-primary btn-add-room" onclick="openAddRoomModal()">
                     <i class="fas fa-plus"></i> Add Accommodation Unit
                 </button>
             </div>
@@ -244,7 +244,7 @@
                         ?>
                         <tr id="room-row-<?= $rId ?>" data-status="<?= $rStatus ?>" data-type="<?= htmlspecialchars(strtolower($rType)) ?>">
                             <!-- Unit & Name -->
-                            <td>
+                            <td class="room-cell-unit" data-label="Unit">
                                 <div class="room-unit-cell">
                                     <img src="<?= htmlspecialchars($resolvedThumb) ?>" 
                                          alt="<?= htmlspecialchars($rName) ?>" 
@@ -258,25 +258,25 @@
                             </td>
 
                             <!-- Suite Type (Centered) -->
-                            <td class="col-center">
+                            <td class="col-center room-cell-type" data-label="Suite Type">
                                 <span class="suite-type-badge"><?= htmlspecialchars($rType) ?></span>
                             </td>
 
                             <!-- Capacity (Centered) -->
-                            <td class="col-center">
+                            <td class="col-center room-cell-capacity" data-label="Capacity">
                                 <span style="color: #475569; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
                                     <i class="fas fa-user-group text-muted"></i> <?= $rCap ?> Pax
                                 </span>
                             </td>
 
                             <!-- Nightly Rate (Centered) -->
-                            <td class="col-center">
+                            <td class="col-center room-cell-rate" data-label="Nightly Rate">
                                 <span style="font-weight: 700; color: #0f172a;">RM <?= number_format($rPrice, 2) ?></span>
-                                <span style="font-size: 0.72rem; color: #64748b; display: block;">/ night</span>
+                                <span class="room-rate-unit" style="font-size: 0.72rem; color: #64748b; display: block;">/ night</span>
                             </td>
 
                             <!-- Status Badge (Centered) -->
-                            <td class="col-center" id="status-cell-<?= $rId ?>">
+                            <td class="col-center room-cell-status" id="status-cell-<?= $rId ?>" data-label="Status">
                                 <?php if ($rStatus === 'available'): ?>
                                     <span class="badge badge-available">
                                         <i class="fas fa-check-circle"></i> Available
@@ -293,7 +293,7 @@
                             </td>
 
                             <!-- Attached Facilities (Color-Coded Micro-Chips) -->
-                            <td>
+                            <td class="room-cell-facilities" data-label="Attached Facilities">
                                 <div class="facility-badges-wrapper">
                                     <?php if (empty($rFacilities)): ?>
                                         <span class="facility-pill-empty">
@@ -318,7 +318,7 @@
                             </td>
 
                             <!-- Actions -->
-                            <td style="text-align: right;">
+                            <td class="room-cell-actions" data-label="Actions" style="text-align: right;">
                                 <div class="action-btn-group">
                                     <!-- Toggle Maintenance Button -->
                                     <?php if ($rStatus === 'maintenance'): ?>
@@ -370,7 +370,7 @@
 <!-- =========================================================================
      MODAL 1: ADD ACCOMMODATION UNIT (Category Filterable Catalog)
      ========================================================================= -->
-<div class="room_modal_overlay" id="addRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'addRoomModalOverlay')">
+<div class="room_modal_overlay admin-room-modal" id="addRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'addRoomModalOverlay')">
     <div class="room_modal_card modal_lg" style="max-height: 90vh; display: flex; flex-direction: column;">
         
         <div class="modal_header" style="background-color: #2563eb; flex-shrink: 0;">
@@ -381,10 +381,10 @@
         </div>
 
         <form id="addRoomForm" onsubmit="submitAddRoom(event)" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
-            <div class="modal_body" style="padding: 24px; overflow-y: auto; flex: 1;">
+            <div class="modal_body">
                 
                 <!-- Room Identification -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                <div class="admin-modal-grid">
                     <div>
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Unit Number / ID <span style="color: #ef4444;">*</span>
@@ -421,7 +421,7 @@
                 </div>
 
                 <!-- Rates & Status -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                <div class="admin-modal-grid">
                     <div>
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Nightly Rate (RM) <span style="color: #ef4444;">*</span>
@@ -515,7 +515,7 @@
 
             </div>
 
-            <div class="modal_footer" style="padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; flex-shrink: 0;">
+            <div class="modal_footer">
                 <button type="button" class="btn" onclick="closeAdminModal('addRoomModalOverlay')" style="padding: 8px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 600; cursor: pointer;">
                     Cancel
                 </button>
@@ -531,7 +531,7 @@
 <!-- =========================================================================
      MODAL 2: EDIT ACCOMMODATION UNIT (Pre-filled with attached facilities)
      ========================================================================= -->
-<div class="room_modal_overlay" id="editRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'editRoomModalOverlay')">
+<div class="room_modal_overlay admin-room-modal" id="editRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'editRoomModalOverlay')">
     <div class="room_modal_card modal_lg" style="max-height: 90vh; display: flex; flex-direction: column;">
         
         <div class="modal_header" style="background-color: #0f172a; flex-shrink: 0;">
@@ -544,10 +544,10 @@
         <form id="editRoomForm" onsubmit="submitEditRoom(event)" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
             <input type="hidden" id="edit_room_id" value="">
 
-            <div class="modal_body" style="padding: 24px; overflow-y: auto; flex: 1;">
+            <div class="modal_body">
                 
                 <!-- Identification -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                <div class="admin-modal-grid">
                     <div>
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Unit Number / ID <span style="color: #ef4444;">*</span>
@@ -584,7 +584,7 @@
                 </div>
 
                 <!-- Rates & Status -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                <div class="admin-modal-grid">
                     <div>
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Nightly Rate (RM) <span style="color: #ef4444;">*</span>
@@ -678,7 +678,7 @@
 
             </div>
 
-            <div class="modal_footer" style="padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; flex-shrink: 0;">
+            <div class="modal_footer">
                 <button type="button" class="btn" onclick="closeAdminModal('editRoomModalOverlay')" style="padding: 8px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 600; cursor: pointer;">
                     Cancel
                 </button>
@@ -694,7 +694,7 @@
 <!-- =========================================================================
      MODAL 3: DELETE CONFIRMATION DIALOG
      ========================================================================= -->
-<div class="room_modal_overlay" id="deleteRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'deleteRoomModalOverlay')">
+<div class="room_modal_overlay admin-room-modal" id="deleteRoomModalOverlay" onclick="closeAdminModalOnBackdrop(event, 'deleteRoomModalOverlay')">
     <div class="room_modal_card" style="max-width: 480px;">
         <div class="modal_header" style="background-color: #dc2626;">
             <h4 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
@@ -702,7 +702,7 @@
             </h4>
             <button type="button" class="modal_close_btn" onclick="closeAdminModal('deleteRoomModalOverlay')">&times;</button>
         </div>
-        <div class="modal_body" style="padding: 24px;">
+        <div class="modal_body">
             <p style="color: #1e293b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 12px;">
                 Are you sure you want to remove <strong id="delete-room-name-display">this room</strong> (ID: <span id="delete-room-id-display"></span>) from active homestay inventory?
             </p>
@@ -713,7 +713,7 @@
                 <i class="fas fa-info-circle me-1"></i> Removing a unit will detach all assigned facilities. If future guest reservations exist, the system will prevent deletion to preserve booking records.
             </p>
         </div>
-        <div class="modal_footer" style="padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa;">
+        <div class="modal_footer">
             <button type="button" class="btn" onclick="closeAdminModal('deleteRoomModalOverlay')" style="padding: 8px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 600; cursor: pointer;">
                 Cancel
             </button>
