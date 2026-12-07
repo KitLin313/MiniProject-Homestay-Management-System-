@@ -39,6 +39,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (!hash_equals((string)($_SESSION['admin_timetable_csrf'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) {
             throw new RuntimeException('The form expired. Refresh the page and try again.');
         }
+        $action = trim((string)($_POST['action'] ?? 'save'));
+        if ($action === 'delete') {
+            $scheduleId = trim((string)($_POST['schedule_id'] ?? ''));
+            $oldStaffId = trim((string)($_POST['old_staff_id'] ?? ''));
+            $date = trim((string)($_POST['shift_date'] ?? $weekStart));
+            $repository->deleteAssignment($scheduleId, $oldStaffId);
+            $_SESSION['admin_timetable_flash'] = ['type' => 'success', 'message' => 'Shift assignment deleted.'];
+            $redirectWeek = DateTime::createFromFormat('!Y-m-d', $date) ?: clone $weekDate;
+            $redirectWeek->modify('monday this week');
+            header('Location: /Mini_Project/Homestay/public/admin_timetable.php?week=' . $redirectWeek->format('Y-m-d'));
+            exit;
+        }
+        if ($action !== 'save') throw new InvalidArgumentException('Choose a valid shift action.');
         $scheduleId = trim((string)($_POST['schedule_id'] ?? ''));
         $oldStaffId = trim((string)($_POST['old_staff_id'] ?? ''));
         $staffId = trim((string)($_POST['staff_id'] ?? ''));
@@ -89,7 +102,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $currentPage = 'admin_timetable';
-  $pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=4';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=6';
 $flash = $_SESSION['admin_timetable_flash'] ?? null;
 unset($_SESSION['admin_timetable_flash']);
 $staffMembers = $repository->getStaffMembers();

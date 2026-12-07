@@ -50,6 +50,34 @@ class StaffTimetableRepository {
         return $rows;
     }
 
+    /** Remove one staff assignment and delete its schedule row when no assignments remain. */
+    public function deleteAssignment(string $scheduleId, string $staffId): void {
+        $scheduleId = trim($scheduleId);
+        $staffId = trim($staffId);
+        if ($scheduleId === '' || $staffId === '') {
+            throw new InvalidArgumentException('The selected shift assignment is invalid. Refresh and try again.');
+        }
+
+        $this->conn->begin_transaction();
+        try {
+            $delete = $this->conn->prepare('DELETE FROM staff_scheduling WHERE schedule_id = ? AND staff_id = ?');
+            $delete->bind_param('ss', $scheduleId, $staffId);
+            $delete->execute();
+            $deleted = $delete->affected_rows === 1;
+            $delete->close();
+            if (!$deleted) throw new InvalidArgumentException('The selected shift assignment no longer exists. Refresh and try again.');
+
+            $cleanup = $this->conn->prepare('DELETE sc FROM schedules sc LEFT JOIN staff_scheduling ss ON ss.schedule_id = sc.schedule_id WHERE sc.schedule_id = ? AND ss.schedule_id IS NULL');
+            $cleanup->bind_param('s', $scheduleId);
+            $cleanup->execute();
+            $cleanup->close();
+            $this->conn->commit();
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
     /** Create or edit one staff-to-schedule assignment without changing other staff on a shared schedule. */
     public function saveAssignment(?string $scheduleId, string $oldStaffId, string $staffId, string $date, string $startTime, string $endTime, string $dutyZone): string {
         $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
@@ -83,6 +111,20 @@ class StaffTimetableRepository {
         $endForDb = $endTime . ':00';
         $scheduleId = $scheduleId !== null ? trim($scheduleId) : '';
         $oldStaffId = trim($oldStaffId);
+
+        $shiftEndDate = $shiftDuration + $startMinutes >= 1440
+            ? (clone $dateObject)->modify('+1 day')->format('Y-m-d')
+            : $dateForDb;
+        $leaveCheck = $this->conn->prepare("SELECT leave_id FROM leave_request
+            WHERE staff_id = ? AND (admin_id IS NULL OR status = 1)
+              AND start_date <= ? AND end_date >= ? LIMIT 1");
+        $leaveCheck->bind_param('sss', $staffId, $shiftEndDate, $dateForDb);
+        $leaveCheck->execute();
+        $hasLeaveConflict = (bool)$leaveCheck->get_result()->fetch_assoc();
+        $leaveCheck->close();
+        if ($hasLeaveConflict) {
+            throw new InvalidArgumentException('This staff member has a pending or approved leave request during this shift.');
+        }
 
         $this->conn->begin_transaction();
         try {

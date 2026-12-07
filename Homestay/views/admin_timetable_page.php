@@ -147,7 +147,8 @@ include(__DIR__ . '/layouts/header.php');
 
                 <footer class="timetable-modal-actions">
                     <button type="button" class="timetable-cancel-button" onclick="closeShiftDialog()">Cancel</button>
-                    <button type="submit" class="timetable-primary-button" id="shiftSubmitButton"><i class="fa-solid fa-floppy-disk"></i> Save Shift</button>
+                    <button type="submit" class="timetable-primary-button" id="shiftSubmitButton" name="action" value="save"><i class="fa-solid fa-floppy-disk"></i> Save Shift</button>
+                    <button type="submit" class="timetable-delete-button" id="shiftDeleteButton" name="action" value="delete" formnovalidate hidden aria-label="Delete shift" title="Delete shift" onclick="return confirm('Delete this shift assignment?')"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 </footer>
             </form>
         <?php endif; ?>
@@ -162,9 +163,11 @@ function openShiftDialog(card = null) {
     const oldStaffId = document.getElementById('shift_old_staff_id');
     const title = document.getElementById('shiftModalTitle');
     const button = document.getElementById('shiftSubmitButton');
+    const deleteButton = document.getElementById('shiftDeleteButton');
     const form = modal.querySelector('form');
     if (!form) return;
     if (card) {
+        deleteButton.hidden = false;
         scheduleId.value = card.dataset.scheduleId || '';
         oldStaffId.value = card.dataset.staffId || '';
         document.getElementById('shift_date').value = card.dataset.date || '';
@@ -180,6 +183,7 @@ function openShiftDialog(card = null) {
         title.innerHTML = '<i class="fa-solid fa-calendar-plus"></i> Edit Staff Shift Assignment';
         button.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Update Timetable';
     } else {
+        deleteButton.hidden = true;
         form.reset();
         scheduleId.value = '';
         oldStaffId.value = '';

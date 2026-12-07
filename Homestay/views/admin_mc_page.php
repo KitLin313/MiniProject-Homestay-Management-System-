@@ -102,7 +102,7 @@ include(__DIR__ . '/layouts/header.php');
                                 <option value="">Select available staff</option>
                                 <?php foreach ($shift['available_staff'] as $candidate): ?><option value="<?= $escapeMc($candidate['staff_id']) ?>"><?= $escapeMc($candidate['name']) ?><?= $candidate['position'] ? ' · ' . $escapeMc($candidate['position']) : '' ?></option><?php endforeach; ?>
                             </select>
-                            <?php if (!$shift['available_staff']): ?><small class="mc-no-candidates">No staff are currently available for this shift.</small><?php endif; ?>
+                            <?php if (!$shift['available_staff']): ?><small class="mc-no-candidates">No replacement staff are available. Staff with overlapping shifts or pending or approved leave cannot be selected.</small><?php endif; ?>
                         </label>
                     <?php endforeach; ?>
                 <?php endif; ?>
