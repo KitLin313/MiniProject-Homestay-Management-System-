@@ -147,10 +147,10 @@
 
                 <!-- Mobile only: Sign In inside the dropdown -->
                 <div class="mobile_user_actions">
-                    <button type="button" class="btn_header_signin" onclick="openLoginModal()" style="width: 100%; justify-content: center;">
+                    <a href="/Mini_Project/Homestay/public/login.php" class="btn_header_signin" style="width: 100%; justify-content: center;">
                         <i class="fas fa-arrow-right-to-bracket"></i>
                         <span>Sign In</span>
-                    </button>
+                    </a>
                 </div>
             </div>
         <?php endif; ?>
@@ -198,10 +198,10 @@
                 </div>
             <?php else: ?>
                 <!-- Guest View: Prominent Sign In CTA -->
-                <button type="button" class="btn_header_signin" onclick="openLoginModal()">
+                <a href="/Mini_Project/Homestay/public/login.php" class="btn_header_signin">
                     <i class="fas fa-arrow-right-to-bracket"></i>
                     <span>Sign In</span>
-                </button>
+                </a>
             <?php endif; ?>
 
             <!-- Mobile 3-Dot Toggle Button -->

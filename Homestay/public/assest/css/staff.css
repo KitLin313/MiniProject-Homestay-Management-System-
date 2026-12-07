@@ -102,6 +102,107 @@
     font-size: 0.72rem;
 }
 
+.staff-work-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.staff-urgent-alert-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.staff-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+}
+
+.staff-filter-btn {
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9999px;
+    background: #ffffff;
+    color: #475569;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.staff-filter-btn:hover:not(.is-active) {
+    border-color: #94a3b8;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.staff-filter-btn.is-active {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+.staff-work-card.is-urgent-card {
+    border-left: 4px solid #dc2626;
+    background: #fffafa;
+}
+
+.staff-work-card.is-completed-card {
+    background: #f8fafc;
+    opacity: 0.94;
+}
+
+.staff-ticket-id-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.staff-status-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.staff-completed-notes {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    background: #f0fdf4;
+    font-size: 0.82rem;
+    color: #166534;
+}
+
+.staff-completed-notes strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+}
+
+.staff-completed-notes p {
+    margin: 0;
+    color: #1e293b;
+    line-height: 1.45;
+}
+
 .staff-work-card {
     margin-top: 14px;
     padding: 17px;

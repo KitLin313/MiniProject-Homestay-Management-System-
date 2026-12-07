@@ -25,7 +25,7 @@ if (!$isCheckoutPost) {
 // Guests cannot proceed directly through checkout without logging in
 if (empty($_SESSION["log_in"]) || empty($_SESSION["user_id"])) {
     $queryString = $_SERVER['QUERY_STRING'] ?? '';
-    $redirectUrl = '/Mini_Project/Homestay/public/index.php?page=rooms&auth=required' . ($queryString ? '&' . $queryString : '');
+    $redirectUrl = '/Mini_Project/Homestay/public/login.php?target=checkout' . ($queryString ? '&' . $queryString : '');
     header("Location: " . $redirectUrl);
     exit;
 }
