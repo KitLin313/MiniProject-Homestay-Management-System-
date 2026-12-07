@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
     }
     $postCheckIn = $_POST['check_in_date'] ?? date('Y-m-d');
     $postDuration = max(1, (int)($_POST['duration_nights'] ?? 3));
-    $postMethod = SchemaHelper::normalizePaymentMethod($_POST['payment_method'] ?? 'Card');
+    $postMethod = 'Card';
     $postSubtotal = (float)($_POST['subtotal'] ?? 0);
     $postTaxes = (float)($_POST['taxes'] ?? 0);
     $postGrandTotal = (float)($_POST['grand_total'] ?? 0);
@@ -141,8 +141,8 @@ include(__DIR__ . "/layouts/header.php");
             </div>
             <h1 class="checkout-title">Reservation Checkout & Payment</h1>
             <p class="checkout-subtitle">
-                <i class="fas fa-shield-halved" style="color: #16a34a;"></i> 
-                256-Bit Encrypted Payment Gateway &bull; Complete payment to finalize and confirm your room placement.
+                <i class="fas fa-credit-card" style="color: #4f46e5;"></i>
+                Complete payment to confirm your reservation.
             </p>
         </div>
         <div>
@@ -188,10 +188,6 @@ include(__DIR__ . "/layouts/header.php");
                         <span class="guest-info-val" id="disp-guest-name"><?= htmlspecialchars($guestName) ?></span>
                     </div>
                     <div>
-                        <span class="guest-info-label">IC / Passport Number:</span>
-                        <span class="guest-info-val">950412-10-5831 / PASSPORT A882910</span>
-                    </div>
-                    <div>
                         <span class="guest-info-label">Contact Phone:</span>
                         <span class="guest-info-val" id="disp-guest-phone"><?= htmlspecialchars($guestPhone) ?></span>
                     </div>
@@ -201,36 +197,14 @@ include(__DIR__ . "/layouts/header.php");
                     </div>
                 </div>
 
-                <!-- Section 2: Payment Method Selection -->
+                <!-- Section 2: Card Payment Details -->
                 <h2 class="card-title-section">
                     <i class="fas fa-credit-card" style="color: #4f46e5;"></i>
-                    2. Select Payment Method
+                    2. Card Payment Details
                 </h2>
 
-                <div class="payment-methods-selector">
-                    <div class="payment-method-card active" id="btn-method-card" onclick="selectPaymentMethod('card')">
-                        <div class="payment-method-icon">
-                            <i class="fas fa-credit-card"></i>
-                        </div>
-                        <div>
-                            <div class="payment-method-name">Credit / Debit Card</div>
-                            <div class="payment-method-desc">Visa, Mastercard, MyDebit</div>
-                        </div>
-                    </div>
-
-                    <div class="payment-method-card" id="btn-method-qr" onclick="selectPaymentMethod('qr')">
-                        <div class="payment-method-icon" style="color: #dc2626;">
-                            <i class="fas fa-qrcode"></i>
-                        </div>
-                        <div>
-                            <div class="payment-method-name">DuitNow QR / Instant</div>
-                            <div class="payment-method-desc">All Malaysian Banks & e-Wallets</div>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Payment Form -->
-                <form id="checkoutPaymentForm" method="POST" action="/Mini_Project/Homestay/public/checkout.php">
+                <form id="checkoutPaymentForm" method="POST" action="/Mini_Project/Homestay/public/checkout.php" novalidate>
                     <input type="hidden" name="action" value="confirm_booking">
                     <input type="hidden" name="from_cart" value="<?= (!empty($_GET['multi']) && $_GET['multi'] === 'true') || !empty($_POST['from_cart']) ? '1' : '0' ?>">
                     <input type="hidden" name="cust_id" value="<?= htmlspecialchars($custId) ?>">
@@ -273,75 +247,22 @@ include(__DIR__ . "/layouts/header.php");
 
                         <div class="form-group-custom">
                             <label class="form-label-custom">Cardholder Full Name</label>
-                            <input type="text" class="form-control-custom" id="input_cardholder" value="<?= htmlspecialchars($guestName) ?>" required>
+                            <input type="text" class="form-control-custom" id="input_cardholder" placeholder="Name as shown on card" maxlength="80" autocomplete="off" required>
                         </div>
 
                         <div class="form-group-custom">
                             <label class="form-label-custom">Card Number</label>
-                            <input type="text" class="form-control-custom" id="input_cardnumber" placeholder="4532 8901 2345 8821" maxlength="19" value="4532 8901 2345 8821" required>
+                            <input type="text" class="form-control-custom" id="input_cardnumber" placeholder="1234 5678 9012 3456" maxlength="23" inputmode="numeric" autocomplete="off" required>
                         </div>
 
                         <div class="form-row-2">
                             <div class="form-group-custom">
                                 <label class="form-label-custom">Expiration Date (MM/YY)</label>
-                                <input type="text" class="form-control-custom" id="input_cardexpiry" placeholder="12/28" maxlength="5" value="12/28" required>
+                                <input type="text" class="form-control-custom" id="input_cardexpiry" placeholder="MM/YY" maxlength="5" inputmode="numeric" autocomplete="off" required>
                             </div>
                             <div class="form-group-custom">
                                 <label class="form-label-custom">Security Code (CVV)</label>
-                                <input type="password" class="form-control-custom" id="input_cardcvv" placeholder="CVC" maxlength="4" value="882" required>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Panel B: DuitNow QR -->
-                    <div id="panel-qr-payment" style="display: none;">
-                        <div class="qr-payment-panel">
-                            <div class="qr-header-row">
-                                <span style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                                    <i class="fas fa-qrcode" style="color: #dc2626;"></i> Scan to Pay with DuitNow
-                                </span>
-                                <div class="qr-timer-pill">
-                                    <i class="fas fa-clock"></i> <span id="checkout-qr-timer">14:59</span>
-                                </div>
-                            </div>
-                            <div class="qr-content-row">
-                                <div class="qr-card-container">
-                                    <svg viewBox="0 0 100 100" width="130" height="130" style="margin: 0 auto; display: block;">
-                                        <!-- Simulated DuitNow QR Code Graphic -->
-                                        <rect width="100" height="100" fill="#ffffff" rx="6"/>
-                                        <rect x="10" y="10" width="24" height="24" fill="#ed1c24"/>
-                                        <rect x="14" y="14" width="16" height="16" fill="#ffffff"/>
-                                        <rect x="18" y="18" width="8" height="8" fill="#ed1c24"/>
-                                        <rect x="66" y="10" width="24" height="24" fill="#ed1c24"/>
-                                        <rect x="70" y="14" width="16" height="16" fill="#ffffff"/>
-                                        <rect x="74" y="18" width="8" height="8" fill="#ed1c24"/>
-                                        <rect x="10" y="66" width="24" height="24" fill="#ed1c24"/>
-                                        <rect x="14" y="70" width="16" height="16" fill="#ffffff"/>
-                                        <rect x="18" y="74" width="8" height="8" fill="#ed1c24"/>
-                                        <circle cx="50" cy="50" r="12" fill="#ed1c24"/>
-                                        <circle cx="50" cy="50" r="7" fill="#ffffff"/>
-                                        <rect x="42" y="16" width="6" height="6" fill="#1e293b"/>
-                                        <rect x="52" y="16" width="6" height="6" fill="#1e293b"/>
-                                        <rect x="42" y="78" width="6" height="6" fill="#1e293b"/>
-                                        <rect x="52" y="78" width="6" height="6" fill="#1e293b"/>
-                                        <rect x="70" y="44" width="8" height="8" fill="#1e293b"/>
-                                        <rect x="78" y="54" width="8" height="8" fill="#1e293b"/>
-                                        <rect x="20" y="44" width="8" height="8" fill="#1e293b"/>
-                                    </svg>
-                                    <small style="color: #64748b; font-size: 0.72rem; display: block; margin-top: 6px;">Ref: GHS-2026-PAY</small>
-                                </div>
-                                <div class="qr-details-col">
-                                    <div class="qr-detail-item"><strong>Recipient:</strong> Golden Homestay Management Sdn Bhd</div>
-                                    <div class="qr-detail-item"><strong>Bank:</strong> Maybank Islamic Berhad</div>
-                                    <div class="qr-detail-item"><strong>Account:</strong> 5140 1209 8831</div>
-                                    <div class="qr-detail-item">
-                                        <strong>Amount Due:</strong> 
-                                        <span style="color: #4f46e5; font-size: 1.1rem; font-weight: 800;">RM <?= number_format($grandTotal, 2) ?></span>
-                                    </div>
-                                    <p style="font-size: 0.75rem; color: #64748b; margin-top: 6px;">
-                                        Open any Malaysian Mobile Banking app (Maybank, CIMB, Touch 'n Go eWallet, GrabPay, etc.) and scan to transfer.
-                                    </p>
-                                </div>
+                                <input type="password" class="form-control-custom" id="input_cardcvv" placeholder="3 digits" maxlength="3" inputmode="numeric" autocomplete="off" required>
                             </div>
                         </div>
                     </div>
@@ -447,19 +368,19 @@ include(__DIR__ . "/layouts/header.php");
                     </div>
                 </div>
 
-                <!-- Guarantee & Timer Box -->
+                <!-- Payment Session Timer -->
                 <div class="info-banner-blue">
                     <div style="font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
-                        <span><i class="fas fa-circle-info"></i> Instant Confirmation Policy</span>
-                        <span class="timer-countdown-badge">
-                            <i class="fas fa-hourglass-half"></i> <span id="holdingTimer">14:59</span>
+                        <span><i class="fas fa-clock"></i> Payment Session</span>
+                        <span id="paymentSessionCountdown" class="payment-session-countdown" role="timer" aria-live="off">
+                            05:00
                         </span>
                     </div>
-                    Your room allocation is temporarily held for 15 minutes. Upon successful payment verification, your booking status changes to <strong>Confirmed</strong> immediately.
+                    Complete your reservation before the payment session expires.
                 </div>
 
                 <div style="text-align: center; font-size: 0.78rem; color: #94a3b8;">
-                    <i class="fas fa-shield-halved" style="color: #10b981;"></i> PCI-DSS Level 1 Compliant Transaction &bull; SSL Secured
+                    <i class="fas fa-lock" style="color: #16a34a;"></i> Card details are not stored.
                 </div>
 
             </div>
@@ -467,6 +388,22 @@ include(__DIR__ . "/layouts/header.php");
 
     </div>
 </main>
+
+<div class="payment-review-overlay" id="paymentReviewOverlay" hidden>
+    <section class="payment-review-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentReviewTitle">
+        <header>
+            <div class="payment-review-heading-icon"><i class="fas fa-receipt"></i></div>
+            <div><h2 id="paymentReviewTitle">Review your payment</h2><p>Check the booking and payment details before confirming.</p></div>
+        </header>
+        <div class="payment-review-summary" id="paymentReviewSummary"></div>
+        <div class="payment-review-total"><span>Total to pay</span><strong id="paymentReviewAmount"></strong></div>
+        <p class="payment-review-note"><i class="fas fa-lock"></i> Card details are not stored.</p>
+        <footer>
+            <button type="button" class="payment-review-back" onclick="closePaymentReview()">Back to checkout</button>
+            <button type="button" class="payment-review-confirm" id="confirmFinalPayment"><i class="fas fa-lock"></i> Confirm payment</button>
+        </footer>
+    </section>
+</div>
 
 <!-- Payment Success Confirmation Modal -->
 <?php if (!empty($bookingResult) && $bookingResult['success']): ?>
@@ -481,7 +418,7 @@ include(__DIR__ . "/layouts/header.php");
         return $r['room_name'] ?? ($r['room_id'] ?? 'Suite');
     }, $confirmedRooms));
 ?>
-<div class="modal-overlay" id="successBookingModal">
+<div class="modal-overlay" id="successBookingModal" style="display: none;">
     <div class="modal-dialog-custom confirm-modal-dialog">
         <div class="confirm-modal-body">
             <div class="confirm-hero-icon">
@@ -489,7 +426,7 @@ include(__DIR__ . "/layouts/header.php");
             </div>
             <h2 class="confirm-hero-title">Reservation Confirmed!</h2>
             <p class="confirm-hero-subtitle">
-                Payment received &mdash; your homestay accommodation is secured.
+                Your payment has been confirmed for this reservation.
             </p>
 
             <?php if (!empty($emailStatus['success'])): ?>
@@ -583,99 +520,242 @@ include(__DIR__ . "/layouts/header.php");
 </div>
 <?php endif; ?>
 
-<!-- Dynamic JS Confirmation Modal (for AJAX payments) -->
-<div class="modal-overlay" id="dynamicSuccessModal" style="display: none;">
-    <div class="modal-dialog-custom">
-        <div class="modal-body-custom" style="text-align: center;">
-            <div class="modal-success-icon">
-                <i class="fas fa-check"></i>
-            </div>
-            <h2 style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Reservation Confirmed!</h2>
-            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 20px;">
-                Payment successfully received. Your homestay accommodation is officially secured.
-            </p>
-
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; text-align: left; font-size: 0.85rem; margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Booking Reference:</span>
-                    <strong style="color: #4f46e5;" id="dynModalRef">GHS-2026-0004</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Grand Total Cleared:</span>
-                    <strong style="color: #16a34a; font-size: 1rem;" id="dynModalTotal">RM <?= number_format($grandTotal, 2) ?> (PAID)</strong>
-                </div>
-                <div class="smart-lock-pin-box">
-                    <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-                        <i class="fas fa-key" style="color: #eab308;"></i> Digital Smart Lock Door Keys:
-                    </div>
-                    <div><strong>Suite Access:</strong> PIN <code>52190#</code></div>
-                </div>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                <a href="/Mini_Project/Homestay/public/resident.php" class="btn-primary-checkout" style="padding: 12px 20px;">
-                    <i class="fas fa-calendar-check"></i> Go to Guest Services (Resident Portal)
-                </a>
-                <a href="/Mini_Project/Homestay/public/index.php" class="btn-secondary-custom" style="justify-content: center; padding: 10px 20px;">
-                    Return to Home
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script>
-// Switch Payment Method Tabs
-function selectPaymentMethod(method) {
-    const cardPanel = document.getElementById('panel-card-payment');
-    const qrPanel = document.getElementById('panel-qr-payment');
-    const btnCard = document.getElementById('btn-method-card');
-    const btnQr = document.getElementById('btn-method-qr');
-    const inputMethod = document.getElementById('input_payment_method');
+const checkoutForm = document.getElementById('checkoutPaymentForm');
+const payButton = document.getElementById('btnConfirmPay');
+let paymentReviewAccepted = false;
+let paymentSubmissionStarted = false;
+let checkoutExpired = false;
 
-    if (method === 'card') {
-        cardPanel.style.display = 'block';
-        qrPanel.style.display = 'none';
-        btnCard.classList.add('active');
-        btnQr.classList.remove('active');
-        inputMethod.value = 'Card';
+const checkoutCompleted = <?= !empty($bookingResult['success']) ? 'true' : 'false' ?>;
+const countdownElement = document.getElementById('paymentSessionCountdown');
+const checkoutSessionKey = checkoutForm ? 'gh_checkout_expiry_current' : null;
+const checkoutDurationMs = 5 * 60 * 1000;
+let checkoutDeadline = null;
+let checkoutTimer = null;
+
+function showPaymentAlert(options) {
+    if (window.Swal) return Swal.fire(options);
+    window.alert(`${options.title || 'Payment'}\n${options.text || ''}`);
+    return Promise.resolve({ isConfirmed: true });
+}
+
+function escapePaymentHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[character]));
+}
+
+function expireCheckoutSession() {
+    if (checkoutExpired) return;
+    checkoutExpired = true;
+    if (checkoutTimer) window.clearInterval(checkoutTimer);
+    if (checkoutForm) checkoutForm.querySelectorAll('input, button').forEach(control => control.disabled = true);
+    closePaymentReview();
+    showPaymentAlert({
+        icon: 'warning',
+        title: 'Payment session expired',
+        text: 'Your five-minute payment session has expired. You will be returned to Suites & Rates.',
+        confirmButtonText: 'Return to Suites & Rates',
+        confirmButtonColor: '#4f46e5',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+    }).then(() => {
+        if (checkoutSessionKey) sessionStorage.removeItem(checkoutSessionKey);
+        window.location.href = '/Mini_Project/Homestay/public/index.php?page=rooms';
+    });
+}
+
+function updatePaymentCountdown() {
+    if (!countdownElement || !checkoutDeadline || checkoutExpired || checkoutCompleted) return;
+    const remainingMs = checkoutDeadline - Date.now();
+    if (remainingMs <= 0) {
+        countdownElement.textContent = '00:00';
+        expireCheckoutSession();
+        return;
+    }
+    const remainingSeconds = Math.ceil(remainingMs / 1000);
+    const minutes = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+    const seconds = String(remainingSeconds % 60).padStart(2, '0');
+    countdownElement.textContent = `${minutes}:${seconds}`;
+    countdownElement.classList.toggle('is-urgent', remainingSeconds <= 60);
+}
+
+if (checkoutForm && countdownElement) {
+    if (checkoutCompleted) {
+        if (checkoutSessionKey) sessionStorage.removeItem(checkoutSessionKey);
+        const countdownBanner = countdownElement.closest('.info-banner-blue');
+        if (countdownBanner) countdownBanner.style.display = 'none';
     } else {
-        cardPanel.style.display = 'none';
-        qrPanel.style.display = 'block';
-        btnCard.classList.remove('active');
-        btnQr.classList.add('active');
-        inputMethod.value = 'DuitNow QR';
+        const savedDeadline = Number(sessionStorage.getItem(checkoutSessionKey));
+        checkoutDeadline = Number.isFinite(savedDeadline) && savedDeadline > 0
+            ? savedDeadline
+            : Date.now() + checkoutDurationMs;
+        sessionStorage.setItem(checkoutSessionKey, String(checkoutDeadline));
+        updatePaymentCountdown();
+        checkoutTimer = window.setInterval(updatePaymentCountdown, 250);
     }
 }
+
+if (checkoutForm && !checkoutCompleted && checkoutSessionKey) {
+    window.addEventListener('pagehide', () => {
+        sessionStorage.removeItem(checkoutSessionKey);
+    });
+
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted || checkoutExpired) return;
+        checkoutDeadline = Date.now() + checkoutDurationMs;
+        sessionStorage.setItem(checkoutSessionKey, String(checkoutDeadline));
+        updatePaymentCountdown();
+    });
+}
+
+function validateCardDetails() {
+    const cardholder = document.getElementById('input_cardholder');
+    const cardNumber = document.getElementById('input_cardnumber');
+    const expiry = document.getElementById('input_cardexpiry');
+    const cvv = document.getElementById('input_cardcvv');
+    const cleanName = cardholder.value.trim().replace(/\s+/g, ' ');
+    const namePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:\s+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)+$/u;
+    if (!namePattern.test(cleanName)) {
+        return { field: cardholder, message: 'Enter the cardholder’s first and last name as shown on the card.' };
+    }
+
+    const digits = cardNumber.value.replace(/\D/g, '');
+    if (digits.length < 13 || digits.length > 19) {
+        return { field: cardNumber, message: 'Enter a card number containing 13–19 digits.' };
+    }
+    const isVisa = digits.startsWith('4');
+    const firstFour = Number(digits.slice(0, 4));
+    const firstTwo = Number(digits.slice(0, 2));
+    const isMastercard = (firstTwo >= 51 && firstTwo <= 55) || (firstFour >= 2221 && firstFour <= 2720);
+    const isMyDebit = digits.startsWith('6');
+    if (!isVisa && !isMastercard && !isMyDebit) {
+        return { field: cardNumber, message: 'Use a Visa, Mastercard, or MyDebit card number.' };
+    }
+
+    const expiryMatch = expiry.value.trim().match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!expiryMatch) return { field: expiry, message: 'Enter the expiration date in MM/YY format.' };
+    const expiryMonth = Number(expiryMatch[1]);
+    const expiryYear = 2000 + Number(expiryMatch[2]);
+    const today = new Date();
+    if (expiryYear < today.getFullYear() || (expiryYear === today.getFullYear() && expiryMonth < today.getMonth() + 1)) {
+        return { field: expiry, message: 'This card has expired. Enter a future expiration date.' };
+    }
+
+    if (!/^\d{3}$/.test(cvv.value.trim())) {
+        return { field: cvv, message: 'Enter the 3-digit security code.' };
+    }
+    return null;
+}
+
+if (checkoutForm) {
+    checkoutForm.addEventListener('input', event => event.target.removeAttribute('aria-invalid'));
+    checkoutForm.addEventListener('submit', async event => {
+        if (paymentReviewAccepted) return;
+        event.preventDefault();
+        if (paymentSubmissionStarted || checkoutExpired) return;
+        if (checkoutDeadline && checkoutDeadline <= Date.now()) {
+            expireCheckoutSession();
+            return;
+        }
+
+        const invalid = validateCardDetails();
+        if (invalid) {
+            invalid.field.setAttribute('aria-invalid', 'true');
+            await showPaymentAlert({
+                icon: 'error',
+                title: 'Check your card details',
+                text: invalid.message,
+                confirmButtonText: 'Edit details',
+                confirmButtonColor: '#4f46e5'
+            });
+            invalid.field.focus();
+            return;
+        }
+
+        const amount = Number(checkoutForm.elements.grand_total.value || 0).toFixed(2);
+        const methodLabel = `Card ending in ${document.getElementById('input_cardnumber').value.replace(/\D/g, '').slice(-4)}`;
+        const guestName = document.getElementById('input_cardholder').value.trim();
+        const checkIn = checkoutForm.elements.check_in_date.value;
+        const nights = Number(checkoutForm.elements.duration_nights.value || 1);
+        const checkOutDate = new Date(`${checkIn}T00:00:00`);
+        checkOutDate.setDate(checkOutDate.getDate() + nights);
+        const checkOut = `${checkOutDate.getFullYear()}-${String(checkOutDate.getMonth() + 1).padStart(2, '0')}-${String(checkOutDate.getDate()).padStart(2, '0')}`;
+        const summaryHtml = `<div style="text-align:left;line-height:1.7">
+            <div><strong>Cardholder:</strong> ${escapePaymentHtml(guestName)}</div>
+            <div><strong>Payment method:</strong> ${escapePaymentHtml(methodLabel)}</div>
+            <div><strong>Stay:</strong> ${escapePaymentHtml(checkIn)} to ${escapePaymentHtml(checkOut)} (${nights} night${nights === 1 ? '' : 's'})</div>
+        </div>`;
+
+        document.getElementById('paymentReviewSummary').innerHTML = summaryHtml;
+        document.getElementById('paymentReviewAmount').textContent = `RM ${amount}`;
+        document.getElementById('paymentReviewOverlay').hidden = false;
+        document.body.classList.add('payment-review-open');
+    });
+}
+
+function closePaymentReview() {
+    document.getElementById('paymentReviewOverlay').hidden = true;
+    document.body.classList.remove('payment-review-open');
+}
+
+document.getElementById('confirmFinalPayment').addEventListener('click', () => {
+    if (!checkoutForm || paymentSubmissionStarted || checkoutExpired) return;
+    closePaymentReview();
+    paymentReviewAccepted = true;
+    paymentSubmissionStarted = true;
+    if (payButton) {
+        payButton.disabled = true;
+        payButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Processing payment…</span>';
+    }
+    checkoutForm.submit();
+});
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !document.getElementById('paymentReviewOverlay').hidden) closePaymentReview();
+});
+
+<?php if (!empty($bookingResult)): ?>
+document.addEventListener('DOMContentLoaded', () => {
+    const paymentResult = <?= json_encode([
+        'success' => !empty($bookingResult['success']),
+        'message' => !empty($bookingResult['success'])
+            ? 'Payment approved. Booking ' . ($bookingResult['booking_reference'] ?? '') . ' is confirmed.'
+            : ($bookingResult['message'] ?? 'The payment could not be completed. Please try again.')
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    showPaymentAlert({
+        icon: paymentResult.success ? 'success' : 'error',
+        title: paymentResult.success ? 'Payment successful' : 'Payment unsuccessful',
+        text: paymentResult.message,
+        confirmButtonText: 'Continue',
+        confirmButtonColor: paymentResult.success ? '#16a34a' : '#4f46e5',
+        allowOutsideClick: false
+    }).then(() => {
+        const receipt = document.getElementById('successBookingModal');
+        if (receipt) receipt.style.display = 'flex';
+    });
+});
+<?php endif; ?>
 
 // Format card number with spaces every 4 digits
 const cardNumInput = document.getElementById('input_cardnumber');
 
 if (cardNumInput) {
     cardNumInput.addEventListener('input', function(e) {
-        let val = e.target.value.replace(/\D/g, '').substring(0, 16);
+        let val = e.target.value.replace(/\D/g, '').substring(0, 19);
         let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
         e.target.value = formatted;
     });
 }
 
-// Holding window 15-minute countdown timer
-let remainingSeconds = 15 * 60;
-function updateTimers() {
-    let minutes = Math.floor(remainingSeconds / 60);
-    let seconds = remainingSeconds % 60;
-    let formatted = (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
-    
-    let timer1 = document.getElementById('holdingTimer');
-    let timer2 = document.getElementById('checkout-qr-timer');
-    if (timer1) timer1.textContent = formatted;
-    if (timer2) timer2.textContent = formatted;
-
-    if (remainingSeconds > 0) {
-        remainingSeconds--;
-    }
+const cvvInput = document.getElementById('input_cardcvv');
+if (cvvInput) {
+    cvvInput.addEventListener('input', function(e) {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3);
+    });
 }
-setInterval(updateTimers, 1000);
 
 // Stay Schedule & Duration Live Adjuster
 let currentDurationNights = <?= (int)$durationNights ?>;
@@ -743,6 +823,8 @@ function updateCheckoutDatesAndDuration() {
     if (subtotalDisp) subtotalDisp.textContent = `RM ${newSubtotal.toFixed(2)}`;
     if (taxDisp) taxDisp.textContent = `RM ${newTax.toFixed(2)}`;
     if (grandtotalDisp) grandtotalDisp.textContent = `RM ${newGrandTotal.toFixed(2)}`;
+    const qrAmountDisp = document.getElementById('checkout-qr-amount');
+    if (qrAmountDisp) qrAmountDisp.textContent = `RM ${newGrandTotal.toFixed(2)}`;
 
     const keyReturnDateEl = document.getElementById('checkout-key-return-date');
     if (keyReturnDateEl) keyReturnDateEl.textContent = checkOutStr;

@@ -1,4 +1,7 @@
 <?php
+// Store and display reservation/payment timestamps in the homestay's local timezone.
+date_default_timezone_set('Asia/Kuala_Lumpur');
+
 require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../model/Reservation.php");
 require_once(__DIR__ . "/../model/Payment.php");
@@ -129,16 +132,10 @@ class ReservationRepository {
             $calculatedSubtotal += ((float)$roomData['price_per_night'] * $durationNights);
         }
 
-        if ($subtotal <= 0) {
-            $subtotal = $calculatedSubtotal;
-        }
-
-        if ($taxes === null || $taxes <= 0) {
-            $taxes = max(0.01, round($subtotal * 0.06, 2));
-        }
-        if ($grandTotal === null || $grandTotal <= 0) {
-            $grandTotal = round($subtotal + $taxes, 2);
-        }
+        // Recalculate the payable amount from database room rates; never trust totals posted by the browser.
+        $subtotal = round($calculatedSubtotal, 2);
+        $taxes = round($subtotal * 0.06, 2);
+        $grandTotal = round($subtotal + $taxes, 2);
 
         $normalizedPaymentMethod = SchemaHelper::normalizePaymentMethod($paymentMethod);
 
@@ -216,9 +213,10 @@ class ReservationRepository {
             ];
         } catch (Exception $e) {
             $this->conn->rollback();
+            error_log('Reservation/payment transaction failed: ' . $e->getMessage());
             return [
                 'success' => false,
-                'message' => 'Transaction failed: ' . $e->getMessage()
+                'message' => 'We could not complete this reservation. Please review your booking details and try again.'
             ];
         }
     }

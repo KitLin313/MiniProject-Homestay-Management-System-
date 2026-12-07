@@ -190,12 +190,25 @@ include(__DIR__ . '/layouts/header.php');
                 <footer class="timetable-modal-actions">
                     <button type="button" class="timetable-cancel-button" onclick="closeShiftDialog()">Cancel</button>
                     <button type="submit" class="timetable-primary-button" id="shiftSubmitButton" name="action" value="save"><i class="fa-solid fa-floppy-disk"></i> Save Shift</button>
-                    <button type="submit" class="timetable-delete-button" id="shiftDeleteButton" name="action" value="delete" formnovalidate hidden aria-label="Delete shift" title="Delete shift" onclick="return confirm('Delete this shift assignment?')"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    <button type="button" class="timetable-delete-button" id="shiftDeleteButton" hidden aria-label="Delete shift" title="Delete shift" onclick="openDeleteShiftConfirm()"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    <button type="submit" id="shiftDeleteSubmitButton" name="action" value="delete" formnovalidate hidden></button>
                 </footer>
             </form>
         <?php endif; ?>
     </section>
 </div>
+
+<dialog class="timetable-confirm-dialog" id="deleteShiftConfirm" aria-labelledby="deleteShiftConfirmTitle" onclick="if (event.target === this) this.close()">
+    <div class="timetable-confirm-content">
+        <div class="timetable-confirm-icon"><i class="fa-solid fa-trash"></i></div>
+        <h2 id="deleteShiftConfirmTitle">Delete shift assignment?</h2>
+        <p>This staff member will be removed from this shift. This action cannot be undone.</p>
+        <footer>
+            <button type="button" class="timetable-cancel-button" onclick="document.getElementById('deleteShiftConfirm').close()">Cancel</button>
+            <button type="button" class="timetable-confirm-delete-button" onclick="confirmDeleteShift()"><i class="fa-solid fa-trash"></i> Delete Shift</button>
+        </footer>
+    </div>
+</dialog>
 
 <script>
 const timetableAssignments = <?= json_encode($assignments, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -241,7 +254,21 @@ function closeShiftDialog() {
     document.getElementById('shiftModal').hidden = true;
     document.body.classList.remove('timetable-modal-open');
 }
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeShiftDialog(); });
+function openDeleteShiftConfirm() {
+    document.getElementById('deleteShiftConfirm').showModal();
+}
+function confirmDeleteShift() {
+    const confirmDialog = document.getElementById('deleteShiftConfirm');
+    const form = document.querySelector('#shiftModal form');
+    const submitButton = document.getElementById('shiftDeleteSubmitButton');
+    confirmDialog.close();
+    if (form && submitButton) form.requestSubmit(submitButton);
+}
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (document.getElementById('deleteShiftConfirm').open) return;
+    closeShiftDialog();
+});
 function exportTimetableCsv() {
     const rows = [['Date', 'Shift Start', 'Shift End', 'Staff', 'Position', 'Duty Zone']];
     timetableAssignments.forEach(item => rows.push([item.date, item.start_time, item.end_time, item.staff_name, item.position || '', item.duty_zone || '']));

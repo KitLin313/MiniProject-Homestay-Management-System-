@@ -442,6 +442,32 @@
     display: none;
 }
 
+.timetable-confirm-dialog {
+    width: min(420px, calc(100% - 32px));
+    margin: auto;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, .3);
+}
+
+.timetable-confirm-dialog::backdrop {
+    background: rgba(15, 23, 42, .58);
+    backdrop-filter: blur(2px);
+}
+
+.timetable-confirm-content { padding: 24px; text-align: center; }
+.timetable-confirm-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: #fff1f2; color: #e11d48; font-size: 1.15rem; }
+.timetable-confirm-content h2 { margin: 0 0 7px; font-size: 1.05rem; font-weight: 800; }
+.timetable-confirm-content p { margin: 0; color: #64748b; font-size: .84rem; line-height: 1.5; }
+.timetable-confirm-content footer { display: flex; justify-content: center; gap: 9px; margin-top: 20px; }
+.timetable-confirm-content footer button { min-height: 40px; padding: 8px 14px; border: 1px solid transparent; border-radius: 7px; font: inherit; font-size: .82rem; font-weight: 750; cursor: pointer; }
+.timetable-confirm-content footer .timetable-cancel-button { border-color: #cbd5e1; }
+.timetable-confirm-delete-button { background: #e11d48; color: #fff; }
+.timetable-confirm-delete-button:hover { background: #be123c; }
+
 .timetable-modal {
     width: min(500px, 100%);
     max-height: calc(100vh - 36px);
@@ -613,4 +639,6 @@
     .timetable-modal-actions {
         flex-direction: column-reverse;
     }
+
+    .timetable-confirm-content { padding: 20px 17px; }
 }
