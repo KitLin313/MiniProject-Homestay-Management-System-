@@ -195,6 +195,7 @@
     border: 1px solid #dbe4f0;
     border-radius: 9px;
 }
+.timetable-mobile-days { display: none; }
 
 .staff-timetable {
     width: 100%;
@@ -353,10 +354,11 @@
     color: #7f1d1d;
 }
 
-.shift-assignment:hover {
+.shift-assignment:not(:disabled):hover {
     filter: saturate(1.15);
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
+.shift-assignment:disabled { cursor: not-allowed; opacity: 1; }
 
 .timetable-footer {
     display: flex;
@@ -566,6 +568,11 @@
         flex-direction: column;
     }
 
+    .timetable-panel-heading > .timetable-primary-button {
+        align-self: flex-end;
+        min-height: 42px;
+    }
+
     .timetable-toolbar {
         align-items: flex-start;
         flex-direction: column;
@@ -573,11 +580,35 @@
 
     .timetable-week-controls strong {
         min-width: 130px;
+        white-space: nowrap;
     }
+
+    .timetable-week-controls { flex-wrap: wrap; }
+    .timetable-staff-count { align-self: flex-end; }
+
+    .timetable-scroll-wrap { display: none; }
+    .timetable-mobile-days { display: grid; gap: 10px; }
+    .timetable-mobile-day { min-width: 0; padding: 12px; border: 1px solid #dbe4f0; border-radius: 9px; background: #fff; }
+    .timetable-mobile-day h3 { margin: 0 0 3px; color: #334155; font-size: .82rem; font-weight: 800; }
+    .timetable-mobile-shift { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid #eef2f7; }
+    .timetable-mobile-shift-label strong,
+    .timetable-mobile-shift-label small { display: block; }
+    .timetable-mobile-shift-label strong { font-size: .73rem; }
+    .timetable-mobile-shift-label small { margin-top: 3px; color: #64748b; font-size: .65rem; }
+    .timetable-mobile-shift-morning strong { color: #0284c7; }
+    .timetable-mobile-shift-afternoon strong { color: #d97706; }
+    .timetable-mobile-shift-night strong { color: #7c3aed; }
+    .timetable-mobile-shift-assignments { min-width: 0; }
+    .timetable-mobile-shift-assignments .shift-assignment { margin-bottom: 6px; }
+    .timetable-mobile-empty { display: block; padding: 8px 0; color: #94a3b8; font-size: .72rem; }
 
     .timetable-legend {
         flex-wrap: wrap;
+        row-gap: 8px;
     }
+
+    .timetable-info-chip { max-width: 100%; white-space: normal; line-height: 1.35; }
+    .timetable-export-button { width: 100%; min-height: 42px; }
 
     .timetable-modal-actions {
         flex-direction: column-reverse;

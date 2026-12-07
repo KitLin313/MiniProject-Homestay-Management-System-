@@ -44,12 +44,12 @@ include(__DIR__ . '/layouts/header.php');
                     <tbody>
                     <?php foreach ($mcRequests as $request): ?>
                         <tr>
-                            <td><strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong><small>Submitted <?= $escapeMc($formatMcDate($request['submitted_date'])) ?></small></td>
-                            <td><strong><?= $escapeMc($request['staff_name']) ?></strong><small><?= $escapeMc($request['position'] ?: 'Staff member') ?></small></td>
-                            <td><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?></td>
-                            <td class="mc-reason-cell"><?= $escapeMc($request['reason'] ?: 'No reason provided') ?></td>
-                            <td><?php if (!empty($request['file_support'])): ?><a class="mc-document-link" href="/Mini_Project/Homestay/public/admin_leave_document.php?leave_id=<?= rawurlencode($request['leave_id']) ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines"></i> View document</a><?php else: ?><span class="mc-muted">No document</span><?php endif; ?></td>
-                            <td>
+                            <td data-label="MC Ref"><strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong><small>Submitted <?= $escapeMc($formatMcDate($request['submitted_date'])) ?></small></td>
+                            <td data-label="Staff Member"><strong><?= $escapeMc($request['staff_name']) ?></strong><small><?= $escapeMc($request['position'] ?: 'Staff member') ?></small></td>
+                            <td data-label="Leave Dates"><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?></td>
+                            <td class="mc-reason-cell" data-label="Reason"><?= $escapeMc($request['reason'] ?: 'No reason provided') ?></td>
+                            <td data-label="Document"><?php if (!empty($request['file_support'])): ?><a class="mc-document-link" href="/Mini_Project/Homestay/public/admin_leave_document.php?leave_id=<?= rawurlencode($request['leave_id']) ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines"></i> View document</a><?php else: ?><span class="mc-muted">No document</span><?php endif; ?></td>
+                            <td data-label="Affected Shifts">
                                 <?php if ($request['review_status'] === 'PENDING'): ?>
                                     <strong><?= count($request['affected_shifts']) ?> shift<?= count($request['affected_shifts']) === 1 ? '' : 's' ?></strong>
                                     <?php foreach ($request['affected_shifts'] as $shift): ?><small><?= $escapeMc($formatMcDate($shift['date'])) ?> · <?= $escapeMc(substr($shift['start_time'], 0, 5)) ?>–<?= $escapeMc(substr($shift['end_time'], 0, 5)) ?></small><?php endforeach; ?>
@@ -59,7 +59,7 @@ include(__DIR__ . '/layouts/header.php');
                                     <?php else: ?><span class="mc-muted">No replacement recorded</span><?php endif; ?>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Review">
                                 <?php if ($request['review_status'] === 'PENDING'): ?>
                                     <div class="mc-actions">
                                         <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
@@ -79,6 +79,47 @@ include(__DIR__ . '/layouts/header.php');
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+            </div>
+            <div class="mc-mobile-list" aria-label="Medical certificate requests">
+                <?php foreach ($mcRequests as $request): ?>
+                    <?php $isPending = $request['review_status'] === 'PENDING'; ?>
+                    <details class="mc-mobile-card">
+                        <summary>
+                            <span class="mc-mobile-summary-main">
+                                <strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong>
+                                <span class="<?= $isPending ? 'mc-mobile-pending' : 'mc-status mc-status-' . strtolower($escapeMc($request['review_status'])) ?>"><?= $isPending ? 'Pending' : $escapeMc(ucfirst(strtolower($request['review_status']))) ?></span>
+                            </span>
+                            <span class="mc-mobile-summary-staff"><?= $escapeMc($request['staff_name']) ?> · <?= $escapeMc($request['position'] ?: 'Staff member') ?></span>
+                            <span class="mc-mobile-summary-date"><?= $escapeMc($formatMcDate($request['start_date'])) ?><?= $request['end_date'] !== $request['start_date'] ? ' – ' . $escapeMc($formatMcDate($request['end_date'])) : '' ?></span>
+                        </summary>
+                        <div class="mc-mobile-details">
+                            <div class="mc-mobile-field"><span>Submitted</span><strong><?= $escapeMc($formatMcDate($request['submitted_date'])) ?></strong></div>
+                            <div class="mc-mobile-field"><span>Reason</span><strong><?= $escapeMc($request['reason'] ?: 'No reason provided') ?></strong></div>
+                            <div class="mc-mobile-field"><span>Document</span>
+                                <?php if (!empty($request['file_support'])): ?><a class="mc-document-link" href="/Mini_Project/Homestay/public/admin_leave_document.php?leave_id=<?= rawurlencode($request['leave_id']) ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines"></i> View document</a><?php else: ?><span class="mc-muted">No document</span><?php endif; ?>
+                            </div>
+                            <div class="mc-mobile-field"><span><?= $isPending ? 'Affected Shifts' : 'Replacement' ?></span>
+                                <?php if ($isPending): ?>
+                                    <div><strong><?= count($request['affected_shifts']) ?> shift<?= count($request['affected_shifts']) === 1 ? '' : 's' ?></strong>
+                                        <?php foreach ($request['affected_shifts'] as $shift): ?><small><?= $escapeMc($formatMcDate($shift['date'])) ?> · <?= $escapeMc(substr($shift['start_time'], 0, 5)) ?>–<?= $escapeMc(substr($shift['end_time'], 0, 5)) ?></small><?php endforeach; ?>
+                                    </div>
+                                <?php elseif ($request['replacements']): ?>
+                                    <div><?php foreach ($request['replacements'] as $replacement): ?><small><?= $escapeMc($formatMcDate($replacement['date'])) ?> · <?= $escapeMc($replacement['replacement_name']) ?></small><?php endforeach; ?></div>
+                                <?php else: ?><span class="mc-muted">No replacement recorded</span><?php endif; ?>
+                            </div>
+                            <div class="mc-mobile-field"><span>Review</span>
+                                <?php if ($isPending): ?>
+                                    <div class="mc-actions">
+                                        <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <button type="button" class="mc-reject-button" aria-label="Reject MC request" title="Reject MC request" data-leave-id="<?= $escapeMc($request['leave_id']) ?>" data-staff-name="<?= $escapeMc($request['staff_name']) ?>" data-start-date="<?= $escapeMc($formatMcDate($request['start_date'])) ?>" data-end-date="<?= $escapeMc($formatMcDate($request['end_date'])) ?>" onclick="openMcRejectDialog(this)"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                <?php else: ?>
+                                    <div><span class="mc-status mc-status-<?= strtolower($escapeMc($request['review_status'])) ?>"><?= $escapeMc(ucfirst(strtolower($request['review_status']))) ?></span><small>Reviewed by <?= $escapeMc($request['reviewer_name'] ?: 'Administrator') ?></small></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </details>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
     </section>

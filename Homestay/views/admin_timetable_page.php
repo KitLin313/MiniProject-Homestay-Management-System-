@@ -82,8 +82,8 @@ include(__DIR__ . '/layouts/header.php');
                                                 data-start-time="<?= $escapeSchedule(substr($assignment['start_time'], 0, 5)) ?>"
                                                 data-end-time="<?= $escapeSchedule(substr($assignment['end_time'], 0, 5)) ?>"
                                                 data-duty-zone="<?= $escapeSchedule($assignment['duty_zone'] ?? '') ?>"
-                                                onclick="openShiftDialog(this)"
-                                                title="<?= !empty($assignment['has_pending_leave']) ? 'This shift falls on a pending leave date. Click to edit.' : 'Click to edit this shift assignment' ?>">
+                                                <?= !empty($assignment['has_pending_leave']) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
+                                                title="<?= !empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment' ?>">
                                                 <strong><?= $escapeSchedule($assignment['staff_name']) ?></strong>
                                                 <span class="shift-assignment-role"><?= $escapeSchedule($assignment['position'] ?: 'Staff member') ?></span>
                                                 <span class="shift-assignment-zone"><?= $escapeSchedule($assignment['duty_zone'] ?: 'General Duty') ?></span>
@@ -98,8 +98,50 @@ include(__DIR__ . '/layouts/header.php');
             </table>
         </div>
 
+        <div class="timetable-mobile-days" aria-label="Weekly staff shifts">
+            <?php foreach ($weekDays as $day): ?>
+                <article class="timetable-mobile-day">
+                    <h3><?= $escapeSchedule($day['label']) ?></h3>
+                    <?php foreach ($shiftRows as $shift): ?>
+                        <?php
+                        $cellKey = $day['date'] . '|' . $shift['start'] . ':00|' . $shift['end'] . ':00';
+                        $cellAssignments = $assignmentsByCell[$cellKey] ?? [];
+                        ?>
+                        <div class="timetable-mobile-shift">
+                            <div class="timetable-mobile-shift-label timetable-mobile-shift-<?= $escapeSchedule($shift['class']) ?>">
+                                <strong><?= $escapeSchedule($shift['name']) ?></strong>
+                                <small><?= $escapeSchedule($shift['start']) ?>–<?= $escapeSchedule($shift['end']) ?></small>
+                            </div>
+                            <div class="timetable-mobile-shift-assignments">
+                                <?php if (!$cellAssignments): ?>
+                                    <span class="timetable-mobile-empty">No assignment</span>
+                                <?php else: ?>
+                                    <?php foreach ($cellAssignments as $assignment): ?>
+                                        <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?>"
+                                            data-schedule-id="<?= $escapeSchedule($assignment['schedule_id']) ?>"
+                                            data-staff-id="<?= $escapeSchedule($assignment['staff_id']) ?>"
+                                            data-staff-name="<?= $escapeSchedule($assignment['staff_name']) ?>"
+                                            data-date="<?= $escapeSchedule($assignment['date']) ?>"
+                                            data-start-time="<?= $escapeSchedule(substr($assignment['start_time'], 0, 5)) ?>"
+                                            data-end-time="<?= $escapeSchedule(substr($assignment['end_time'], 0, 5)) ?>"
+                                            data-duty-zone="<?= $escapeSchedule($assignment['duty_zone'] ?? '') ?>"
+                                            <?= !empty($assignment['has_pending_leave']) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
+                                            title="<?= !empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment' ?>">
+                                            <strong><?= $escapeSchedule($assignment['staff_name']) ?></strong>
+                                            <span class="shift-assignment-role"><?= $escapeSchedule($assignment['position'] ?: 'Staff member') ?></span>
+                                            <span class="shift-assignment-zone"><?= $escapeSchedule($assignment['duty_zone'] ?: 'General Duty') ?></span>
+                                        </button>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+
         <div class="timetable-footer">
-            <p><span class="timetable-info-chip"><i class="fa-solid fa-circle-info"></i> Click a shift card to edit its assignment</span></p>
+            <p><span class="timetable-info-chip"><i class="fa-solid fa-circle-info"></i> Click a shift card to edit it; pending leave shifts are locked</span></p>
             <div class="timetable-legend">
                 <span><i class="legend-dot legend-morning"></i> Morning (08:00 – 16:00)</span>
                 <span><i class="legend-dot legend-afternoon"></i> Afternoon (14:00 – 22:00)</span>

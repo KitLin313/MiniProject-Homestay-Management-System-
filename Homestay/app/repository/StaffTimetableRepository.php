@@ -50,6 +50,26 @@ class StaffTimetableRepository {
         return $rows;
     }
 
+    /** Block direct timetable changes while any assignment on a schedule has pending leave. */
+    private function assertScheduleHasNoPendingLeave(string $scheduleId): void {
+        $stmt = $this->conn->prepare("SELECT 1
+            FROM staff_scheduling ss
+            JOIN schedules sc ON sc.schedule_id = ss.schedule_id
+            JOIN leave_request lr ON lr.staff_id = ss.staff_id
+                AND lr.admin_id IS NULL
+                AND lr.start_date <= sc.date
+                AND lr.end_date >= sc.date
+            WHERE ss.schedule_id = ?
+            LIMIT 1");
+        $stmt->bind_param('s', $scheduleId);
+        $stmt->execute();
+        $isLocked = (bool)$stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($isLocked) {
+            throw new InvalidArgumentException('This shift is locked while a leave request is pending. Review it in MC Approvals & Replacement.');
+        }
+    }
+
     /** Remove one staff assignment and delete its schedule row when no assignments remain. */
     public function deleteAssignment(string $scheduleId, string $staffId): void {
         $scheduleId = trim($scheduleId);
@@ -60,6 +80,7 @@ class StaffTimetableRepository {
 
         $this->conn->begin_transaction();
         try {
+            $this->assertScheduleHasNoPendingLeave($scheduleId);
             $delete = $this->conn->prepare('DELETE FROM staff_scheduling WHERE schedule_id = ? AND staff_id = ?');
             $delete->bind_param('ss', $scheduleId, $staffId);
             $delete->execute();
@@ -130,6 +151,7 @@ class StaffTimetableRepository {
         try {
             $assignmentCount = 0;
             if ($scheduleId !== '') {
+                $this->assertScheduleHasNoPendingLeave($scheduleId);
                 $assignmentCheck = $this->conn->prepare("SELECT staff_id FROM staff_scheduling WHERE schedule_id = ? AND staff_id = ? FOR UPDATE");
                 $assignmentCheck->bind_param('ss', $scheduleId, $oldStaffId);
                 $assignmentCheck->execute();
