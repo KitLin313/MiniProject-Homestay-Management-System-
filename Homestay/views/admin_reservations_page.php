@@ -63,7 +63,15 @@
 
     .dcr-request-info {
         flex: 1 1 540px;
-        min-width: 260px;
+        min-width: 0;
+    }
+
+    .dcr-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
     }
 
     .dcr-alert-pill {
@@ -76,7 +84,6 @@
         font-weight: 800;
         padding: 4px 12px;
         border-radius: 9999px;
-        margin-bottom: 10px;
         letter-spacing: 0.2px;
     }
 
@@ -90,7 +97,6 @@
         font-weight: 700;
         padding: 4px 10px;
         border-radius: 9999px;
-        margin-left: 6px;
     }
 
     .dcr-headline {
@@ -98,12 +104,14 @@
         font-weight: 800;
         color: #0f172a;
         margin-bottom: 6px;
+        overflow-wrap: break-word;
     }
 
     .dcr-submeta {
         font-size: 0.82rem;
         color: #475569;
         margin-bottom: 10px;
+        overflow-wrap: anywhere;
     }
 
     .dcr-reason-box {
@@ -271,20 +279,20 @@
     .room-chip-sm {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
         background: #f1f5f9;
         border: 1px solid #e2e8f0;
         color: #1e293b;
         border-radius: 6px;
-        padding: 3px 8px;
+        padding: 4px 9px;
         font-size: 0.76rem;
         font-weight: 600;
-        margin: 2px 4px 2px 0;
+        max-width: 100%;
     }
 
     .dcr-inline-hint {
         display: inline-block;
-        margin-top: 4px;
+        margin-top: 6px;
         font-size: 0.72rem;
         font-weight: 600;
         color: #b45309;
@@ -293,13 +301,485 @@
         padding: 2px 7px;
         border-radius: 4px;
     }
+
+    .res-ref-code {
+        color: #4f46e5;
+        display: block;
+        font-weight: 700;
+    }
+
+    .res-booked-date {
+        display: block;
+        font-size: 0.74rem;
+        color: #64748b;
+        margin-top: 1px;
+    }
+
+    .res-guest-name {
+        color: #0f172a;
+        display: block;
+        font-weight: 700;
+    }
+
+    .res-guest-email {
+        display: block;
+        font-size: 0.76rem;
+        color: #64748b;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .res-rooms-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+    }
+
+    .res-stay-range {
+        color: #0f172a;
+        display: block;
+        font-weight: 700;
+    }
+
+    .res-stay-nights {
+        display: inline-block;
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+
+    .res-amount-value {
+        color: #16a34a;
+        display: block;
+        font-weight: 700;
+    }
+
+    .res-payment-method {
+        display: block;
+        font-size: 0.74rem;
+        color: #64748b;
+    }
+
+    .res-cell-actions {
+        text-align: right;
+    }
+
+    .res-cancel-btn {
+        padding: 5px 12px;
+        font-size: 0.78rem;
+    }
+
+    .res-cancelled-note {
+        font-size: 0.76rem;
+        color: #94a3b8;
+        font-weight: 600;
+    }
+
+    .res-empty-card {
+        text-align: center;
+        padding: 36px 20px;
+        color: #64748b;
+    }
+
+    .res-empty-reset-btn {
+        margin-top: 12px;
+        padding: 6px 14px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+    }
+
+    .res-empty-reset-btn:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+
+    @media (min-width: 769px) {
+        #reservations-ledger-table {
+            white-space: normal;
+        }
+
+        #reservations-ledger-table th {
+            padding: 12px 7px;
+            font-size: 0.69rem;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        #reservations-ledger-table td {
+            padding: 12px 7px;
+            font-size: 0.81rem;
+        }
+
+        #reservations-ledger-table th:first-child,
+        #reservations-ledger-table td:first-child {
+            padding-left: 12px;
+        }
+
+        #reservations-ledger-table th:last-child,
+        #reservations-ledger-table td:last-child {
+            padding-right: 12px;
+        }
+
+        #reservations-ledger-table .res-status-badge {
+            padding: 4px 10px;
+            font-size: 0.72rem;
+        }
+
+        #reservations-ledger-table .room-chip-sm {
+            white-space: nowrap;
+            font-size: 0.74rem;
+            padding: 3px 8px;
+        }
+
+        #reservations-ledger-table td.res-cell-ref,
+        #reservations-ledger-table td.res-cell-dates,
+        #reservations-ledger-table td.res-cell-amount,
+        #reservations-ledger-table td.res-cell-actions {
+            white-space: nowrap;
+        }
+
+        #reservations-ledger-table .res-guest-email {
+            font-size: 0.72rem;
+            overflow-wrap: normal;
+            word-break: normal;
+            white-space: nowrap;
+        }
+
+        #reservations-ledger-table td.res-cell-rooms {
+            white-space: normal;
+            min-width: 175px;
+        }
+
+        #reservations-ledger-table .room-chip-sm {
+            white-space: nowrap;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dcr-section-card {
+            padding: 16px 12px;
+            margin-bottom: 18px;
+        }
+
+        .dcr-section-card .inventory-count-pill {
+            width: auto;
+            height: auto;
+            align-self: flex-start;
+            border-radius: 9999px;
+            padding: 5px 12px;
+            font-size: 0.76rem;
+        }
+
+        .dcr-request-card {
+            padding: 16px 14px;
+            gap: 14px;
+        }
+
+        .res-filters-group {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .res-filters-group .filter-select-custom {
+            grid-column: 1 / -1;
+            width: 100%;
+            font-size: 0.84rem;
+            padding: 9px 32px 9px 12px;
+        }
+
+        .res-filters-group .res-count-pill {
+            width: 100%;
+            height: 40px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            color: #475569;
+            font-size: 0.78rem;
+            border-radius: 10px;
+            padding: 0 12px;
+            justify-content: flex-start;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .res-filters-group .btn-reset-filters {
+            width: auto;
+            height: 40px;
+            padding: 0 14px;
+            white-space: nowrap;
+        }
+
+        #reservations-ledger-table tbody {
+            gap: 14px;
+        }
+
+        #reservations-ledger-table tbody tr.res-ledger-row {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px 12px;
+            padding: 14px;
+            border-radius: 14px;
+            align-items: start;
+        }
+
+        #reservations-ledger-table tbody tr.res-ledger-row.is-cancelled {
+            background: #fafafa;
+        }
+
+        #reservations-ledger-table tbody tr.res-ledger-row td {
+            min-width: 0;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-ref {
+            order: 1;
+            grid-column: 1 / 2;
+            align-self: center;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-ref .res-ref-code {
+            font-size: 0.94rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-ref .res-booked-date {
+            font-size: 0.73rem;
+            margin-top: 2px;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-status {
+            order: 2;
+            grid-column: 2 / 3;
+            justify-self: end;
+            align-self: center;
+            text-align: right !important;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-status .res-status-badge {
+            padding: 4px 10px;
+            font-size: 0.72rem;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-resident {
+            order: 3;
+            grid-column: 1 / -1;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-rooms {
+            order: 4;
+            grid-column: 1 / -1;
+            white-space: normal;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-dates {
+            order: 5;
+            grid-column: 1 / -1;
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-amount {
+            order: 6;
+            grid-column: 1 / 2;
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 10px;
+            padding: 9px 11px;
+            height: 100%;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-payment {
+            order: 7;
+            grid-column: 2 / 3;
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 10px;
+            padding: 9px 11px;
+            height: 100%;
+            min-width: 96px;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-actions {
+            order: 8;
+            grid-column: 1 / -1;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+            text-align: center !important;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-resident::before,
+        #reservations-ledger-table tbody td.res-cell-rooms::before,
+        #reservations-ledger-table tbody td.res-cell-dates::before,
+        #reservations-ledger-table tbody td.res-cell-amount::before,
+        #reservations-ledger-table tbody td.res-cell-payment::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+
+        #reservations-ledger-table tbody td.res-cell-resident::before {
+            margin-bottom: 3px;
+        }
+
+        .res-guest-name {
+            font-size: 0.92rem;
+        }
+
+        .res-guest-email {
+            font-size: 0.78rem;
+            margin-top: 1px;
+        }
+
+        .res-rooms-list {
+            gap: 6px;
+        }
+
+        .room-chip-sm {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            line-height: 1.3;
+            white-space: normal;
+        }
+
+        .res-stay-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .res-stay-range {
+            font-size: 0.86rem;
+        }
+
+        .res-stay-nights {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #4f46e5;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            white-space: nowrap;
+        }
+
+        .res-amount-value {
+            font-size: 0.94rem;
+            font-weight: 800;
+        }
+
+        .res-payment-method {
+            font-size: 0.74rem;
+            margin-top: 2px;
+        }
+
+        .res-cancel-btn {
+            width: 100%;
+            justify-content: center;
+            min-height: 38px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+        }
+
+        .res-cancelled-note {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            min-height: 34px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            color: #64748b;
+            font-size: 0.78rem;
+        }
+
+        #reservations-ledger-table tbody tr.res-empty-row {
+            grid-template-columns: 1fr;
+            padding: 0;
+            border-style: dashed;
+            border-color: #cbd5e1;
+        }
+
+        #reservations-ledger-table tbody tr.res-empty-row td {
+            grid-column: 1 / -1;
+            text-align: center !important;
+        }
+
+        .res-empty-card {
+            padding: 28px 16px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .dcr-section-card {
+            padding: 14px 12px;
+        }
+
+        .dcr-dates-compare {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .dcr-dates-compare > i {
+            transform: rotate(90deg);
+            align-self: center;
+        }
+
+        .dcr-date-block {
+            width: 100%;
+        }
+
+        .dcr-actions {
+            width: 100%;
+            display: flex;
+            gap: 8px;
+        }
+
+        .dcr-actions .btn-dcr-approve {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 360px) {
+        .res-filters-group {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .res-filters-group .res-count-pill {
+            font-size: 0.74rem;
+            padding: 0 10px;
+        }
+    }
 </style>
 
-<main class="admin-rooms-page" style="flex: 1; padding: 28px 16px; max-width: 1320px; margin: 0 auto; width: 100%;">
+<main class="admin-rooms-page">
 
     <!-- Admin Reservations KPI Ribbon -->
     <div class="admin-stats-ribbon">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+        <div class="admin-stats-grid">
             <div class="stat-widget">
                 <div class="stat-icon icon-primary">
                     <i class="fas fa-calendar-check"></i>
@@ -375,7 +855,7 @@
                     ?>
                     <div class="dcr-request-card" <?= $idx === 0 ? 'id="date-change-req-row"' : '' ?> data-request-id="<?= htmlspecialchars($req['request_id']) ?>">
                         <div class="dcr-request-info">
-                            <div>
+                            <div class="dcr-pill-row">
                                 <span class="dcr-alert-pill">
                                     <i class="fas fa-bell"></i> Action Required: Reservation Date Change Request
                                 </span>
@@ -443,14 +923,14 @@
         </div>
 
         <!-- Search & Filter Toolbar -->
-        <div class="inventory-filters-toolbar">
+        <div class="inventory-filters-toolbar res-filters-toolbar">
             <div class="search-box-wrapper">
                 <i class="fas fa-search search-icon"></i>
-                <input type="text" id="res-search-input" placeholder="Search by Ref #, resident name, email, or room..." oninput="handleResSearchInput(this)">
+                <input type="text" id="res-search-input" placeholder="Search Ref #, guest, or room..." oninput="handleResSearchInput(this)">
                 <button type="button" class="search-clear-btn" id="res-search-clear-btn" onclick="clearResSearchInput()" title="Clear search">&times;</button>
             </div>
 
-            <div class="filters-group">
+            <div class="filters-group res-filters-group">
                 <select id="res-status-filter" class="filter-select-custom" onchange="filterReservationsTable()">
                     <option value="all">All Reservation Statuses</option>
                     <option value="CONFIRM">Confirmed</option>
@@ -458,13 +938,13 @@
                     <option value="CANCEL">Cancelled</option>
                 </select>
 
+                <span class="inventory-count-pill res-count-pill" id="res-count-display">
+                    <?= $totalReservations ?> <?= $totalReservations === 1 ? 'Reservation' : 'Reservations' ?>
+                </span>
+
                 <button type="button" onclick="resetReservationFilters()" class="btn-reset-filters" title="Reset filters">
                     <i class="fas fa-rotate-left"></i> Reset
                 </button>
-
-                <span class="inventory-count-pill" id="res-count-display">
-                    <?= $totalReservations ?> Reservations
-                </span>
             </div>
         </div>
 
@@ -485,8 +965,9 @@
                 </thead>
                 <tbody id="reservations-table-body">
                     <?php if (empty($allReservations)): ?>
-                        <tr>
-                            <td colspan="8" style="text-align: center; padding: 36px; color: #64748b;">
+                        <tr class="res-empty-row">
+                            <td colspan="8" class="res-empty-card">
+                                <i class="fas fa-inbox fa-2x" style="display:block; margin-bottom:10px; opacity:0.45;"></i>
                                 No reservations found in the ledger.
                             </td>
                         </tr>
@@ -512,33 +993,37 @@
                                 $payBadgeClass = 'pay-status-progress';
                             }
                         ?>
-                        <tr data-res-status="<?= htmlspecialchars($resStatus) ?>">
-                            <td>
-                                <strong style="color: #4f46e5; display: block;"><?= htmlspecialchars($res['booking_reference']) ?></strong>
-                                <span style="font-size: 0.74rem; color: #64748b;">Booked <?= date('d M Y', strtotime($res['reserve_date'])) ?></span>
+                        <tr class="res-ledger-row <?= $resStatus === 'CANCEL' ? 'is-cancelled' : '' ?>" data-res-status="<?= htmlspecialchars($resStatus) ?>">
+                            <td class="res-cell-ref">
+                                <strong class="res-ref-code"><?= htmlspecialchars($res['booking_reference']) ?></strong>
+                                <span class="res-booked-date">Booked <?= date('d M Y', strtotime($res['reserve_date'])) ?></span>
                             </td>
-                            <td>
-                                <strong style="color: #0f172a; display: block;"><?= htmlspecialchars($res['customer_name']) ?></strong>
-                                <span style="font-size: 0.76rem; color: #64748b;"><?= htmlspecialchars($res['customer_email']) ?></span>
+                            <td class="res-cell-resident" data-label="Resident">
+                                <strong class="res-guest-name"><?= htmlspecialchars($res['customer_name']) ?></strong>
+                                <span class="res-guest-email"><?= htmlspecialchars($res['customer_email']) ?></span>
                             </td>
-                            <td style="white-space: normal; min-width: 200px;">
-                                <?php if (!empty($res['rooms'])): ?>
-                                    <?php foreach ($res['rooms'] as $rm): ?>
-                                        <span class="room-chip-sm">
-                                            <i class="fas fa-bed" style="color: #4f46e5;"></i>
-                                            <?= htmlspecialchars($rm['room_name']) ?>
-                                        </span>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <span style="color: #94a3b8;">No rooms linked</span>
-                                <?php endif; ?>
+                            <td class="res-cell-rooms" data-label="Assigned Suite(s)">
+                                <div class="res-rooms-list">
+                                    <?php if (!empty($res['rooms'])): ?>
+                                        <?php foreach ($res['rooms'] as $rm): ?>
+                                            <span class="room-chip-sm">
+                                                <i class="fas fa-bed" style="color: #4f46e5;"></i>
+                                                <span><?= htmlspecialchars($rm['room_name']) ?></span>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <span style="color: #94a3b8;">No rooms linked</span>
+                                    <?php endif; ?>
+                                </div>
                             </td>
-                            <td>
+                            <td class="res-cell-dates" data-label="Stay Period">
                                 <?php if (!empty($res['check_in_date']) && !empty($res['check_out_date'])): ?>
-                                    <strong style="color: #0f172a; display: block;">
-                                        <?= date('d M Y', strtotime($res['check_in_date'])) ?> &ndash; <?= date('d M Y', strtotime($res['check_out_date'])) ?>
-                                    </strong>
-                                    <span style="font-size: 0.75rem; color: #64748b;"><?= (int)$res['duration'] ?> Nights</span>
+                                    <div class="res-stay-summary">
+                                        <strong class="res-stay-range">
+                                            <?= date('d M Y', strtotime($res['check_in_date'])) ?> &ndash; <?= date('d M Y', strtotime($res['check_out_date'])) ?>
+                                        </strong>
+                                        <span class="res-stay-nights"><?= (int)$res['duration'] ?> <?= (int)$res['duration'] === 1 ? 'Night' : 'Nights' ?></span>
+                                    </div>
                                 <?php else: ?>
                                     <span style="color: #94a3b8;">&mdash;</span>
                                 <?php endif; ?>
@@ -550,31 +1035,41 @@
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td>
-                                <strong style="color: #16a34a; display: block;">RM <?= number_format((float)$res['grand_total'], 2) ?></strong>
-                                <span style="font-size: 0.74rem; color: #64748b;"><?= htmlspecialchars($res['payment_method']) ?></span>
+                            <td class="res-cell-amount" data-label="Total Amount">
+                                <strong class="res-amount-value">RM <?= number_format((float)$res['grand_total'], 2) ?></strong>
+                                <span class="res-payment-method"><?= htmlspecialchars($res['payment_method']) ?></span>
                             </td>
-                            <td class="col-center">
+                            <td class="col-center res-cell-payment" data-label="Payment">
                                 <span class="pay-status-badge <?= $payBadgeClass ?>"><?= htmlspecialchars($payStatus) ?></span>
                             </td>
-                            <td class="col-center">
+                            <td class="col-center res-cell-status" data-label="Booking Status">
                                 <?= $resBadgeHtml ?>
                             </td>
-                            <td style="text-align: right;">
+                            <td class="res-cell-actions">
                                 <?php if ($resStatus !== 'CANCEL'): ?>
                                     <button type="button"
-                                            class="btn-dcr-reject"
-                                            style="padding: 5px 12px; font-size: 0.78rem;"
+                                            class="btn-dcr-reject res-cancel-btn"
                                             onclick="handleCancelReservation('<?= htmlspecialchars($res['reservation_id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($res['booking_reference'], ENT_QUOTES) ?>', this)"
                                             title="Cancel reservation and release rooms">
                                         <i class="fas fa-ban"></i> Cancel
                                     </button>
                                 <?php else: ?>
-                                    <span style="font-size: 0.76rem; color: #94a3b8; font-weight: 600;">Cancelled</span>
+                                    <span class="res-cancelled-note"><i class="fas fa-ban"></i> Cancelled</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
+                        <tr id="res-no-match-row" class="res-empty-row" style="display: none;">
+                            <td colspan="8" class="res-empty-card">
+                                <i class="fas fa-magnifying-glass fa-2x" style="display:block; margin-bottom:10px; opacity:0.4;"></i>
+                                No reservations match your search or status filter.
+                                <div>
+                                    <button type="button" class="res-empty-reset-btn" onclick="resetReservationFilters()">
+                                        <i class="fas fa-rotate-left"></i> Reset Filters
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -734,7 +1229,7 @@
                     return `
                     <div class="dcr-request-card" ${idx === 0 ? 'id="date-change-req-row"' : ''} data-request-id="${escapeHtml(req.request_id)}">
                         <div class="dcr-request-info">
-                            <div>
+                            <div class="dcr-pill-row">
                                 <span class="dcr-alert-pill"><i class="fas fa-bell"></i> Action Required: Reservation Date Change Request</span>
                                 <span class="dcr-ref-pill">${escapeHtml(req.request_id)} &bull; ${escapeHtml(req.booking_reference)}</span>
                             </div>
@@ -777,9 +1272,9 @@
         const tbody = document.getElementById('reservations-table-body');
         if (tbody) {
             if (reservations.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 36px; color: #64748b;">No reservations found in the ledger.</td></tr>`;
+                tbody.innerHTML = `<tr class="res-empty-row"><td colspan="8" class="res-empty-card"><i class="fas fa-inbox fa-2x" style="display:block; margin-bottom:10px; opacity:0.45;"></i>No reservations found in the ledger.</td></tr>`;
             } else {
-                tbody.innerHTML = reservations.map(res => {
+                const rowsHtml = reservations.map(res => {
                     const resStatus = String(res.reservation_status || 'CONFIRM').toUpperCase();
                     const payStatus = String(res.payment_status || 'IN PROGRESS').toUpperCase();
                     const dcr = res.date_change_request;
@@ -796,11 +1291,13 @@
                     else if (payStatus === 'VOID') payBadgeClass = 'pay-status-void';
 
                     const roomsHtml = (res.rooms || []).length > 0
-                        ? res.rooms.map(rm => `<span class="room-chip-sm"><i class="fas fa-bed" style="color: #4f46e5;"></i> ${escapeHtml(rm.room_name)}</span>`).join('')
+                        ? res.rooms.map(rm => `<span class="room-chip-sm"><i class="fas fa-bed" style="color: #4f46e5;"></i> <span>${escapeHtml(rm.room_name)}</span></span>`).join('')
                         : '<span style="color: #94a3b8;">No rooms linked</span>';
 
+                    const nightsCount = Number(res.duration);
+                    const nightsLabel = nightsCount === 1 ? 'Night' : 'Nights';
                     const stayHtml = (res.check_in_date && res.check_out_date)
-                        ? `<strong style="color: #0f172a; display: block;">${formatDisplayDate(res.check_in_date)} &ndash; ${formatDisplayDate(res.check_out_date)}</strong><span style="font-size: 0.75rem; color: #64748b;">${Number(res.duration)} Nights</span>`
+                        ? `<div class="res-stay-summary"><strong class="res-stay-range">${formatDisplayDate(res.check_in_date)} &ndash; ${formatDisplayDate(res.check_out_date)}</strong><span class="res-stay-nights">${nightsCount} ${nightsLabel}</span></div>`
                         : '<span style="color: #94a3b8;">&mdash;</span>';
 
                     const dcrHintHtml = (dcr && String(dcr.status).toUpperCase() === 'PENDING')
@@ -808,30 +1305,45 @@
                         : '';
 
                     const actionHtml = resStatus !== 'CANCEL'
-                        ? `<button type="button" class="btn-dcr-reject" style="padding: 5px 12px; font-size: 0.78rem;" onclick="handleCancelReservation('${escapeHtml(res.reservation_id)}', '${escapeHtml(res.booking_reference)}', this)" title="Cancel reservation and release rooms"><i class="fas fa-ban"></i> Cancel</button>`
-                        : `<span style="font-size: 0.76rem; color: #94a3b8; font-weight: 600;">Cancelled</span>`;
+                        ? `<button type="button" class="btn-dcr-reject res-cancel-btn" onclick="handleCancelReservation('${escapeHtml(res.reservation_id)}', '${escapeHtml(res.booking_reference)}', this)" title="Cancel reservation and release rooms"><i class="fas fa-ban"></i> Cancel</button>`
+                        : `<span class="res-cancelled-note"><i class="fas fa-ban"></i> Cancelled</span>`;
 
                     return `
-                    <tr data-res-status="${escapeHtml(resStatus)}">
-                        <td>
-                            <strong style="color: #4f46e5; display: block;">${escapeHtml(res.booking_reference)}</strong>
-                            <span style="font-size: 0.74rem; color: #64748b;">Booked ${formatDisplayDate(res.reserve_date)}</span>
+                    <tr class="res-ledger-row ${resStatus === 'CANCEL' ? 'is-cancelled' : ''}" data-res-status="${escapeHtml(resStatus)}">
+                        <td class="res-cell-ref">
+                            <strong class="res-ref-code">${escapeHtml(res.booking_reference)}</strong>
+                            <span class="res-booked-date">Booked ${formatDisplayDate(res.reserve_date)}</span>
                         </td>
-                        <td>
-                            <strong style="color: #0f172a; display: block;">${escapeHtml(res.customer_name)}</strong>
-                            <span style="font-size: 0.76rem; color: #64748b;">${escapeHtml(res.customer_email)}</span>
+                        <td class="res-cell-resident" data-label="Resident">
+                            <strong class="res-guest-name">${escapeHtml(res.customer_name)}</strong>
+                            <span class="res-guest-email">${escapeHtml(res.customer_email)}</span>
                         </td>
-                        <td style="white-space: normal; min-width: 200px;">${roomsHtml}</td>
-                        <td>${stayHtml}${dcrHintHtml}</td>
-                        <td>
-                            <strong style="color: #16a34a; display: block;">RM ${Number(res.grand_total || 0).toFixed(2)}</strong>
-                            <span style="font-size: 0.74rem; color: #64748b;">${escapeHtml(res.payment_method || 'Card')}</span>
+                        <td class="res-cell-rooms" data-label="Assigned Suite(s)"><div class="res-rooms-list">${roomsHtml}</div></td>
+                        <td class="res-cell-dates" data-label="Stay Period">${stayHtml}${dcrHintHtml}</td>
+                        <td class="res-cell-amount" data-label="Total Amount">
+                            <strong class="res-amount-value">RM ${Number(res.grand_total || 0).toFixed(2)}</strong>
+                            <span class="res-payment-method">${escapeHtml(res.payment_method || 'Card')}</span>
                         </td>
-                        <td class="col-center"><span class="pay-status-badge ${payBadgeClass}">${escapeHtml(payStatus)}</span></td>
-                        <td class="col-center">${resBadge}</td>
-                        <td style="text-align: right;">${actionHtml}</td>
+                        <td class="col-center res-cell-payment" data-label="Payment"><span class="pay-status-badge ${payBadgeClass}">${escapeHtml(payStatus)}</span></td>
+                        <td class="col-center res-cell-status" data-label="Booking Status">${resBadge}</td>
+                        <td class="res-cell-actions">${actionHtml}</td>
                     </tr>`;
                 }).join('');
+
+                const noMatchHtml = `
+                    <tr id="res-no-match-row" class="res-empty-row" style="display: none;">
+                        <td colspan="8" class="res-empty-card">
+                            <i class="fas fa-magnifying-glass fa-2x" style="display:block; margin-bottom:10px; opacity:0.4;"></i>
+                            No reservations match your search or status filter.
+                            <div>
+                                <button type="button" class="res-empty-reset-btn" onclick="resetReservationFilters()">
+                                    <i class="fas fa-rotate-left"></i> Reset Filters
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+
+                tbody.innerHTML = rowsHtml + noMatchHtml;
             }
         }
 
@@ -902,6 +1414,7 @@
         const statusSelect = document.getElementById('res-status-filter');
         const countPill = document.getElementById('res-count-display');
         const rows = document.querySelectorAll('#reservations-table-body tr[data-res-status]');
+        const noMatchRow = document.getElementById('res-no-match-row');
 
         const searchVal = (searchInput ? searchInput.value : '').toLowerCase().trim();
         const statusVal = statusSelect ? statusSelect.value : 'all';
@@ -910,7 +1423,7 @@
         const totalCount = rows.length;
 
         rows.forEach(row => {
-            const rowText = row.innerText.toLowerCase();
+            const rowText = (row.textContent || '').toLowerCase();
             const rowStatus = row.getAttribute('data-res-status');
             const matchesSearch = !searchVal || rowText.includes(searchVal);
             const matchesStatus = statusVal === 'all' || rowStatus === statusVal;
@@ -923,10 +1436,15 @@
             }
         });
 
+        if (noMatchRow) {
+            noMatchRow.style.display = (totalCount > 0 && visibleCount === 0) ? '' : 'none';
+        }
+
         if (countPill) {
+            const unit = totalCount === 1 ? 'Reservation' : 'Reservations';
             countPill.textContent = visibleCount === totalCount
-                ? `${totalCount} Reservations`
-                : `Showing ${visibleCount} of ${totalCount} Reservations`;
+                ? `${totalCount} ${unit}`
+                : `Showing ${visibleCount} of ${totalCount} ${unit}`;
         }
     }
 
