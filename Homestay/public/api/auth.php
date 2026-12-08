@@ -124,41 +124,77 @@ function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
         throw new InvalidArgumentException('Missing Google credential or client configuration.');
     }
 
-    if (!function_exists('curl_init')) {
-        throw new RuntimeException('PHP cURL extension is not enabled on this server.', 500);
-    }
-
     $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($idToken);
-    $ch = curl_init($url);
-    $curlOpts = [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
-        CURLOPT_CONNECTTIMEOUT => 6,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-    ];
+    $raw = false;
+    $httpCode = 0;
 
-    // Ensure CA bundle is explicitly provided if php.ini curl.cainfo is unset on another PC
-    $configuredCa = trim((string)ini_get('curl.cainfo'));
-    if ($configuredCa === '' || !is_file($configuredCa)) {
-        foreach ([
-            'C:/xampp/apache/bin/curl-ca-bundle.crt',
-            'C:/xampp/php/extras/ssl/cacert.pem',
-        ] as $fallbackCa) {
-            if (is_file($fallbackCa)) {
-                $curlOpts[CURLOPT_CAINFO] = $fallbackCa;
-                break;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        $curlOpts = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 12,
+            CURLOPT_CONNECTTIMEOUT => 6,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ];
+
+        $configuredCa = trim((string)ini_get('curl.cainfo'));
+        if ($configuredCa === '' || !is_file($configuredCa)) {
+            foreach ([
+                'C:/xampp/apache/bin/curl-ca-bundle.crt',
+                'C:/xampp/php/extras/ssl/cacert.pem',
+            ] as $fallbackCa) {
+                if (is_file($fallbackCa)) {
+                    $curlOpts[CURLOPT_CAINFO] = $fallbackCa;
+                    break;
+                }
             }
         }
-    }
 
-    curl_setopt_array($ch, $curlOpts);
-    $raw = curl_exec($ch);
-    $curlErr = curl_error($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_setopt_array($ch, $curlOpts);
+        $raw = curl_exec($ch);
+        $curlErr = curl_error($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-    if ($raw === false || $curlErr !== '') {
-        throw new RuntimeException('Unable to reach Google verification service: ' . $curlErr, 502);
+        if ($raw === false || $curlErr !== '') {
+            throw new RuntimeException('Unable to reach Google verification service: ' . $curlErr, 502);
+        }
+    } elseif (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+        $sslOpts = [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+        ];
+        $configuredCa = trim((string)ini_get('openssl.cafile'));
+        if ($configuredCa === '' || !is_file($configuredCa)) {
+            foreach ([
+                'C:/xampp/apache/bin/curl-ca-bundle.crt',
+                'C:/xampp/php/extras/ssl/cacert.pem',
+            ] as $fallbackCa) {
+                if (is_file($fallbackCa)) {
+                    $sslOpts['cafile'] = $fallbackCa;
+                    break;
+                }
+            }
+        }
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'timeout' => 12,
+                'ignore_errors' => true,
+            ],
+            'ssl' => $sslOpts,
+        ]);
+        $http_response_header = [];
+        $raw = @file_get_contents($url, false, $context);
+        $statusLine = $http_response_header[0] ?? '';
+        if (preg_match('/\s(\d{3})\s/', $statusLine, $m)) {
+            $httpCode = (int)$m[1];
+        }
+        if ($raw === false) {
+            throw new RuntimeException('Unable to reach Google verification service. Please enable extension=curl in php.ini and restart Apache.', 502);
+        }
+    } else {
+        throw new RuntimeException('Neither PHP cURL nor allow_url_fopen is enabled. Enable extension=curl in php.ini and restart Apache.', 500);
     }
 
     $claims = json_decode($raw, true);
