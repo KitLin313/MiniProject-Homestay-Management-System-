@@ -38,12 +38,26 @@ include(__DIR__ . '/layouts/header.php');
         <?php elseif (!$mcRequests): ?>
             <div class="mc-empty-state"><i class="fa-solid fa-circle-check"></i><strong>No MC requests found.</strong></div>
         <?php else: ?>
+            <form class="mc-filter-toolbar" id="mcFilterForm" role="search">
+                <label class="mc-visually-hidden" for="mcSearchInput">Search MC requests</label>
+                <div class="mc-search-field"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="mcSearchInput" placeholder="Search ref, staff, reason, or date..."></div>
+                <label class="mc-visually-hidden" for="mcStatusFilter">Filter by review status</label>
+                <select id="mcStatusFilter">
+                    <option value="all">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+                <button type="submit" class="mc-filter-button"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                <button type="button" class="mc-reset-button" id="mcResetFilters">Reset</button>
+            </form>
+            <p class="mc-filter-results" id="mcFilterResults" aria-live="polite"></p>
             <div class="mc-table-wrap">
                 <table class="mc-table">
                     <thead><tr><th>MC Ref</th><th>Staff Member</th><th>Leave Dates</th><th>Reason</th><th>Document</th><th>Affected Shifts</th><th>Review</th></tr></thead>
                     <tbody>
                     <?php foreach ($mcRequests as $request): ?>
-                        <tr>
+                        <tr data-mc-status="<?= $escapeMc(strtolower($request['review_status'])) ?>">
                             <td data-label="MC Ref"><strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong><small>Submitted <?= $escapeMc($formatMcDate($request['submitted_date'])) ?></small></td>
                             <td data-label="Staff Member"><strong><?= $escapeMc($request['staff_name']) ?></strong><small><?= $escapeMc($request['position'] ?: 'Staff member') ?></small></td>
                             <td data-label="Leave Dates"><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?></td>
@@ -83,7 +97,7 @@ include(__DIR__ . '/layouts/header.php');
             <div class="mc-mobile-list" aria-label="Medical certificate requests">
                 <?php foreach ($mcRequests as $request): ?>
                     <?php $isPending = $request['review_status'] === 'PENDING'; ?>
-                    <details class="mc-mobile-card">
+                    <details class="mc-mobile-card" data-mc-status="<?= $escapeMc(strtolower($request['review_status'])) ?>">
                         <summary>
                             <span class="mc-mobile-summary-main">
                                 <strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong>
@@ -121,6 +135,7 @@ include(__DIR__ . '/layouts/header.php');
                     </details>
                 <?php endforeach; ?>
             </div>
+            <div class="mc-filter-empty" id="mcFilterEmpty" hidden>No requests match your search or status filter.</div>
         <?php endif; ?>
     </section>
 </main>
@@ -177,6 +192,48 @@ function openMcRejectDialog(button) {
     document.getElementById('mc-reject-leave-id').value = button.dataset.leaveId || '';
     document.getElementById('mc-reject-request-summary').textContent = `${button.dataset.staffName || 'Staff member'} · ${button.dataset.startDate || ''} to ${button.dataset.endDate || ''}`;
     document.getElementById('mc-reject-dialog').showModal();
+}
+
+const mcFilterForm = document.getElementById('mcFilterForm');
+if (mcFilterForm) {
+    const searchInput = document.getElementById('mcSearchInput');
+    const statusFilter = document.getElementById('mcStatusFilter');
+    const resultLabel = document.getElementById('mcFilterResults');
+    const emptyLabel = document.getElementById('mcFilterEmpty');
+    const tableRows = Array.from(document.querySelectorAll('.mc-table tbody tr[data-mc-status]'));
+    const mobileCards = Array.from(document.querySelectorAll('.mc-mobile-card[data-mc-status]'));
+
+    const applyMcFilters = () => {
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        const status = statusFilter.value;
+        let matchCount = 0;
+        tableRows.forEach(row => {
+            const matches = (status === 'all' || row.dataset.mcStatus === status)
+                && (!query || row.textContent.toLocaleLowerCase().includes(query));
+            row.hidden = !matches;
+            if (matches) matchCount++;
+        });
+        mobileCards.forEach(card => {
+            const matches = (status === 'all' || card.dataset.mcStatus === status)
+                && (!query || card.textContent.toLocaleLowerCase().includes(query));
+            card.hidden = !matches;
+        });
+
+        resultLabel.textContent = `Showing ${matchCount} of ${tableRows.length} request${tableRows.length === 1 ? '' : 's'}`;
+        emptyLabel.hidden = matchCount > 0;
+    };
+
+    mcFilterForm.addEventListener('submit', event => {
+        event.preventDefault();
+        applyMcFilters();
+    });
+    statusFilter.addEventListener('change', applyMcFilters);
+    document.getElementById('mcResetFilters').addEventListener('click', () => {
+        mcFilterForm.reset();
+        applyMcFilters();
+        searchInput.focus();
+    });
+    applyMcFilters();
 }
 </script>
 
