@@ -710,7 +710,7 @@
                 <i class="fas fa-exclamation-circle me-1"></i> <span id="delete-warning-text"></span>
             </div>
             <p style="color: #64748b; font-size: 0.8rem; margin: 0;">
-                <i class="fas fa-info-circle me-1"></i> Removing a unit will detach all assigned facilities. If future guest reservations exist, the system will prevent deletion to preserve booking records.
+                <i class="fas fa-info-circle me-1"></i> Removing a unit will detach all assigned facilities. Deletion is only allowed when there are no active or future reservations (all check-in and check-out dates must be in the past). If reservations exist, change the room status to Under Maintenance first.
             </p>
         </div>
         <div class="modal_footer">
@@ -1245,18 +1245,27 @@
     // -------------------------------------------------------------------------
     // DELETE ROOM WORKFLOW
     // -------------------------------------------------------------------------
+    function resetDeleteRoomModalButton() {
+        const btn = document.getElementById('confirmDeleteBtn');
+        if (!btn) return;
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-trash me-1"></i> Permanently Delete`;
+    }
+
     function confirmDeleteRoom(roomId, roomName) {
         AdminState.pendingDeleteId = roomId;
         AdminState.pendingDeleteName = roomName;
 
         document.getElementById('delete-room-id-display').textContent = roomId;
         document.getElementById('delete-room-name-display').textContent = roomName;
+        document.getElementById('delete-warning-text').textContent = '';
         document.getElementById('delete-warning-box').style.display = 'none';
+        resetDeleteRoomModalButton();
 
         openAdminModal('deleteRoomModalOverlay');
     }
 
-    async function executeDeleteRoom(force = false) {
+    async function executeDeleteRoom() {
         const roomId = AdminState.pendingDeleteId;
         if (!roomId) return;
 
@@ -1268,11 +1277,13 @@
             const resp = await fetch('/Mini_Project/Homestay/public/api/rooms.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'delete', room_id: roomId, force: force })
+                body: JSON.stringify({ action: 'delete', room_id: roomId })
             });
 
             const data = await resp.json();
             if (resp.ok && data.status === 'success') {
+                AdminState.pendingDeleteId = null;
+                AdminState.pendingDeleteName = null;
                 showAdminToast(data.message, 'warning');
                 closeAdminModal('deleteRoomModalOverlay');
 
@@ -1284,28 +1295,37 @@
                     row.style.transform = 'scale(0.95)';
                     setTimeout(() => {
                         row.remove();
+                        const tbody = document.getElementById('inventory-table-body');
+                        if (tbody && tbody.querySelectorAll('tr').length === 0) {
+                            tbody.innerHTML = `
+                                <tr id="empty-inventory-row">
+                                    <td colspan="7" style="text-align:center; padding: 40px; color:#64748b;">
+                                        <i class="fas fa-inbox fa-3x" style="display:block; margin-bottom:12px; opacity:0.4;"></i>
+                                        No accommodation units found in inventory.
+                                    </td>
+                                </tr>
+                            `;
+                        }
+                        filterInventoryTable();
                         refreshStatsRibbon();
                     }, 300);
+                } else {
+                    refreshStatsRibbon();
                 }
-            } else if (resp.status === 409 && data.can_force) {
-                // Conflict warning: active reservation exists
+            } else if (resp.status === 409) {
+                // Conflict warning: active or future reservation exists (no force delete)
                 const warnBox = document.getElementById('delete-warning-box');
                 const warnText = document.getElementById('delete-warning-text');
-                warnText.textContent = data.message;
+                warnText.textContent = data.message || 'Cannot delete room while active or future reservations exist. Please change the room status to Under Maintenance first.';
                 warnBox.style.display = 'block';
-
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-trash me-1"></i> Force Delete Anyway`;
-                btn.onclick = () => executeDeleteRoom(true);
+                showAdminToast(warnText.textContent, 'warning');
             } else {
                 showAdminToast(data.message || 'Failed to delete room', 'danger');
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-trash me-1"></i> Permanently Delete`;
             }
         } catch (err) {
             showAdminToast('Network error while deleting room unit', 'danger');
-            btn.disabled = false;
-            btn.innerHTML = `<i class="fas fa-trash me-1"></i> Permanently Delete`;
+        } finally {
+            resetDeleteRoomModalButton();
         }
     }
 </script>

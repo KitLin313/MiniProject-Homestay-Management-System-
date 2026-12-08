@@ -565,43 +565,56 @@ class RoomRepository {
     }
 
     /**
-     * Delete a room from inventory after checking for active reservation conflicts.
+     * Delete a room from inventory after ensuring no active or future reservations exist.
      */
-    public function deleteRoom($roomId, $force = false) {
+    public function deleteRoom($roomId) {
         if (!$this->conn) {
-            return ['success' => false, 'message' => 'Database connection unavailable'];
+            return ['success' => false, 'code' => 500, 'message' => 'Database connection unavailable'];
         }
 
         $roomId = trim((string)$roomId);
         if ($roomId === '') {
-            return ['success' => false, 'message' => 'Invalid room ID'];
+            return ['success' => false, 'code' => 400, 'message' => 'Invalid room ID'];
         }
 
         $existing = $this->getRoomById($roomId);
         if (!$existing) {
-            return ['success' => false, 'message' => "Room #{$roomId} does not exist"];
+            return ['success' => false, 'code' => 404, 'message' => "Room #{$roomId} does not exist"];
         }
 
-        $chkSql = "SELECT COUNT(*) AS active_cnt 
+        $chkSql = "SELECT COUNT(*) AS active_cnt, MAX(rr.check_out_date) AS latest_checkout
                    FROM room_reservation rr
                    JOIN reservation res ON rr.reservation_id = res.reservation_id
-                   WHERE rr.room_id = ? AND res.status != 'CANCEL' AND rr.check_out_date >= CURDATE()";
+                   WHERE rr.room_id = ?
+                     AND UPPER(res.status) != 'CANCEL'
+                     AND (rr.check_in_date >= CURDATE() OR rr.check_out_date >= CURDATE())";
         $stmtChk = $this->conn->prepare($chkSql);
-        if ($stmtChk) {
-            $stmtChk->bind_param("s", $roomId);
-            $stmtChk->execute();
-            $res = $stmtChk->get_result();
-            if ($row = $res->fetch_assoc()) {
-                $activeCount = (int)$row['active_cnt'];
-                if ($activeCount > 0 && !$force) {
-                    $stmtChk->close();
-                    return [
-                        'success' => false,
-                        'message' => "Cannot delete room '{$existing->getRoomName()}': unit has {$activeCount} active/future reservation(s). Consider setting its status to 'maintenance' instead."
-                    ];
-                }
-            }
+        if (!$stmtChk) {
+            throw new Exception("Failed to prepare reservation conflict check: " . $this->conn->error);
+        }
+        $stmtChk->bind_param("s", $roomId);
+        if (!$stmtChk->execute()) {
+            $err = $stmtChk->error;
             $stmtChk->close();
+            throw new Exception("Failed to check reservation conflicts: " . $err);
+        }
+        $res = $stmtChk->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+        $stmtChk->close();
+
+        $activeCount = (int)($row['active_cnt'] ?? 0);
+        $latestCheckout = $row['latest_checkout'] ?? null;
+        if ($activeCount > 0) {
+            $untilNote = $latestCheckout ? " (latest check-out: {$latestCheckout})" : "";
+            $isMaintenance = strtolower((string)$existing->getStatus()) === 'maintenance';
+            $message = $isMaintenance
+                ? "Cannot delete room '{$existing->getRoomName()}': unit is currently under maintenance, but still has {$activeCount} active/future reservation(s){$untilNote}. Deletion can only occur when there are no reservations with check-in or check-out dates in the future."
+                : "Cannot delete room '{$existing->getRoomName()}': unit still has {$activeCount} active/future reservation(s){$untilNote}. Please change the room status to 'Under Maintenance' first to prevent new bookings; deletion can only occur when there are no reservations with check-in or check-out dates in the future.";
+            return [
+                'success' => false,
+                'code' => 409,
+                'message' => $message
+            ];
         }
 
         $this->conn->begin_transaction();

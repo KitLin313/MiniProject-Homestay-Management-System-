@@ -327,7 +327,6 @@ try {
         // Action 4: Delete room
         if ($action === 'delete') {
             $roomId = trim((string)($input['room_id'] ?? ($_GET['id'] ?? '')));
-            $force = !empty($input['force']) || !empty($_GET['force']);
 
             if ($roomId === '') {
                 http_response_code(400);
@@ -335,7 +334,7 @@ try {
                 exit;
             }
 
-            $result = $repo->deleteRoom($roomId, $force);
+            $result = $repo->deleteRoom($roomId);
             if ($result['success']) {
                 echo json_encode([
                     'status' => 'success',
@@ -343,11 +342,10 @@ try {
                     'room_id' => $roomId
                 ], JSON_PRETTY_PRINT);
             } else {
-                http_response_code(409);
+                http_response_code((int)($result['code'] ?? 409));
                 echo json_encode([
                     'status' => 'error',
                     'message' => $result['message'],
-                    'can_force' => true,
                     'room_id' => $roomId
                 ], JSON_PRETTY_PRINT);
             }
