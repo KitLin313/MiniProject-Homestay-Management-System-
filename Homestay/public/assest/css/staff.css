@@ -437,13 +437,13 @@
 
 @media (max-width: 900px) {
     .staff-board-grid { grid-template-columns: minmax(0, 1fr); }
-    .staff-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .staff-sidebar { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 620px) {
-    .staff-board-page { width: min(100% - 24px, 600px); padding-top: 24px; }
+    .staff-board-page { width: min(100% - 8px, 700px); padding-top: 24px; }
     .staff-board-heading { align-items: flex-start; flex-direction: column; }
-    .staff-panel { padding: 16px; }
+    .staff-panel { padding: 12px; }
     .staff-sidebar { grid-template-columns: minmax(0, 1fr); }
     .staff-work-card { padding: 13px; }
     .staff-panel-heading { align-items: flex-start; }
@@ -451,6 +451,6 @@
     .staff-leave-tools { align-items: stretch; flex-direction: column; }
     .staff-leave-status-filter { width: 100%; }
     .staff-leave-pagination { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; }
-    .staff-leave-page-buttons { width: 100%; justify-content: safe center; flex-wrap: nowrap; gap: 3px; min-width: 0; overflow-x: auto; }
+    .staff-leave-page-buttons { width: max-content; max-width: 100%; justify-self: center; justify-content: center; flex-wrap: nowrap; gap: 3px; min-width: 0; overflow-x: auto; }
     .staff-leave-page-button { flex: 0 0 auto; padding: 6px 8px; }
 }
