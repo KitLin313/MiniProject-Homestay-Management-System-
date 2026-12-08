@@ -1,4 +1,6 @@
 <?php
+ob_start();
+ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -8,6 +10,19 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
 require_once(__DIR__ . "/../../app/helper/EnvHelper.php");
+
+/**
+ * Send a clean JSON response, discarding any stray warnings or HTML echoed during includes.
+ */
+function sendAuthJson(array $payload, int $statusCode = 200): void {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    http_response_code($statusCode);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload);
+    exit;
+}
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $input = json_decode(file_get_contents('php://input'), true);
@@ -109,14 +124,35 @@ function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
         throw new InvalidArgumentException('Missing Google credential or client configuration.');
     }
 
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException('PHP cURL extension is not enabled on this server.', 500);
+    }
+
     $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($idToken);
     $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    $curlOpts = [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 10,
+        CURLOPT_TIMEOUT => 12,
+        CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
-    ]);
+    ];
+
+    // Ensure CA bundle is explicitly provided if php.ini curl.cainfo is unset on another PC
+    $configuredCa = trim((string)ini_get('curl.cainfo'));
+    if ($configuredCa === '' || !is_file($configuredCa)) {
+        foreach ([
+            'C:/xampp/apache/bin/curl-ca-bundle.crt',
+            'C:/xampp/php/extras/ssl/cacert.pem',
+        ] as $fallbackCa) {
+            if (is_file($fallbackCa)) {
+                $curlOpts[CURLOPT_CAINFO] = $fallbackCa;
+                break;
+            }
+        }
+    }
+
+    curl_setopt_array($ch, $curlOpts);
     $raw = curl_exec($ch);
     $curlErr = curl_error($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -134,7 +170,8 @@ function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
     $iss = (string)($claims['iss'] ?? '');
     $exp = (int)($claims['exp'] ?? 0);
     $email = trim((string)($claims['email'] ?? ''));
-    $emailVerified = ($claims['email_verified'] ?? false) === true || ($claims['email_verified'] ?? '') === 'true';
+    $rawVerified = $claims['email_verified'] ?? false;
+    $emailVerified = $rawVerified === true || $rawVerified === 'true' || $rawVerified === 1 || $rawVerified === '1';
 
     if (!hash_equals($expectedClientId, $aud)) {
         throw new RuntimeException('Google token audience mismatch.', 401);
@@ -142,7 +179,7 @@ function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
     if (!in_array($iss, ['https://accounts.google.com', 'accounts.google.com'], true)) {
         throw new RuntimeException('Untrusted Google token issuer.', 401);
     }
-    if ($exp <= time()) {
+    if (($exp + 60) <= time()) {
         throw new RuntimeException('Google Sign-In session expired. Please try again.', 401);
     }
     if (!$emailVerified || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -187,7 +224,10 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
         $localPart = explode('@', $email)[0];
         $name = ucwords(str_replace(['.', '_', '-'], ' ', $localPart));
     }
-    $name = mb_substr($name, 0, 30);
+    $name = function_exists('mb_substr') ? mb_substr($name, 0, 30, 'UTF-8') : substr($name, 0, 30);
+    if ($name === '') {
+        $name = 'Google Guest';
+    }
     $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
     if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
         $normalizedPhone = '+60 12-345 6789';
@@ -238,9 +278,7 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
 
 try {
     if (!($conn instanceof mysqli)) {
-        http_response_code(500);
-        echo json_encode(['status' => 'error', 'message' => 'Database connection is unavailable.']);
-        exit;
+        sendAuthJson(['status' => 'error', 'message' => 'Database connection is unavailable. Please check database settings.'], 500);
     }
 
     // 1. Check current authentication status
@@ -452,16 +490,13 @@ try {
         try {
             $claims = verifyGoogleIdToken($credential, $expectedClientId);
             $result = signInOrProvisionGoogleUser($conn, $claims['email'], $claims['name']);
-            echo json_encode($result);
+            sendAuthJson($result, 200);
         } catch (InvalidArgumentException $e) {
-            http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
-        } catch (RuntimeException $e) {
-            $errCode = $e->getCode();
-            http_response_code(($errCode >= 400 && $errCode < 600) ? $errCode : 401);
-            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            sendAuthJson(['status' => 'error', 'message' => $e->getMessage()], 400);
+        } catch (Throwable $e) {
+            $errCode = (int)$e->getCode();
+            sendAuthJson(['status' => 'error', 'message' => $e->getMessage()], ($errCode >= 400 && $errCode < 600) ? $errCode : 401);
         }
-        exit;
     }
 
     // 5b. Fallback local Google email sign-in (only enabled when GOOGLE_CLIENT_ID is not set)
@@ -691,7 +726,6 @@ try {
 
     http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => 'Invalid action parameter.']);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'Authentication server error: ' . $e->getMessage()]);
+} catch (Throwable $e) {
+    sendAuthJson(['status' => 'error', 'message' => 'Authentication server error: ' . $e->getMessage()], 500);
 }

@@ -16,6 +16,37 @@ $actionMessage = null;
 $actionMessageType = 'success';
 $ticketSuccessPopup = null;
 
+/**
+ * Fetch rooms belonging to the customer's currently checked-in (non-cancelled) stays:
+ * CURDATE() between check_in_date and check_out_date inclusive.
+ */
+$defectRooms = [];
+$stmtCheckedIn = $conn->prepare("
+    SELECT rm.room_id, rm.room_name,
+           MIN(rr.check_in_date) AS check_in_date,
+           MAX(rr.check_out_date) AS check_out_date
+    FROM room_reservation rr
+    JOIN reservation r ON r.reservation_id = rr.reservation_id
+    JOIN room rm ON rm.room_id = rr.room_id
+    WHERE r.cust_id = ?
+      AND r.status != 'CANCEL'
+      AND rr.check_in_date <= CURDATE()
+      AND rr.check_out_date >= CURDATE()
+    GROUP BY rm.room_id, rm.room_name
+    ORDER BY MIN(rr.check_in_date) ASC, rm.room_id ASC
+");
+if ($stmtCheckedIn) {
+    $stmtCheckedIn->bind_param("s", $custId);
+    $stmtCheckedIn->execute();
+    $resCheckedIn = $stmtCheckedIn->get_result();
+    while ($rmRow = $resCheckedIn->fetch_assoc()) {
+        $defectRooms[] = $rmRow;
+    }
+    $stmtCheckedIn->close();
+}
+$hasCheckedInStay = !empty($defectRooms);
+$allowedDefectRoomIds = array_map(static fn($rm) => trim((string)$rm['room_id']), $defectRooms);
+
 // Handle Date Change Request
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'request_date_change') {
     $resId = trim((string)($_POST['reservation_id'] ?? ''));
@@ -79,7 +110,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
 
 // Handle Maintenance Ticket Report
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'report_defect') {
-    $roomId = trim((string)($_POST['room_id'] ?? 'R101'));
+    $roomId = trim((string)($_POST['room_id'] ?? ''));
     $title = trim($_POST['ticket_title'] ?? '');
     $category = trim($_POST['ticket_category'] ?? 'General');
     $priority = strtoupper(trim($_POST['ticket_priority'] ?? 'MEDIUM'));
@@ -87,9 +118,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
         $priority = 'MEDIUM';
     }
     $rawDesc = trim($_POST['ticket_desc'] ?? '');
-    $description = ($category !== '' ? "[{$category}] " : '') . $rawDesc;
+    $description = $rawDesc !== '' ? (($category !== '' ? "[{$category}] " : '') . $rawDesc) : null;
 
-    if ($title !== '' && $rawDesc !== '') {
+    if (!$hasCheckedInStay) {
+        $actionMessage = "Only checked-in guests (between check-in and check-out dates) can submit a maintenance report.";
+        $actionMessageType = 'danger';
+    } elseif ($roomId === '' || !in_array($roomId, $allowedDefectRoomIds, true)) {
+        $actionMessage = "You can only report maintenance issues for a room in your active checked-in booking.";
+        $actionMessageType = 'danger';
+    } elseif ($title === '') {
+        $actionMessage = "Please enter an Issue Title.";
+        $actionMessageType = 'danger';
+    } else {
         $reportDate = date('Y-m-d H:i:s');
         $conn->begin_transaction();
         try {
@@ -140,17 +180,6 @@ if ($activeReservation === null && !empty($reservations)) {
 }
 $activeIsCancelled = !$activeReservation || strtoupper(trim((string)($activeReservation['reservation_status'] ?? 'CONFIRM'))) === 'CANCEL';
 
-$defectRoomsMap = [];
-foreach ($reservations as $resItem) {
-    foreach ($resItem['rooms'] ?? [] as $rm) {
-        $rmId = trim((string)($rm['room_id'] ?? ''));
-        if ($rmId !== '' && !isset($defectRoomsMap[$rmId])) {
-            $defectRoomsMap[$rmId] = $rm;
-        }
-    }
-}
-$defectRooms = array_values($defectRoomsMap);
-
 // Fetch payment transactions
 $paymentHistory = $repo->getPaymentHistoryByCustomer($custId);
 
@@ -189,9 +218,15 @@ include(__DIR__ . "/layouts/header.php");
             </p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" class="btn-secondary-custom" onclick="openModal('defectModal')">
-                <i class="fas fa-wrench" style="color: #f59e0b;"></i> Report Defect
-            </button>
+            <?php if ($hasCheckedInStay): ?>
+                <button type="button" class="btn-secondary-custom" onclick="openModal('defectModal')">
+                    <i class="fas fa-wrench" style="color: #f59e0b;"></i> Report Defect
+                </button>
+            <?php else: ?>
+                <button type="button" class="btn-secondary-custom" disabled style="opacity: 0.55; cursor: not-allowed;" title="Available only for checked-in guests between check-in and check-out dates">
+                    <i class="fas fa-wrench" style="color: #94a3b8;"></i> Report Defect
+                </button>
+            <?php endif; ?>
             <?php if (!$activeReservation || $activeIsCancelled): ?>
                 <button type="button" class="btn-primary-checkout" style="width: auto; padding: 8px 18px; font-size: 0.9rem;" disabled title="<?= $activeReservation ? 'Cancelled reservations cannot be rescheduled' : 'No active or upcoming reservation' ?>">
                     <i class="fas fa-calendar-days"></i> Request Date Change
@@ -539,10 +574,23 @@ include(__DIR__ . "/layouts/header.php");
                         </h2>
                         <small style="color: #64748b; font-size: 0.78rem;">Report room defects &amp; track technician visits</small>
                     </div>
-                    <button type="button" class="btn-primary-checkout" style="width: auto; padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;" onclick="openModal('defectModal')">
-                        <i class="fas fa-plus"></i> New Ticket
-                    </button>
+                    <?php if ($hasCheckedInStay): ?>
+                        <button type="button" class="btn-primary-checkout" style="width: auto; padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;" onclick="openModal('defectModal')">
+                            <i class="fas fa-plus"></i> New Ticket
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn-primary-checkout" style="width: auto; padding: 6px 14px; font-size: 0.8rem; white-space: nowrap; opacity: 0.55; cursor: not-allowed;" disabled title="Available only for checked-in guests between check-in and check-out dates">
+                            <i class="fas fa-plus"></i> New Ticket
+                        </button>
+                    <?php endif; ?>
                 </div>
+
+                <?php if (!$hasCheckedInStay): ?>
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #64748b; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-circle-info" style="color: #6366f1;"></i>
+                        <span>Defect reporting is only available while checked in (between your check-in and check-out dates).</span>
+                    </div>
+                <?php endif; ?>
 
                 <!-- Category Filter Tabs: All | Active | Completed -->
                 <div class="ticket-tabs-bar" role="tablist" aria-label="Filter maintenance tickets">
@@ -581,7 +629,10 @@ include(__DIR__ . "/layouts/header.php");
                                     </span>
                                 </div>
                                 <div class="ticket-title"><?= htmlspecialchars($ticket['title']) ?></div>
-                                <div class="ticket-desc"><?= nl2br(htmlspecialchars($ticket['description'])) ?></div>
+                                <?php $ticketDescText = trim((string)($ticket['description'] ?? '')); ?>
+                                <?php if ($ticketDescText !== ''): ?>
+                                    <div class="ticket-desc"><?= nl2br(htmlspecialchars($ticketDescText)) ?></div>
+                                <?php endif; ?>
                                 <div class="ticket-footer">
                                     <span><i class="fas fa-clock"></i> Reported: <?= date('d M Y', strtotime($ticket['reported_date'])) ?></span>
                                     <span><strong>Room:</strong> <?= htmlspecialchars($ticket['room_name'] ?? 'Room ' . $ticket['room_id']) ?></span>
@@ -729,22 +780,24 @@ include(__DIR__ . "/layouts/header.php");
             <button type="button" class="modal-close-btn" onclick="closeModal('defectModal')">&times;</button>
         </div>
         <div class="modal-body-custom">
+            <?php if ($hasCheckedInStay): ?>
             <form method="POST" action="/Mini_Project/Homestay/public/resident.php">
                 <input type="hidden" name="action" value="report_defect">
 
                 <div class="form-group-custom">
                     <label class="form-label-custom">Affected Room</label>
                     <select name="room_id" class="form-select-custom" required>
-                        <?php if (!empty($defectRooms)): ?>
-                            <?php foreach ($defectRooms as $rm): ?>
-                                <option value="<?= htmlspecialchars($rm['room_id']) ?>"><?= htmlspecialchars($rm['room_name']) ?> (ID: <?= htmlspecialchars($rm['room_id']) ?>)</option>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <option value="R101">Unit A-101 (Garden View)</option>
-                            <option value="R102">Unit A-102 (Quiet Wing)</option>
-                            <option value="R201">Unit B-201 (Twin Sharing)</option>
-                        <?php endif; ?>
+                        <?php foreach ($defectRooms as $rm): ?>
+                            <option value="<?= htmlspecialchars($rm['room_id']) ?>">
+                                <?= htmlspecialchars($rm['room_name']) ?> (ID: <?= htmlspecialchars($rm['room_id']) ?> &bull; <?= date('d M', strtotime($rm['check_in_date'])) ?>–<?= date('d M Y', strtotime($rm['check_out_date'])) ?>)
+                            </option>
+                        <?php endforeach; ?>
                     </select>
+                    <?php if (count($defectRooms) > 1): ?>
+                        <small style="display: block; margin-top: 4px; font-size: 0.74rem; color: #64748b;">
+                            Select the room from your active family/group booking.
+                        </small>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-row-2">
@@ -770,13 +823,13 @@ include(__DIR__ . "/layouts/header.php");
                 </div>
 
                 <div class="form-group-custom">
-                    <label class="form-label-custom">Issue Title</label>
+                    <label class="form-label-custom">Issue Title <span style="color: #ef4444;">*</span></label>
                     <input type="text" name="ticket_title" class="form-control-custom" required>
                 </div>
 
                 <div class="form-group-custom">
-                    <label class="form-label-custom">Description of Problem</label>
-                    <textarea name="ticket_desc" class="form-control-custom" rows="3" required></textarea>
+                    <label class="form-label-custom">Description of Problem <small style="font-weight: 500; color: #64748b;">(Optional)</small></label>
+                    <textarea name="ticket_desc" class="form-control-custom" rows="3"></textarea>
                 </div>
 
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
@@ -786,6 +839,14 @@ include(__DIR__ . "/layouts/header.php");
                     </button>
                 </div>
             </form>
+            <?php else: ?>
+                <div style="text-align: center; padding: 14px 8px;">
+                    <p style="margin: 0 0 14px; font-size: 0.88rem; color: #475569; line-height: 1.5;">
+                        Only checked-in guests (between check-in and check-out dates) can report maintenance issues for their booked rooms.
+                    </p>
+                    <button type="button" class="btn-secondary-custom" onclick="closeModal('defectModal')">Close</button>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
