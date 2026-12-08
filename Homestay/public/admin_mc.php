@@ -74,5 +74,5 @@ $rejectedCount = count(array_filter($mcRequests, static fn($request) => $request
 $flash = $_SESSION['admin_mc_flash'] ?? null;
 unset($_SESSION['admin_mc_flash']);
 $currentPage = 'admin_mc';
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_mc.css?v=5';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_mc.css?v=6';
 include(__DIR__ . '/../views/admin_mc_page.php');

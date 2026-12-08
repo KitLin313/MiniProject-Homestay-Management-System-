@@ -153,11 +153,11 @@ include(__DIR__ . '/layouts/header.php');
             <input type="hidden" name="csrf_token" value="<?= $escapeStaff($staffCsrfToken) ?>">
             <input type="hidden" name="action" value="submit_leave">
             <div class="staff-date-grid">
-                <label>Start date<input type="date" name="start_date" min="<?= date('Y-m-d') ?>" required></label>
-                <label>End date<input type="date" name="end_date" min="<?= date('Y-m-d') ?>" required></label>
+                <label>Start date <span class="staff-required" aria-hidden="true">*</span><input type="date" name="start_date" min="<?= date('Y-m-d') ?>" required></label>
+                <label>End date <span class="staff-required" aria-hidden="true">*</span><input type="date" name="end_date" min="<?= date('Y-m-d') ?>" required></label>
             </div>
             <label>Reason<textarea name="reason" rows="3" maxlength="5000" placeholder="Briefly explain your leave request"></textarea></label>
-            <label>Supporting document <span class="staff-muted">(optional, PDF/JPG/PNG, up to 5 MB)</span><input type="file" name="file_support" accept="application/pdf,image/jpeg,image/png" onclick="this.value=''"></label>
+            <label>Supporting document <span class="staff-required" aria-hidden="true">*</span> <span class="staff-muted">(PDF/JPG/PNG, up to 5 MB)</span><input type="file" name="file_support" accept="application/pdf,image/jpeg,image/png" required onclick="this.value=''"></label>
             <div class="staff-dialog-actions"><button type="button" class="staff-button staff-button-secondary" onclick="closeStaffLeaveDialog()">Cancel</button><button type="submit" class="staff-button staff-button-danger"><i class="fa-solid fa-paper-plane"></i> Submit Request</button></div>
         </form>
     </section>

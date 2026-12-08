@@ -167,24 +167,24 @@ include(__DIR__ . '/layouts/header.php');
                 <input type="hidden" name="week" value="<?= $escapeSchedule($weekStart) ?>">
                 <input type="hidden" name="schedule_id" id="shift_schedule_id" value="">
                 <input type="hidden" name="old_staff_id" id="shift_old_staff_id" value="">
-                <label for="shift_date">Day / Date</label>
+                <label for="shift_date">Day / Date <span class="timetable-required" aria-hidden="true">*</span></label>
                 <input type="date" id="shift_date" name="shift_date" min="<?= date('Y-m-d') ?>" value="<?= $escapeSchedule($defaultShiftDate) ?>" required>
 
-                <label for="shift_timing">Shift Timing</label>
+                <label for="shift_timing">Shift Timing <span class="timetable-required" aria-hidden="true">*</span></label>
                 <select id="shift_timing" name="shift_timing" required>
                     <option value="08:00|16:00">Morning Shift (08:00 – 16:00)</option>
                     <option value="14:00|22:00">Afternoon Shift (14:00 – 22:00)</option>
                     <option value="22:00|06:00">Night Shift (22:00 – 06:00 next day)</option>
                 </select>
 
-                <label for="shift_staff_id">Assign Staff Member</label>
+                <label for="shift_staff_id">Assign Staff Member <span class="timetable-required" aria-hidden="true">*</span></label>
                 <select id="shift_staff_id" name="staff_id" required>
                     <?php foreach ($staffMembers as $member): ?>
                         <option value="<?= $escapeSchedule($member['staff_id']) ?>"><?= $escapeSchedule($member['name']) ?><?= !empty($member['position']) ? ' (' . $escapeSchedule($member['position']) . ')' : '' ?></option>
                     <?php endforeach; ?>
                 </select>
 
-                <label for="shift_duty_zone">Assigned Duty / Patrol Zone</label>
+                <label for="shift_duty_zone">Assigned Duty / Patrol Zone <span class="timetable-required" aria-hidden="true">*</span></label>
                 <input type="text" id="shift_duty_zone" name="duty_zone" maxlength="100" placeholder="e.g. Block A &amp; B Facility Inspection" required>
 
                 <footer class="timetable-modal-actions">

@@ -155,7 +155,10 @@ class StaffRepository {
         return $row ? (string)$row['file_support'] : null;
     }
 
-    public function submitLeaveRequest(string $staffId, string $startDate, string $endDate, ?string $reason, ?string $fileSupport = null): string {
+    public function submitLeaveRequest(string $staffId, string $startDate, string $endDate, ?string $reason, string $fileSupport): string {
+        if (trim($fileSupport) === '') {
+            throw new InvalidArgumentException('Upload a supporting document before submitting the leave request.');
+        }
         $start = DateTime::createFromFormat('!Y-m-d', $startDate);
         $end = DateTime::createFromFormat('!Y-m-d', $endDate);
         $today = new DateTime('today');

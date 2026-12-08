@@ -521,6 +521,11 @@
     font-weight: 700;
 }
 
+.timetable-modal-form label .timetable-required {
+    color: #dc2626;
+    font-weight: 800;
+}
+
 .timetable-modal-form input,
 .timetable-modal-form select {
     width: 100%;

@@ -41,10 +41,22 @@ $payment = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 // Return the same response for missing and other users' payment IDs.
-if (!$payment || strtoupper(trim((string)$payment['status'])) !== 'PAID') {
+$paymentStatus = strtoupper(trim((string)($payment['status'] ?? '')));
+if (!$payment || !in_array($paymentStatus, ['PAID', 'VOID'], true)) {
     http_response_code(404);
     exit('Receipt not found.');
 }
+
+$isVoid = $paymentStatus === 'VOID';
+$receiptTitle = $isVoid ? 'Refund Receipt' : 'Payment Receipt';
+$receiptStatus = $isVoid ? 'VOIDED' : 'PAID';
+$dateLabel = $isVoid ? 'Original payment date' : 'Date paid';
+$amountLabel = $isVoid ? 'Voided amount' : 'Total paid';
+$receiptNote = $isVoid
+    ? 'This receipt records that the payment was voided and refunded in Golden Homestay’s records.'
+    : 'This receipt confirms that payment was recorded by Golden Homestay.';
+$receiptColor = $isVoid ? '#b91c1c' : '#15803d';
+$downloadLabel = 'Download PDF';
 
 function receiptEscape($value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -53,62 +65,63 @@ function receiptEscape($value): string {
 $paidAt = strtotime((string)$payment['payment_datetime']);
 $formattedDate = $paidAt ? date('d M Y, h:i A', $paidAt) : (string)$payment['payment_datetime'];
 $receiptContent = '<table class="header"><tr>
-        <td><h1>Payment Receipt</h1><span class="muted">Golden Homestay</span></td>
-        <td class="paid">PAID<br><span class="muted">' . receiptEscape($formattedDate) . '</span></td>
+        <td><h1>' . receiptEscape($receiptTitle) . '</h1><span class="muted">Golden Homestay</span></td>
+        <td class="status">' . receiptEscape($receiptStatus) . '<br><span class="muted">' . receiptEscape($dateLabel) . ': ' . receiptEscape($formattedDate) . '</span></td>
     </tr></table>
     <table class="details">
-        <tr><td>Receipt / Transaction ID</td><td>' . receiptEscape($payment['payment_id']) . '</td></tr>
+        <tr><td>' . ($isVoid ? 'Original transaction ID' : 'Receipt / Transaction ID') . '</td><td>' . receiptEscape($payment['payment_id']) . '</td></tr>
         <tr><td>Reservation ID</td><td>' . receiptEscape($payment['reservation_id']) . '</td></tr>
-        <tr><td>Paid by</td><td>' . receiptEscape($payment['customer_name']) . '</td></tr>
+        <tr><td>' . ($isVoid ? 'Customer' : 'Paid by') . '</td><td>' . receiptEscape($payment['customer_name']) . '</td></tr>
         <tr><td>Email</td><td>' . receiptEscape($payment['customer_email']) . '</td></tr>
         <tr><td>Payment method</td><td>' . receiptEscape($payment['payment_method']) . '</td></tr>
-        <tr><td>Subtotal</td><td>RM ' . number_format((float)$payment['subtotal'], 2) . '</td></tr>
-        <tr><td>Taxes</td><td>RM ' . number_format((float)$payment['taxes'], 2) . '</td></tr>
-        <tr class="total"><td>Total paid</td><td>RM ' . number_format((float)$payment['grand_total'], 2) . '</td></tr>
+        <tr><td>' . ($isVoid ? 'Original subtotal' : 'Subtotal') . '</td><td>RM ' . number_format((float)$payment['subtotal'], 2) . '</td></tr>
+        <tr><td>' . ($isVoid ? 'Original taxes' : 'Taxes') . '</td><td>RM ' . number_format((float)$payment['taxes'], 2) . '</td></tr>
+        <tr><td>' . ($isVoid ? 'Payment status' : 'Status') . '</td><td>' . receiptEscape($receiptStatus) . '</td></tr>
+        <tr class="total"><td>' . receiptEscape($amountLabel) . '</td><td>RM ' . number_format((float)$payment['grand_total'], 2) . '</td></tr>
     </table>
-    <p class="note">This receipt confirms that payment was recorded by Golden Homestay.</p>';
+    <p class="note">' . receiptEscape($receiptNote) . '</p>';
 
 $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
     @page { margin: 42px; }
     body { color: #0f172a; font-family: DejaVu Sans, sans-serif; font-size: 12px; }
-    .header { width: 100%; border-bottom: 2px solid #4f46e5; padding-bottom: 18px; margin-bottom: 24px; }
+    .header { width: 100%; border-bottom: 2px solid ' . $receiptColor . '; padding-bottom: 18px; margin-bottom: 24px; }
     .header td { vertical-align: top; }
     h1 { margin: 0 0 5px; font-size: 24px; }
     .muted { color: #64748b; }
-    .paid { color: #15803d; font-weight: bold; text-align: right; }
+    .status { color: ' . $receiptColor . '; font-weight: bold; text-align: right; }
     .details { width: 100%; border-collapse: collapse; }
     .details td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
     .details td:first-child { color: #64748b; }
     .details td:last-child { text-align: right; font-weight: bold; }
     .total td { border-top: 2px solid #cbd5e1; border-bottom: 0; padding-top: 16px; font-size: 16px; }
-    .total td:last-child { color: #15803d; }
+    .total td:last-child { color: ' . $receiptColor . '; }
     .note { margin-top: 28px; color: #64748b; }
 </style></head><body>' . $receiptContent . '</body></html>';
 
 $safePaymentId = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$payment['payment_id']);
 if (($_GET['download'] ?? '') !== '1') {
     $downloadUrl = '?payment_id=' . rawurlencode((string)$payment['payment_id']) . '&download=1';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Receipt ' . receiptEscape($payment['payment_id']) . '</title><style>
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . receiptEscape($receiptTitle) . ' ' . receiptEscape($payment['payment_id']) . '</title><style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 32px 16px; background: #f1f5f9; color: #0f172a; font: 15px/1.5 Arial, sans-serif; }
         .page { width: min(720px, 100%); margin: 0 auto; }
         .actions { display: flex; justify-content: flex-end; margin-bottom: 14px; }
         .download { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; background: #4f46e5; color: white; font-weight: 700; text-decoration: none; }
         .receipt { padding: 40px; border: 1px solid #e2e8f0; border-radius: 12px; background: white; }
-        .header { width: 100%; border-bottom: 2px solid #4f46e5; padding-bottom: 18px; margin-bottom: 24px; }
+        .header { width: 100%; border-bottom: 2px solid ' . $receiptColor . '; padding-bottom: 18px; margin-bottom: 24px; }
         .header td { vertical-align: top; }
         h1 { margin: 0 0 5px; font-size: 24px; }
         .muted { color: #64748b; }
-        .paid { color: #15803d; font-weight: 700; text-align: right; }
+        .status { color: ' . $receiptColor . '; font-weight: 700; text-align: right; }
         .details { width: 100%; border-collapse: collapse; }
         .details td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
         .details td:first-child { color: #64748b; }
         .details td:last-child { text-align: right; font-weight: 700; }
         .total td { border-top: 2px solid #cbd5e1; border-bottom: 0; padding-top: 16px; font-size: 16px; }
-        .total td:last-child { color: #15803d; }
+        .total td:last-child { color: ' . $receiptColor . '; }
         .note { margin-top: 28px; color: #64748b; }
         @media (max-width: 520px) { .receipt { padding: 22px; } }
-    </style></head><body><main class="page"><div class="actions"><a class="download" href="' . receiptEscape($downloadUrl) . '">Download PDF</a></div><section class="receipt">' . $receiptContent . '</section></main></body></html>';
+    </style></head><body><main class="page"><div class="actions"><a class="download" href="' . receiptEscape($downloadUrl) . '">' . receiptEscape($downloadLabel) . '</a></div><section class="receipt">' . $receiptContent . '</section></main></body></html>';
     exit;
 }
 
@@ -120,5 +133,5 @@ $dompdf->loadHtml($html, 'UTF-8');
 $dompdf->setPaper('A4', 'portrait');
 $dompdf->render();
 
-$dompdf->stream('receipt-' . $safePaymentId . '.pdf', ['Attachment' => true]);
+$dompdf->stream(($isVoid ? 'refund-receipt-' : 'receipt-') . $safePaymentId . '.pdf', ['Attachment' => true]);
 exit;

@@ -63,26 +63,26 @@ if ($staffProfile && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $startDate = trim((string)($_POST['start_date'] ?? ''));
             $endDate = trim((string)($_POST['end_date'] ?? ''));
             $reason = trim((string)($_POST['reason'] ?? ''));
-            $fileSupport = null;
             $upload = $_FILES['file_support'] ?? null;
 
-            if ($upload && $upload['error'] !== UPLOAD_ERR_NO_FILE) {
-                if ($upload['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('The supporting document could not be uploaded.');
-                if ((int)$upload['size'] > 5 * 1024 * 1024) throw new InvalidArgumentException('Supporting documents must be 5 MB or smaller.');
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
-                $mime = $finfo->file($upload['tmp_name']);
-                $extensions = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
-                if (!isset($extensions[$mime])) throw new InvalidArgumentException('Upload a PDF, JPG, or PNG medical document.');
-                $uploadDirectory = dirname(__DIR__) . '/private/leave_docs';
-                if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0750, true) && !is_dir($uploadDirectory)) {
-                    throw new RuntimeException('The document upload folder could not be created.');
-                }
-                $filename = 'leave_' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
-                $absolutePath = $uploadDirectory . '/' . $filename;
-                if (!move_uploaded_file($upload['tmp_name'], $absolutePath)) throw new RuntimeException('The supporting document could not be saved.');
-                $movedFilePath = $absolutePath;
-                $fileSupport = 'private/leave_docs/' . $filename;
+            if (!$upload || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                throw new InvalidArgumentException('Upload a supporting document before submitting the leave request.');
             }
+            if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new RuntimeException('The supporting document could not be uploaded.');
+            if ((int)$upload['size'] > 5 * 1024 * 1024) throw new InvalidArgumentException('Supporting documents must be 5 MB or smaller.');
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($upload['tmp_name']);
+            $extensions = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+            if (!isset($extensions[$mime])) throw new InvalidArgumentException('Upload a PDF, JPG, or PNG medical document.');
+            $uploadDirectory = dirname(__DIR__) . '/private/leave_docs';
+            if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0750, true) && !is_dir($uploadDirectory)) {
+                throw new RuntimeException('The document upload folder could not be created.');
+            }
+            $filename = 'leave_' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
+            $absolutePath = $uploadDirectory . '/' . $filename;
+            if (!move_uploaded_file($upload['tmp_name'], $absolutePath)) throw new RuntimeException('The supporting document could not be saved.');
+            $movedFilePath = $absolutePath;
+            $fileSupport = 'private/leave_docs/' . $filename;
 
             $leaveId = $staffRepository->submitLeaveRequest($staffProfile->get_staff_id(), $startDate, $endDate, $reason, $fileSupport);
             $_SESSION['staff_flash'] = ['type' => 'success', 'message' => "Leave request {$leaveId} submitted for management review."];

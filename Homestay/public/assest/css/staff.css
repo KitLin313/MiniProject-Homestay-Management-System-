@@ -319,6 +319,7 @@
 .staff-dialog-heading button { align-self: flex-start; border: 0; background: transparent; color: #64748b; font-size: 1.7rem; cursor: pointer; }
 .staff-date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .staff-muted { color: #64748b; font-size: 0.72rem; font-weight: 400; }
+.staff-required { color: #dc2626; font-weight: 800; }
 .staff-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 6px; }
 
 @media (max-width: 900px) {

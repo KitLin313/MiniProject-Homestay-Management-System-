@@ -102,7 +102,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $currentPage = 'admin_timetable';
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=9';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/admin_timetable.css?v=10';
 $flash = $_SESSION['admin_timetable_flash'] ?? null;
 unset($_SESSION['admin_timetable_flash']);
 $staffMembers = $repository->getStaffMembers();

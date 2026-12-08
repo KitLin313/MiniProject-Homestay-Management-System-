@@ -481,8 +481,8 @@ include(__DIR__ . "/layouts/header.php");
                                             </span>
                                         </td>
                                         <td style="text-align: right;">
-                                            <?php if ($payStatusNorm === 'PAID'): ?>
-                                                <a href="/Mini_Project/Homestay/public/receipt.php?payment_id=<?= urlencode((string)$pay['payment_id']) ?>" target="_blank" rel="noopener" class="btn-secondary-custom" style="display: inline-block; padding: 4px 8px; font-size: 0.75rem;" aria-label="View receipt for TXN-<?= htmlspecialchars($pay['payment_id'], ENT_QUOTES, 'UTF-8') ?>" title="View receipt">
+                                            <?php if (in_array($payStatusNorm, ['PAID', 'VOID'], true)): ?>
+                                                <a href="/Mini_Project/Homestay/public/receipt.php?payment_id=<?= urlencode((string)$pay['payment_id']) ?>" target="_blank" rel="noopener" class="btn-secondary-custom" style="display: inline-block; padding: 4px 8px; font-size: 0.75rem;" aria-label="<?= $payStatusNorm === 'VOID' ? 'View refund receipt' : 'View receipt' ?> for TXN-<?= htmlspecialchars($pay['payment_id'], ENT_QUOTES, 'UTF-8') ?>" title="<?= $payStatusNorm === 'VOID' ? 'View refund receipt' : 'View receipt' ?>">
                                                     <i class="fas fa-eye"></i>
                                                 </a>
                                             <?php else: ?>
