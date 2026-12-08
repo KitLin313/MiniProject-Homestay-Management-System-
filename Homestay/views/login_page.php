@@ -1068,16 +1068,24 @@ include(__DIR__ . "/layouts/header.php");
                 credential: response.credential
             })
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === 'success') {
+        .then(async res => {
+            const rawText = await res.text();
+            let data = null;
+            try {
+                data = JSON.parse(rawText);
+            } catch (parseErr) {
+                throw new Error(`Invalid server response (HTTP ${res.status})`);
+            }
+            if (data && data.status === 'success') {
                 showLoginSuccessUI(data.user);
             } else {
-                showAuthError(data.message || 'Google Sign-In verification failed.');
+                showAuthError((data && data.message) ? data.message : 'Google Sign-In verification failed.');
             }
         })
-        .catch(() => {
-            showAuthError('Server connection error during Google Sign-In.');
+        .catch(err => {
+            showAuthError(err && err.message && err.message.startsWith('Invalid server response')
+                ? err.message + '. Please check server or database connection.'
+                : 'Unable to reach the authentication server during Google Sign-In.');
         });
     }
 
