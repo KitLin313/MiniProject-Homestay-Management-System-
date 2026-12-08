@@ -387,7 +387,7 @@ include(__DIR__ . "/layouts/header.php");
                                 <span>Reservation Cancelled</span>
                             </div>
                             <div style="font-size: 0.8rem; opacity: 0.92;">
-                                This booking has been cancelled. Associated payment has been marked as VOID and reserved room dates have been released.
+                                This booking has been cancelled. Any paid transaction is pending admin refund review, and reserved room dates have been released.
                             </div>
                         </div>
                     <?php else: ?>
@@ -514,13 +514,13 @@ include(__DIR__ . "/layouts/header.php");
                                         <td><strong>TXN-<?= htmlspecialchars($pay['payment_id']) ?></strong></td>
                                         <td><i class="fas fa-credit-card" style="color: #4f46e5;"></i> <?= htmlspecialchars($pay['payment_method']) ?></td>
                                         <td><?= date('d M Y, h:i A', strtotime($pay['payment_datetime'])) ?></td>
-                                        <td style="font-weight: 700; color: #16a34a;">RM <?= number_format($pay['grand_total'], 2) ?></td>
+                                        <td style="font-weight: 700; color: #16a34a; white-space: nowrap;">RM <?= number_format($pay['grand_total'], 2) ?></td>
                                         <td>
-                                            <span style="<?= $payBadgeStyle ?> font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px;">
+                                            <span style="<?= $payBadgeStyle ?> display: inline-block; white-space: nowrap; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px;">
                                                 <?= htmlspecialchars($payStatusNorm) ?>
                                             </span>
                                         </td>
-                                        <td style="text-align: right;">
+                                        <td style="text-align: center;">
                                             <?php if (in_array($payStatusNorm, ['PAID', 'VOID'], true)): ?>
                                                 <a href="/Mini_Project/Homestay/public/receipt.php?payment_id=<?= urlencode((string)$pay['payment_id']) ?>" target="_blank" rel="noopener" class="btn-secondary-custom" style="display: inline-block; padding: 4px 8px; font-size: 0.75rem;" aria-label="<?= $payStatusNorm === 'VOID' ? 'View refund receipt' : 'View receipt' ?> for TXN-<?= htmlspecialchars($pay['payment_id'], ENT_QUOTES, 'UTF-8') ?>" title="<?= $payStatusNorm === 'VOID' ? 'View refund receipt' : 'View receipt' ?>">
                                                     <i class="fas fa-eye"></i>
@@ -751,7 +751,7 @@ include(__DIR__ . "/layouts/header.php");
                 </div>
 
                 <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; color: #991b1b; margin-bottom: 18px;">
-                    <i class="fas fa-triangle-exclamation"></i> <strong>Are you sure?</strong> Cancelling this reservation will immediately release your reserved room(s), void the associated payment record, and withdraw any pending date-change requests. This action cannot be undone.
+                    <i class="fas fa-triangle-exclamation"></i> <strong>Are you sure?</strong> Cancelling this reservation will release your reserved room(s), send any paid transaction for admin refund review, and withdraw pending date-change requests. This action cannot be undone.
                 </div>
 
                 <form method="POST" action="/Mini_Project/Homestay/public/resident.php">

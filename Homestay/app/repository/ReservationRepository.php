@@ -968,7 +968,7 @@ class ReservationRepository {
      * Cancel a reservation inside an ACID transaction:
      * - Sets reservation.status = 'CANCEL'
      * - Rejects any PENDING date change requests for the reservation
-     * - Voids associated payment records
+     * - Queues paid payment records for admin refund review
      * - Releases room availability (including resetting RESERVED static room status to AVAILABLE if no active stays remain)
      */
     public function cancelReservation($reservationId, $custId = null, $isAdmin = false) {
@@ -1027,8 +1027,8 @@ class ReservationRepository {
             }
             $stmtRejectDcr->close();
 
-            // 3. Void associated payments
-            $stmtVoidPay = $this->conn->prepare("UPDATE payments SET status = 'VOID' WHERE reservation_id = ? AND status != 'VOID'");
+            // Paid transactions require an admin refund decision after cancellation.
+            $stmtVoidPay = $this->conn->prepare("UPDATE payments SET status = 'IN PROGRESS' WHERE reservation_id = ? AND status = 'PAID'");
             if (!$stmtVoidPay) {
                 throw new Exception("Prepare payment void failed: " . $this->conn->error);
             }
@@ -1088,7 +1088,7 @@ class ReservationRepository {
                 'success' => true,
                 'reservation_id' => $reservationId,
                 'booking_reference' => $bookingRef,
-                'message' => "Reservation {$bookingRef} has been cancelled. Payment has been voided and reserved room dates were released."
+                'message' => "Reservation {$bookingRef} has been cancelled. Any paid transaction is pending admin refund review, and reserved room dates were released."
             ];
         } catch (Exception $e) {
             $this->conn->rollback();

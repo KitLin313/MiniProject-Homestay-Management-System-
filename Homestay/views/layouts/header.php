@@ -115,6 +115,7 @@
                     <a href="/Mini_Project/Homestay/public/admin_mc.php" class="nav_link <?= ($currentPage === 'admin_mc') ? 'active' : '' ?>">MC Approvals &amp; Replacement</a>
                     <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
                     <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations &amp; Date Changes</a>
+                    <a href="/Mini_Project/Homestay/public/admin_payments.php" class="nav_link <?= ($currentPage === 'admin_payments') ? 'active' : '' ?>">Payments &amp; Sales</a>
                     <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>
                 </nav>
 

@@ -1351,7 +1351,7 @@
     }
 
     async function handleCancelReservation(reservationId, bookingRef, btnEl) {
-        if (!confirm(`Cancel reservation ${bookingRef}? This will void the payment and release the room(s) for booking.`)) {
+        if (!confirm(`Cancel reservation ${bookingRef}? Any paid transaction will be sent for admin refund review and the room(s) will be released.`)) {
             return;
         }
 

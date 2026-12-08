@@ -1,0 +1,30 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$_SESSION['role'] = 'admin';
+$_SESSION['log_in'] = true;
+$_SESSION['name'] = $_SESSION['name'] ?? 'Admin Supervisor';
+$_SESSION['email'] = $_SESSION['email'] ?? 'admin@goldenhomestay.com';
+require_once(__DIR__ . '/../config/db/database.php');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['payment_id'], $_POST['decision'])) {
+    $paymentId = trim((string)$_POST['payment_id']);
+    $decision = $_POST['decision'] === 'approve' ? 'VOID' : ($_POST['decision'] === 'reject' ? 'PAID' : '');
+    if ($paymentId !== '' && $decision !== '') {
+        $stmt = $conn->prepare("UPDATE payments SET status = ? WHERE payment_id = ? AND status = 'IN PROGRESS'");
+        if ($stmt) {
+            $stmt->bind_param('ss', $decision, $paymentId);
+            $stmt->execute();
+            $_SESSION['payments_notice'] = $stmt->affected_rows === 1
+                ? ($decision === 'VOID' ? 'Refund approved and recorded.' : 'Refund request rejected; payment remains paid.')
+                : 'That refund request has already been reviewed.';
+            $stmt->close();
+        }
+    }
+    header('Location: /Mini_Project/Homestay/public/admin_payments.php');
+    exit;
+}
+$paymentsNotice = $_SESSION['payments_notice'] ?? null;
+unset($_SESSION['payments_notice']);
+$currentPage = 'admin_payments';
+include(__DIR__ . '/../views/admin_payments_page.php');
