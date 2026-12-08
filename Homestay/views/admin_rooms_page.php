@@ -342,7 +342,6 @@
                                     <!-- Edit Button -->
                                     <button type="button" 
                                             class="btn btn-sm btn-outline-secondary" 
-                                            style="padding: 5px 9px; border-radius: 6px; cursor: pointer;" 
                                             onclick='openEditRoomModal(<?= $roomDataJson ?>)' 
                                             title="Edit unit details">
                                         <i class="fas fa-pen"></i>
@@ -351,7 +350,6 @@
                                     <!-- Delete Button -->
                                     <button type="button" 
                                             class="btn btn-sm btn-outline-danger" 
-                                            style="padding: 5px 9px; border-radius: 6px; cursor: pointer;" 
                                             onclick="confirmDeleteRoom('<?= htmlspecialchars($rId, ENT_QUOTES) ?>', '<?= htmlspecialchars(addslashes($rName)) ?>')" 
                                             title="Delete room from inventory">
                                         <i class="fas fa-trash"></i>
