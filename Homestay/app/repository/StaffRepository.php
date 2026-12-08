@@ -57,33 +57,64 @@ class StaffRepository {
         return $rows;
     }
 
+    /**
+     * Split stored maintenance description into resident description and optional technician notes.
+     */
+    private function splitDescriptionAndNotes(?string $rawDescription): array {
+        $text = (string)($rawDescription ?? '');
+        $marker = "\n\n[Technician Notes]:\n";
+        $pos = strpos($text, $marker);
+        if ($pos === false) {
+            return ['description' => $text, 'notes' => ''];
+        }
+        return [
+            'description' => substr($text, 0, $pos),
+            'notes' => substr($text, $pos + strlen($marker))
+        ];
+    }
+
+    /**
+     * Merge resident description with technician notes for storage in maintenance.description.
+     */
+    private function mergeDescriptionAndNotes(string $baseDescription, string $notes): string {
+        $cleanNotes = trim($notes);
+        if ($cleanNotes === '') {
+            return $baseDescription;
+        }
+        return rtrim($baseDescription) . "\n\n[Technician Notes]:\n" . $cleanNotes;
+    }
+
     public function getWorkOrders(string $staffId): array {
-        $sql = "SELECT m.maintenance_id, m.room_id, r.room_name, m.reported_date,
-                       m.completed_date, m.title, m.description, m.type, m.status,
-                       m.assigned_staff_id, m.resolution_notes, u.name AS reported_by
+        $sql = "SELECT m.maintenance_id, m.cust_id, m.room_id, r.room_name, r.room_type,
+                       m.reported_date, m.completed_date, m.title, m.description,
+                       m.type, m.status, u.name AS reported_by
                 FROM maintenance m
                 JOIN room r ON r.room_id = m.room_id
                 JOIN customer c ON c.cust_id = m.cust_id
                 JOIN users u ON u.user_id = c.user_id
-                WHERE m.status <> 'COMPLETED'
-                  AND (m.assigned_staff_id IS NULL OR m.assigned_staff_id = ?)
-                ORDER BY FIELD(m.type, 'URGENT', 'HIGH', 'MEDIUM', 'LOW'), m.reported_date";
+                ORDER BY CASE WHEN m.status = 'COMPLETED' THEN 1 ELSE 0 END,
+                         FIELD(m.type, 'URGENT', 'HIGH', 'MEDIUM', 'LOW'),
+                         FIELD(m.status, 'IN PROGRESS', 'PENDING', 'COMPLETED'),
+                         m.reported_date DESC";
         $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param('s', $staffId);
         $stmt->execute();
         $result = $stmt->get_result();
         $rows = [];
-        while ($row = $result->fetch_assoc()) $rows[] = $row;
+        while ($row = $result->fetch_assoc()) {
+            $parsed = $this->splitDescriptionAndNotes($row['description'] ?? '');
+            $row['description'] = $parsed['description'];
+            $row['resolution_notes'] = $parsed['notes'];
+            $rows[] = $row;
+        }
         $stmt->close();
         return $rows;
     }
 
     public function startWorkOrder(string $maintenanceId, string $staffId): bool {
         $stmt = $this->conn->prepare("UPDATE maintenance
-            SET assigned_staff_id = ?, status = 'IN PROGRESS'
-            WHERE maintenance_id = ? AND status = 'PENDING'
-              AND (assigned_staff_id IS NULL OR assigned_staff_id = ?)");
-        $stmt->bind_param('sss', $staffId, $maintenanceId, $staffId);
+            SET status = 'IN PROGRESS'
+            WHERE maintenance_id = ? AND status = 'PENDING'");
+        $stmt->bind_param('s', $maintenanceId);
         $stmt->execute();
         $ok = $stmt->affected_rows === 1;
         $stmt->close();
@@ -91,30 +122,44 @@ class StaffRepository {
     }
 
     public function saveWorkOrderNotes(string $maintenanceId, string $staffId, string $notes): bool {
-        $stmt = $this->conn->prepare("UPDATE maintenance SET resolution_notes = ?
-            WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS'");
-        $stmt->bind_param('sss', $notes, $maintenanceId, $staffId);
-        $stmt->execute();
-        $ok = $stmt->affected_rows === 1;
-        $stmt->close();
-        if (!$ok) {
-            // MySQL reports zero changed rows when saving an unchanged draft.
-            $check = $this->conn->prepare("SELECT 1 FROM maintenance
-                WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS' LIMIT 1");
-            $check->bind_param('ss', $maintenanceId, $staffId);
-            $check->execute();
-            $ok = (bool)$check->get_result()->fetch_row();
-            $check->close();
+        $fetch = $this->conn->prepare("SELECT description FROM maintenance WHERE maintenance_id = ? AND status = 'IN PROGRESS' LIMIT 1");
+        $fetch->bind_param('s', $maintenanceId);
+        $fetch->execute();
+        $row = $fetch->get_result()->fetch_assoc();
+        $fetch->close();
+        if (!$row) {
+            return false;
         }
-        return $ok;
+
+        $parsed = $this->splitDescriptionAndNotes($row['description'] ?? '');
+        $merged = $this->mergeDescriptionAndNotes($parsed['description'], $notes);
+
+        $stmt = $this->conn->prepare("UPDATE maintenance SET description = ? WHERE maintenance_id = ? AND status = 'IN PROGRESS'");
+        $stmt->bind_param('ss', $merged, $maintenanceId);
+        $stmt->execute();
+        $stmt->close();
+        return true;
     }
 
-    public function completeWorkOrder(string $maintenanceId, string $staffId, string $notes): bool {
+    public function completeWorkOrder(string $maintenanceId, string $staffId, string $notes = ''): bool {
+        $fetch = $this->conn->prepare("SELECT description FROM maintenance WHERE maintenance_id = ? AND status IN ('PENDING', 'IN PROGRESS') LIMIT 1");
+        $fetch->bind_param('s', $maintenanceId);
+        $fetch->execute();
+        $row = $fetch->get_result()->fetch_assoc();
+        $fetch->close();
+        if (!$row) {
+            return false;
+        }
+
+        $parsed = $this->splitDescriptionAndNotes($row['description'] ?? '');
+        $finalNotes = trim($notes) !== '' ? trim($notes) : $parsed['notes'];
+        $merged = $this->mergeDescriptionAndNotes($parsed['description'], $finalNotes);
+
         $stmt = $this->conn->prepare("UPDATE maintenance
-            SET resolution_notes = ?, status = 'COMPLETED',
+            SET description = ?, status = 'COMPLETED',
                 completed_date = GREATEST(CURRENT_TIMESTAMP, reported_date)
-            WHERE maintenance_id = ? AND assigned_staff_id = ? AND status = 'IN PROGRESS'");
-        $stmt->bind_param('sss', $notes, $maintenanceId, $staffId);
+            WHERE maintenance_id = ? AND status IN ('PENDING', 'IN PROGRESS')");
+        $stmt->bind_param('ss', $merged, $maintenanceId);
         $stmt->execute();
         $ok = $stmt->affected_rows === 1;
         $stmt->close();

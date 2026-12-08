@@ -3,12 +3,17 @@ $currentPage = 'staff_board';
 $escapeStaff = static function ($value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 };
-$openCount = count($workOrders);
+$openWorkOrders = array_values(array_filter($workOrders, static fn($o) => strtoupper((string)($o['status'] ?? '')) !== 'COMPLETED'));
+$openCount = count($openWorkOrders);
+$urgentCount = count(array_filter($openWorkOrders, static fn($o) => in_array(strtoupper((string)($o['type'] ?? '')), ['URGENT', 'HIGH'], true)));
+$pendingCount = count(array_filter($workOrders, static fn($o) => strtoupper((string)($o['status'] ?? '')) === 'PENDING'));
+$inProgressCount = count(array_filter($workOrders, static fn($o) => strtoupper((string)($o['status'] ?? '')) === 'IN PROGRESS'));
+$completedCount = count(array_filter($workOrders, static fn($o) => strtoupper((string)($o['status'] ?? '')) === 'COMPLETED'));
 $formatStaffDate = static function ($date): string {
     $timestamp = strtotime((string)$date);
     return $timestamp ? date('D, d M', $timestamp) : (string)$date;
 };
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=2';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=3';
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
 ?>
@@ -39,34 +44,86 @@ include(__DIR__ . '/layouts/header.php');
             <section class="staff-panel staff-work-panel">
                 <div class="staff-panel-heading">
                     <div>
-                        <h2><i class="fa-solid fa-list-check"></i> Assigned Repair Work Orders</h2>
-                        <p>Claim open work, record what you did, and close completed repairs.</p>
+                        <h2><i class="fa-solid fa-list-check"></i> Maintenance Requests &amp; Work Orders</h2>
+                        <p>Review urgency level, start pending repairs, and complete active maintenance tasks.</p>
                     </div>
-                    <span class="staff-count-chip"><?= $openCount ?> Open <?= $openCount === 1 ? 'Task' : 'Tasks' ?></span>
+                    <div class="staff-work-badges">
+                        <?php if ($urgentCount > 0): ?>
+                            <span class="staff-urgent-alert-chip">
+                                <i class="fa-solid fa-triangle-exclamation"></i> <?= $urgentCount ?> Urgent / High
+                            </span>
+                        <?php endif; ?>
+                        <span class="staff-count-chip"><?= $openCount ?> Open <?= $openCount === 1 ? 'Task' : 'Tasks' ?></span>
+                    </div>
+                </div>
+
+                <!-- Maintenance Status & Urgency Filter Bar -->
+                <div class="staff-filter-bar" role="tablist" aria-label="Filter maintenance requests">
+                    <button type="button" class="staff-filter-btn is-active" data-filter="open" onclick="filterMaintenanceOrders('open', this)">
+                        Open (<?= $openCount ?>)
+                    </button>
+                    <button type="button" class="staff-filter-btn" data-filter="urgent" onclick="filterMaintenanceOrders('urgent', this)">
+                        Urgent / High (<?= $urgentCount ?>)
+                    </button>
+                    <button type="button" class="staff-filter-btn" data-filter="pending" onclick="filterMaintenanceOrders('pending', this)">
+                        Pending (<?= $pendingCount ?>)
+                    </button>
+                    <button type="button" class="staff-filter-btn" data-filter="in_progress" onclick="filterMaintenanceOrders('in_progress', this)">
+                        In Progress (<?= $inProgressCount ?>)
+                    </button>
+                    <button type="button" class="staff-filter-btn" data-filter="completed" onclick="filterMaintenanceOrders('completed', this)">
+                        Completed (<?= $completedCount ?>)
+                    </button>
+                    <button type="button" class="staff-filter-btn" data-filter="all" onclick="filterMaintenanceOrders('all', this)">
+                        All (<?= count($workOrders) ?>)
+                    </button>
                 </div>
 
                 <?php if (!$workOrders): ?>
-                    <div class="staff-empty-state"><i class="fa-regular fa-circle-check"></i><strong>No open work orders</strong><span>New repair requests will appear here.</span></div>
+                    <div class="staff-empty-state"><i class="fa-regular fa-circle-check"></i><strong>No maintenance requests</strong><span>New resident defect reports will appear here.</span></div>
                 <?php endif; ?>
+
+                <div id="staffFilterEmptyState" class="staff-empty-state" style="display: <?= ($workOrders && $openCount === 0) ? 'grid' : 'none' ?>;">
+                    <i class="fa-regular fa-circle-check"></i>
+                    <strong>No matching maintenance requests</strong>
+                    <span>Try another status or urgency filter above.</span>
+                </div>
 
                 <?php foreach ($workOrders as $order): ?>
                     <?php
                     $priority = strtoupper((string)$order['type']);
                     $status = strtoupper((string)$order['status']);
-                    $isAssigned = (string)($order['assigned_staff_id'] ?? '') === $staffProfile->get_staff_id();
+                    $isUrgentOrHigh = in_array($priority, ['URGENT', 'HIGH'], true);
+                    $isCompleted = $status === 'COMPLETED';
+                    $statusSlug = strtolower(str_replace(' ', '_', $status));
                     ?>
-                    <article class="staff-work-card">
+                    <article class="staff-work-card<?= ($isUrgentOrHigh && !$isCompleted) ? ' is-urgent-card' : '' ?><?= $isCompleted ? ' is-completed-card' : '' ?>"
+                             data-status="<?= $escapeStaff($statusSlug) ?>"
+                             data-priority="<?= $escapeStaff(strtolower($priority)) ?>"
+                             <?= $isCompleted ? 'style="display: none;"' : '' ?>>
                         <div class="staff-work-card-top">
                             <div class="staff-work-tags">
-                                <span class="staff-priority staff-priority-<?= $escapeStaff(strtolower($priority)) ?>"><?= $escapeStaff($priority) ?></span>
+                                <span class="staff-priority staff-priority-<?= $escapeStaff(strtolower($priority)) ?>">
+                                    <?php if ($priority === 'URGENT'): ?>
+                                        <i class="fa-solid fa-triangle-exclamation" style="margin-right: 4px;"></i>
+                                    <?php elseif ($priority === 'HIGH'): ?>
+                                        <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i>
+                                    <?php endif; ?>
+                                    <?= $escapeStaff($priority) ?>
+                                </span>
                                 <span class="staff-room-tag"><?= $escapeStaff($order['room_name'] ?: $order['room_id']) ?></span>
-                                <?php if (!$isAssigned): ?><span class="staff-unassigned-tag">Unassigned</span><?php endif; ?>
+                                <span class="staff-ticket-id-tag">#<?= $escapeStaff($order['maintenance_id']) ?></span>
                             </div>
                             <span class="staff-status staff-status-<?= $escapeStaff(strtolower(str_replace(' ', '-', $status))) ?>"><?= $escapeStaff(ucwords(strtolower($status))) ?></span>
                         </div>
                         <h3><?= $escapeStaff($order['title']) ?></h3>
-                        <p class="staff-work-description"><?= nl2br($escapeStaff($order['description'] ?? 'No description provided.')) ?></p>
-                        <p class="staff-work-meta">Reported <?= $escapeStaff(date('d M Y, g:i A', strtotime($order['reported_date']))) ?> · <?= $escapeStaff($order['reported_by']) ?></p>
+                        <p class="staff-work-description"><?= nl2br($escapeStaff($order['description'] ?: 'No description provided.')) ?></p>
+                        <p class="staff-work-meta">
+                            Reported <?= $escapeStaff(date('d M Y, g:i A', strtotime($order['reported_date']))) ?> &middot; <?= $escapeStaff($order['reported_by']) ?>
+                            <?php if ($isCompleted && !empty($order['completed_date'])): ?>
+                                &middot; Completed <?= $escapeStaff(date('d M Y, g:i A', strtotime($order['completed_date']))) ?>
+                            <?php endif; ?>
+                        </p>
 
                         <?php if ($status === 'PENDING'): ?>
                             <form method="POST" action="/Mini_Project/Homestay/public/staff.php" class="staff-action-row">
@@ -75,17 +132,22 @@ include(__DIR__ . '/layouts/header.php');
                                 <input type="hidden" name="maintenance_id" value="<?= $escapeStaff($order['maintenance_id']) ?>">
                                 <button type="submit" class="staff-button staff-button-outline"><i class="fa-solid fa-play"></i> Start Repair</button>
                             </form>
-                        <?php elseif ($status === 'IN PROGRESS' && $isAssigned): ?>
+                        <?php elseif ($status === 'IN PROGRESS'): ?>
                             <form method="POST" action="/Mini_Project/Homestay/public/staff.php" class="staff-resolution-form">
                                 <input type="hidden" name="csrf_token" value="<?= $escapeStaff($staffCsrfToken) ?>">
                                 <input type="hidden" name="maintenance_id" value="<?= $escapeStaff($order['maintenance_id']) ?>">
-                                <label for="notes-<?= $escapeStaff($order['maintenance_id']) ?>">Technician Resolution Notes</label>
-                                <textarea id="notes-<?= $escapeStaff($order['maintenance_id']) ?>" name="resolution_notes" rows="3" maxlength="10000" placeholder="Describe the actions taken…"><?= $escapeStaff($order['resolution_notes'] ?? '') ?></textarea>
+                                <label for="notes-<?= $escapeStaff($order['maintenance_id']) ?>">Technician Resolution Notes:</label>
+                                <textarea id="notes-<?= $escapeStaff($order['maintenance_id']) ?>" name="resolution_notes" rows="3" maxlength="10000" placeholder="Describe actions taken (e.g. Flushed drain pan, replaced seal)..."><?= $escapeStaff($order['resolution_notes'] ?? '') ?></textarea>
                                 <div class="staff-action-row">
                                     <button type="submit" name="action" value="save_work_order" class="staff-button staff-button-secondary">Save Draft</button>
-                                    <button type="submit" name="action" value="complete_work_order" class="staff-button staff-button-success"><i class="fa-solid fa-circle-check"></i> Complete &amp; Close</button>
+                                    <button type="submit" name="action" value="complete_work_order" class="staff-button staff-button-success"><i class="fa-solid fa-circle-check"></i> Complete &amp; Close Ticket</button>
                                 </div>
                             </form>
+                        <?php elseif ($isCompleted && !empty($order['resolution_notes'])): ?>
+                            <div class="staff-completed-notes">
+                                <strong><i class="fa-solid fa-clipboard-check"></i> Technician Resolution Notes:</strong>
+                                <p><?= nl2br($escapeStaff($order['resolution_notes'])) ?></p>
+                            </div>
                         <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
@@ -179,6 +241,38 @@ function closeStaffLeaveDialog() {
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeStaffLeaveDialog();
 });
+
+function filterMaintenanceOrders(filterKey, btn) {
+    document.querySelectorAll('.staff-filter-btn').forEach(b => b.classList.remove('is-active'));
+    if (btn) btn.classList.add('is-active');
+
+    const cards = document.querySelectorAll('.staff-work-card');
+    let visibleCount = 0;
+
+    cards.forEach(card => {
+        const status = card.dataset.status || '';
+        const priority = card.dataset.priority || '';
+        let show = false;
+
+        if (filterKey === 'all') {
+            show = true;
+        } else if (filterKey === 'open') {
+            show = status !== 'completed';
+        } else if (filterKey === 'urgent') {
+            show = status !== 'completed' && (priority === 'urgent' || priority === 'high');
+        } else {
+            show = status === filterKey;
+        }
+
+        card.style.display = show ? 'block' : 'none';
+        if (show) visibleCount++;
+    });
+
+    const emptyState = document.getElementById('staffFilterEmptyState');
+    if (emptyState && cards.length > 0) {
+        emptyState.style.display = visibleCount === 0 ? 'grid' : 'none';
+    }
+}
 </script>
 
 <?php include(__DIR__ . '/layouts/footer.php'); ?>

@@ -7,7 +7,7 @@ require_once(__DIR__ . "/../app/repository/StaffRepository.php");
 $loggedIn = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true;
 $role = strtolower(trim((string)($_SESSION['role'] ?? '')));
 if (!$loggedIn || empty($_SESSION['user_id'])) {
-    header('Location: /Mini_Project/Homestay/public/index.php?page=home&auth=required&target=staff');
+    header('Location: /Mini_Project/Homestay/public/login.php?target=staff');
     exit;
 }
 if ($role !== 'staff') {
@@ -53,10 +53,9 @@ if ($staffProfile && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $_SESSION['staff_flash'] = ['type' => 'success', 'message' => 'Resolution notes saved.'];
         } elseif ($action === 'complete_work_order') {
             $notes = trim((string)($_POST['resolution_notes'] ?? ''));
-            if ($notes === '') throw new InvalidArgumentException('Add a brief resolution note before closing the work order.');
             if (strlen($notes) > 10000) throw new InvalidArgumentException('Resolution notes must be under 10,000 characters.');
             if (!$staffRepository->completeWorkOrder($maintenanceId, $staffProfile->get_staff_id(), $notes)) {
-                throw new RuntimeException('This work order is not assigned to you or is no longer in progress.');
+                throw new RuntimeException('This work order could not be completed or was already closed.');
             }
             $_SESSION['staff_flash'] = ['type' => 'success', 'message' => 'Work order completed and closed.'];
         } elseif ($action === 'submit_leave') {

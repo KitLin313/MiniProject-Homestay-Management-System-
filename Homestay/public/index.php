@@ -28,6 +28,10 @@
 
     if ($page === 'home') {
         include(__DIR__ . "/../views/home_page.php");
+    } elseif ($page === 'login' || $page === 'register') {
+        $loginUrl = '/Mini_Project/Homestay/public/login.php' . ($page === 'register' ? '?tab=register' : '');
+        header("Location: " . $loginUrl);
+        exit;
     } elseif ($page === 'admin_rooms') {
         $_SESSION["role"] = "admin";
         include(__DIR__ . "/../views/admin_rooms_page.php");
