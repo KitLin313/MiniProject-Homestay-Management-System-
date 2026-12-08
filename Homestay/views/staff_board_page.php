@@ -13,7 +13,7 @@ $formatStaffDate = static function ($date): string {
     $timestamp = strtotime((string)$date);
     return $timestamp ? date('D, d M', $timestamp) : (string)$date;
 };
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=9';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=10';
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
 ?>
