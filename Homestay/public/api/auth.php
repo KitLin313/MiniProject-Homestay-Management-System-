@@ -7,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
+require_once(__DIR__ . "/../../app/helper/EnvHelper.php");
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $input = json_decode(file_get_contents('php://input'), true);
@@ -97,6 +98,141 @@ function ensureCustomerRecord(mysqli $conn, string $userId): void {
         $ins->bind_param("sss", $custId, $userId, $defaultAddress);
         $ins->execute();
         $ins->close();
+    }
+}
+
+/**
+ * Verify a Google Identity Services ID token via Google's tokeninfo endpoint.
+ */
+function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
+    if ($idToken === '' || $expectedClientId === '') {
+        throw new InvalidArgumentException('Missing Google credential or client configuration.');
+    }
+
+    $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($idToken);
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $raw = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    if ($raw === false || $curlErr !== '') {
+        throw new RuntimeException('Unable to reach Google verification service: ' . $curlErr, 502);
+    }
+
+    $claims = json_decode($raw, true);
+    if ($httpCode !== 200 || !is_array($claims)) {
+        throw new RuntimeException('Invalid or expired Google Sign-In token.', 401);
+    }
+
+    $aud = (string)($claims['aud'] ?? '');
+    $iss = (string)($claims['iss'] ?? '');
+    $exp = (int)($claims['exp'] ?? 0);
+    $email = trim((string)($claims['email'] ?? ''));
+    $emailVerified = ($claims['email_verified'] ?? false) === true || ($claims['email_verified'] ?? '') === 'true';
+
+    if (!hash_equals($expectedClientId, $aud)) {
+        throw new RuntimeException('Google token audience mismatch.', 401);
+    }
+    if (!in_array($iss, ['https://accounts.google.com', 'accounts.google.com'], true)) {
+        throw new RuntimeException('Untrusted Google token issuer.', 401);
+    }
+    if ($exp <= time()) {
+        throw new RuntimeException('Google Sign-In session expired. Please try again.', 401);
+    }
+    if (!$emailVerified || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('Google account email is missing or not verified.', 401);
+    }
+    if (strlen($email) > 50) {
+        throw new InvalidArgumentException('Google email address exceeds the 50-character limit.');
+    }
+
+    return [
+        'email' => $email,
+        'name' => trim((string)($claims['name'] ?? ''))
+    ];
+}
+
+/**
+ * Sign in an existing user or auto-provision a new Customer account from verified Google claims.
+ */
+function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name = '', string $phoneNum = '+60 12-345 6789'): array {
+    $stmt = $conn->prepare("SELECT user_id, name, email, role, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if ($user) {
+        if ((int)$user['status'] !== 1) {
+            throw new RuntimeException('This account has been deactivated or suspended.', 403);
+        }
+        if (strtolower(trim((string)$user['role'])) === 'customer') {
+            ensureCustomerRecord($conn, trim((string)$user['user_id']));
+        }
+        $sessionUser = establishUserSession($user, 'google');
+        return [
+            'status' => 'success',
+            'message' => 'Signed in with Google!',
+            'user' => $sessionUser
+        ];
+    }
+
+    if ($name === '') {
+        $localPart = explode('@', $email)[0];
+        $name = ucwords(str_replace(['.', '_', '-'], ' ', $localPart));
+    }
+    $name = mb_substr($name, 0, 30);
+    $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
+    if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
+        $normalizedPhone = '+60 12-345 6789';
+    }
+
+    $generatedPassword = 'Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1';
+    $role = 'Customer';
+    $status = 1;
+
+    $conn->begin_transaction();
+    try {
+        $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
+        $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $generatedPassword, $status);
+        if (!$insUser->execute()) {
+            throw new Exception($insUser->error);
+        }
+        $insUser->close();
+
+        $newCustId = SchemaHelper::generateNextId($conn, 'customer', 'cust_id', 'C', 3);
+        $defaultAddress = 'Golden Homestay Guest, Malaysia';
+        $insCust = $conn->prepare("INSERT INTO customer (cust_id, user_id, address) VALUES (?, ?, ?)");
+        $insCust->bind_param("sss", $newCustId, $newUserId, $defaultAddress);
+        if (!$insCust->execute()) {
+            throw new Exception($insCust->error);
+        }
+        $insCust->close();
+
+        $conn->commit();
+
+        $sessionUser = establishUserSession([
+            'user_id' => $newUserId,
+            'name' => $name,
+            'email' => $email,
+            'role' => $role
+        ], 'google');
+
+        return [
+            'status' => 'success',
+            'message' => 'Account created and signed in with Google!',
+            'user' => $sessionUser
+        ];
+    } catch (Exception $e) {
+        $conn->rollback();
+        throw $e;
     }
 }
 
@@ -302,9 +438,41 @@ try {
         exit;
     }
 
-    // 5. Google Sign-In
+    // 5. Verified Google Sign-In via Google Identity Services ID Token
+    if ($action === 'google_id_token') {
+        $expectedClientId = trim((string)EnvHelper::get('GOOGLE_CLIENT_ID', ''));
+        $credential = trim((string)($input['credential'] ?? ''));
+
+        if ($expectedClientId === '') {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Google Sign-In is not configured on the server.']);
+            exit;
+        }
+
+        try {
+            $claims = verifyGoogleIdToken($credential, $expectedClientId);
+            $result = signInOrProvisionGoogleUser($conn, $claims['email'], $claims['name']);
+            echo json_encode($result);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        } catch (RuntimeException $e) {
+            $errCode = $e->getCode();
+            http_response_code(($errCode >= 400 && $errCode < 600) ? $errCode : 401);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+        exit;
+    }
+
+    // 5b. Fallback local Google email sign-in (only enabled when GOOGLE_CLIENT_ID is not set)
     if ($action === 'sso_login') {
-        $provider = 'google';
+        $configuredClientId = trim((string)EnvHelper::get('GOOGLE_CLIENT_ID', ''));
+        if ($configuredClientId !== '') {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'Please use the verified Continue with Google button.']);
+            exit;
+        }
+
         $email = trim((string)($input['email'] ?? ''));
         $name = trim((string)($input['name'] ?? ''));
         $phoneNum = trim((string)($input['phone_num'] ?? '+60 12-345 6789'));
@@ -315,81 +483,13 @@ try {
             exit;
         }
 
-        $stmt = $conn->prepare("SELECT user_id, name, email, role, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        if ($user) {
-            if ((int)$user['status'] !== 1) {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'This account has been deactivated or suspended.']);
-                exit;
-            }
-            if (strtolower(trim((string)$user['role'])) === 'customer') {
-                ensureCustomerRecord($conn, trim((string)$user['user_id']));
-            }
-            $sessionUser = establishUserSession($user, $provider);
-            echo json_encode([
-                'status' => 'success',
-                'message' => "Signed in with Google!",
-                'user' => $sessionUser
-            ]);
-            exit;
-        }
-
-        // First-time Google sign-in: auto-provision customer account
-        if ($name === '') {
-            $localPart = explode('@', $email)[0];
-            $name = ucwords(str_replace(['.', '_', '-'], ' ', $localPart));
-        }
-        $name = mb_substr($name, 0, 30);
-        $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
-        if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
-            $normalizedPhone = '+60 12-345 6789';
-        }
-
-        $generatedPassword = 'Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1';
-        $role = 'Customer';
-        $status = 1;
-
-        $conn->begin_transaction();
         try {
-            $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
-            $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $generatedPassword, $status);
-            if (!$insUser->execute()) {
-                throw new Exception($insUser->error);
-            }
-            $insUser->close();
-
-            $newCustId = SchemaHelper::generateNextId($conn, 'customer', 'cust_id', 'C', 3);
-            $defaultAddress = 'Golden Homestay Guest, Malaysia';
-            $insCust = $conn->prepare("INSERT INTO customer (cust_id, user_id, address) VALUES (?, ?, ?)");
-            $insCust->bind_param("sss", $newCustId, $newUserId, $defaultAddress);
-            if (!$insCust->execute()) {
-                throw new Exception($insCust->error);
-            }
-            $insCust->close();
-
-            $conn->commit();
-
-            $sessionUser = establishUserSession([
-                'user_id' => $newUserId,
-                'name' => $name,
-                'email' => $email,
-                'role' => $role
-            ], $provider);
-
-            echo json_encode([
-                'status' => 'success',
-                'message' => "Account created and signed in with Google!",
-                'user' => $sessionUser
-            ]);
-        } catch (Exception $ssoEx) {
-            $conn->rollback();
-            throw $ssoEx;
+            $result = signInOrProvisionGoogleUser($conn, $email, $name, $phoneNum);
+            echo json_encode($result);
+        } catch (RuntimeException $e) {
+            $errCode = $e->getCode();
+            http_response_code(($errCode >= 400 && $errCode < 600) ? $errCode : 403);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
         }
         exit;
     }

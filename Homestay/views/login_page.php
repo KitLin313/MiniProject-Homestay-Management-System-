@@ -1,4 +1,7 @@
 <?php
+require_once(__DIR__ . "/../app/helper/EnvHelper.php");
+
+$googleClientId = trim((string)EnvHelper::get('GOOGLE_CLIENT_ID', ''));
 $initialTab = (($_GET['tab'] ?? '') === 'register') ? 'register' : 'signin';
 $safeRedirect = trim((string)($_GET['redirect'] ?? ''));
 if ($safeRedirect !== '' && strpos($safeRedirect, '/Mini_Project/Homestay/') !== 0) {
@@ -9,6 +12,9 @@ $targetParam = trim((string)($_GET['target'] ?? ''));
 include(__DIR__ . "/layouts/head.php");
 include(__DIR__ . "/layouts/header.php");
 ?>
+<?php if ($googleClientId !== ''): ?>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+<?php endif; ?>
 
 <main class="auth_page_main">
     <div class="auth_page_card">
@@ -49,64 +55,54 @@ include(__DIR__ . "/layouts/header.php");
 
                 <!-- Continue with Google -->
                 <div class="sso_section">
-                    <div class="sso_btn_grid">
-                        <button type="button" class="btn_sso_provider btn_sso_google" onclick="openGooglePanel()">
-                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                                <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.27 6.61l3.67 2.84C5.8 6.86 8.65 5 12 5z"/>
-                                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73z"/>
-                                <path fill="#FBBC05" d="M4.94 14.55c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09L1.27 7.53C.46 9.15 0 10.97 0 12.46s.46 3.31 1.27 4.93l3.67-2.84z"/>
-                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-3.35 0-6.2-1.86-7.06-4.45l-3.67 2.84C3.26 21.31 7.31 24 12 24z"/>
-                            </svg>
-                            <span>Continue with Google</span>
-                        </button>
-                    </div>
-
-                    <!-- Interactive Google Account Selector / Prompt -->
-                    <div id="google_inline_panel" class="sso_inline_panel" style="display: none;">
-                        <div class="sso_inline_header">
-                            <span class="sso_panel_badge">Google Sign-In</span>
-                            <button type="button" class="sso_panel_close" onclick="closeGooglePanel()" aria-label="Close Google sign-in panel">&times;</button>
+                    <?php if ($googleClientId !== ''): ?>
+                        <div id="google_signin_wrapper" class="google_gsi_wrapper">
+                            <div id="g_id_signin_btn" class="g_id_signin_slot"></div>
+                            <div id="g_id_loading_fallback" class="g_id_fallback_note" style="display: none;">
+                                Unable to load Google Sign-In right now. Please check your internet connection or sign in with email &amp; password below.
+                            </div>
                         </div>
-                        <p class="sso_panel_hint">Choose a Google account or enter your Google email to sign in:</p>
-
-                        <div class="sso_quick_accounts">
-                            <button type="button" class="btn_sso_quick" onclick="submitQuickGoogle('Alice Johnson', 'jllim-wm25@student.tarc.edu.my')">
-                                <span class="demo_avatar_circle" style="background: linear-gradient(135deg, #2563eb, #06b6d4);">AJ</span>
-                                <span class="sso_quick_text">
-                                    <strong>Alice Johnson</strong>
-                                    <small>jllim-wm25@student.tarc.edu.my</small>
-                                </span>
-                                <i class="fas fa-arrow-right" style="color: #4f46e5; font-size: 0.8rem;"></i>
-                            </button>
-                            <button type="button" class="btn_sso_quick" onclick="submitQuickGoogle('Muhammad Fikri', 'fikri.m@yahoo.com')">
-                                <span class="demo_avatar_circle" style="background: linear-gradient(135deg, #059669, #10b981);">MF</span>
-                                <span class="sso_quick_text">
-                                    <strong>Muhammad Fikri</strong>
-                                    <small>fikri.m@yahoo.com</small>
-                                </span>
-                                <i class="fas fa-arrow-right" style="color: #059669; font-size: 0.8rem;"></i>
+                    <?php else: ?>
+                        <div class="sso_btn_grid">
+                            <button type="button" class="btn_sso_provider btn_sso_google" onclick="openGooglePanel()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.27 6.61l3.67 2.84C5.8 6.86 8.65 5 12 5z"/>
+                                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73z"/>
+                                    <path fill="#FBBC05" d="M4.94 14.55c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09L1.27 7.53C.46 9.15 0 10.97 0 12.46s.46 3.31 1.27 4.93l3.67-2.84z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-3.35 0-6.2-1.86-7.06-4.45l-3.67 2.84C3.26 21.31 7.31 24 12 24z"/>
+                                </svg>
+                                <span>Continue with Google</span>
                             </button>
                         </div>
 
-                        <form id="google_custom_form" onsubmit="submitCustomGoogle(event)" class="sso_custom_form">
-                            <div class="auth_field_group" style="margin-bottom: 10px;">
-                                <label for="google_email_input" class="auth_field_label">
-                                    Google Email Address <span class="required_asterisk" aria-hidden="true">*</span>
-                                </label>
-                                <input type="email" id="google_email_input" class="auth_field_input" placeholder="e.g. alex.tan@gmail.com" maxlength="50" required>
+                        <!-- Fallback Google Email Form when GOOGLE_CLIENT_ID is unset -->
+                        <div id="google_inline_panel" class="sso_inline_panel" style="display: none;">
+                            <div class="sso_inline_header">
+                                <span class="sso_panel_badge">Google Sign-In</span>
+                                <button type="button" class="sso_panel_close" onclick="closeGooglePanel()" aria-label="Close Google sign-in panel">&times;</button>
                             </div>
-                            <div class="auth_field_group" style="margin-bottom: 12px;">
-                                <label for="google_name_input" class="auth_field_label">
-                                    Display Name <small style="font-weight: 500; color: #64748b;">(for first-time Google sign-in)</small>
-                                </label>
-                                <input type="text" id="google_name_input" class="auth_field_input" placeholder="e.g. Alex Tan Wei Sheng" maxlength="30">
-                            </div>
-                            <button type="submit" id="btn_google_submit" class="btn_auth_sso_submit">
-                                <i class="fas fa-arrow-right-to-bracket"></i>
-                                <span>Continue with Google Account</span>
-                            </button>
-                        </form>
-                    </div>
+                            <p class="sso_panel_hint">Enter your Google email to sign in:</p>
+
+                            <form id="google_custom_form" onsubmit="submitCustomGoogle(event)" class="sso_custom_form">
+                                <div class="auth_field_group" style="margin-bottom: 10px;">
+                                    <label for="google_email_input" class="auth_field_label">
+                                        Google Email Address <span class="required_asterisk" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="email" id="google_email_input" class="auth_field_input" placeholder="e.g. alex.tan@gmail.com" maxlength="50" required>
+                                </div>
+                                <div class="auth_field_group" style="margin-bottom: 12px;">
+                                    <label for="google_name_input" class="auth_field_label">
+                                        Display Name <small style="font-weight: 500; color: #64748b;">(for first-time Google sign-in)</small>
+                                    </label>
+                                    <input type="text" id="google_name_input" class="auth_field_input" placeholder="e.g. Alex Tan Wei Sheng" maxlength="30">
+                                </div>
+                                <button type="submit" id="btn_google_submit" class="btn_auth_sso_submit">
+                                    <i class="fas fa-arrow-right-to-bracket"></i>
+                                    <span>Continue with Google Account</span>
+                                </button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="auth_divider">
@@ -596,6 +592,32 @@ include(__DIR__ . "/layouts/header.php");
     margin-bottom: 14px;
 }
 
+.google_gsi_wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.g_id_signin_slot {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+}
+
+.g_id_fallback_note {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 0.78rem;
+    text-align: center;
+}
+
 .sso_btn_grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -666,65 +688,6 @@ include(__DIR__ . "/layouts/header.php");
     color: #475569;
     margin: 0 0 10px;
     line-height: 1.4;
-}
-
-.sso_quick_accounts {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    margin-bottom: 12px;
-}
-
-.btn_sso_quick {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 8px 10px;
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 10px;
-    cursor: pointer;
-    font-family: inherit;
-    text-align: left;
-    transition: all 0.15s ease;
-}
-
-.btn_sso_quick:hover {
-    border-color: #38bdf8;
-    background: #f0f9ff;
-}
-
-.demo_avatar_circle {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    color: #ffffff;
-    font-size: 0.76rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.sso_quick_text {
-    flex: 1;
-    min-width: 0;
-}
-
-.sso_quick_text strong {
-    display: block;
-    font-size: 0.83rem;
-    color: #0f172a;
-}
-
-.sso_quick_text small {
-    display: block;
-    font-size: 0.72rem;
-    color: #64748b;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .btn_auth_sso_submit {
@@ -863,6 +826,7 @@ include(__DIR__ . "/layouts/header.php");
 </style>
 
 <script>
+    const GOOGLE_CLIENT_ID = <?= json_encode($googleClientId) ?>;
     const AUTH_PAGE_REDIRECT = <?= json_encode($safeRedirect) ?>;
     const AUTH_PAGE_TARGET = <?= json_encode($targetParam) ?>;
     let lastRegisteredEmail = '';
@@ -1087,16 +1051,21 @@ include(__DIR__ . "/layouts/header.php");
         showAuthInfo('Registration confirmed! Please enter your password to sign in.');
     }
 
-    function submitQuickGoogle(name, email) {
+    function handleGoogleCredentialResponse(response) {
         clearAuthAlerts();
+        if (!response || !response.credential) {
+            showAuthError('Google Sign-In did not return a credential.');
+            return;
+        }
+
+        showAuthInfo('Verifying your Google account...');
+
         fetch('/Mini_Project/Homestay/public/api/auth.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                action: 'sso_login',
-                provider: 'google',
-                name: name,
-                email: email
+                action: 'google_id_token',
+                credential: response.credential
             })
         })
         .then(res => res.json())
@@ -1104,12 +1073,45 @@ include(__DIR__ . "/layouts/header.php");
             if (data.status === 'success') {
                 showLoginSuccessUI(data.user);
             } else {
-                showAuthError(data.message || 'Google sign-in failed.');
+                showAuthError(data.message || 'Google Sign-In verification failed.');
             }
         })
         .catch(() => {
-            showAuthError('Server connection error during Google sign-in.');
+            showAuthError('Server connection error during Google Sign-In.');
         });
+    }
+
+    function initGoogleIdentityServices(attempt = 0) {
+        if (!GOOGLE_CLIENT_ID) return;
+        const btnSlot = document.getElementById('g_id_signin_btn');
+        const fallbackEl = document.getElementById('g_id_loading_fallback');
+        if (!btnSlot) return;
+
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+            window.google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredentialResponse,
+                ux_mode: 'popup'
+            });
+            const containerWidth = Math.min(400, Math.max(260, btnSlot.parentElement?.clientWidth || 380));
+            window.google.accounts.id.renderButton(btnSlot, {
+                type: 'standard',
+                theme: 'outline',
+                size: 'large',
+                text: 'continue_with',
+                shape: 'rectangular',
+                logo_alignment: 'left',
+                width: containerWidth
+            });
+            if (fallbackEl) fallbackEl.style.display = 'none';
+            return;
+        }
+
+        if (attempt < 25) {
+            setTimeout(() => initGoogleIdentityServices(attempt + 1), 200);
+        } else if (fallbackEl) {
+            fallbackEl.style.display = 'block';
+        }
     }
 
     function submitCustomGoogle(event) {
@@ -1251,6 +1253,7 @@ include(__DIR__ . "/layouts/header.php");
 
     document.addEventListener('DOMContentLoaded', () => {
         const activeTab = <?= json_encode($initialTab) ?>;
+        initGoogleIdentityServices(0);
         setTimeout(() => {
             document.getElementById(activeTab === 'register' ? 'reg_name' : 'auth_email')?.focus();
         }, 80);
