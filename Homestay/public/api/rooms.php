@@ -134,22 +134,75 @@ try {
             $action = 'delete';
         }
 
-        // Image upload handling
+        // Image upload handling (only applies when creating/updating with an uploaded file)
         $picturePath = null;
-        if (isset($_FILES['picture']) && $_FILES['picture']['error'] === UPLOAD_ERR_OK) {
-            $uploadDir = __DIR__ . '/../assest/images/rooms/';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+        if (isset($_FILES['picture']) && $_FILES['picture']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if (!in_array($action, ['create', 'update'], true)) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'File upload is only supported when creating or updating a room']);
+                exit;
             }
-            $ext = strtolower(pathinfo($_FILES['picture']['name'], PATHINFO_EXTENSION));
+
+            $upload = $_FILES['picture'];
+            if ($upload['error'] !== UPLOAD_ERR_OK) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Room photo upload failed. Please select a valid image under 5 MB.']);
+                exit;
+            }
+
+            $maxFileBytes = 5 * 1024 * 1024;
+            if ((int)$upload['size'] <= 0 || (int)$upload['size'] > $maxFileBytes) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'Room photo must be a valid image file of 5 MB or smaller.']);
+                exit;
+            }
+
+            $ext = strtolower(pathinfo((string)$upload['name'], PATHINFO_EXTENSION));
             $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-            if (in_array($ext, $allowedExts, true)) {
-                $uniqueName = 'room_' . time() . '_' . rand(100, 999) . '.' . $ext;
-                $targetFile = $uploadDir . $uniqueName;
-                if (move_uploaded_file($_FILES['picture']['tmp_name'], $targetFile)) {
-                    $picturePath = 'assets/images/rooms/' . $uniqueName;
-                }
+            $allowedMimeMap = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+            ];
+
+            $detectedMime = null;
+            if (class_exists('finfo')) {
+                $finfo = new finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = $finfo->file($upload['tmp_name']) ?: null;
             }
+            $imageInfo = @getimagesize($upload['tmp_name']);
+            $imageMime = is_array($imageInfo) && !empty($imageInfo['mime']) ? strtolower((string)$imageInfo['mime']) : null;
+
+            if (
+                !in_array($ext, $allowedExts, true) ||
+                ($detectedMime !== null && !isset($allowedMimeMap[$detectedMime])) ||
+                $imageMime === null ||
+                !isset($allowedMimeMap[$imageMime])
+            ) {
+                http_response_code(400);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Invalid file type. Only JPG, JPEG, PNG, and WEBP image files are allowed.'
+                ]);
+                exit;
+            }
+
+            $uploadDir = __DIR__ . '/../assest/images/rooms/';
+            if (!is_dir($uploadDir) && !mkdir($uploadDir, 0777, true) && !is_dir($uploadDir)) {
+                http_response_code(500);
+                echo json_encode(['status' => 'error', 'message' => 'Failed to prepare room image upload directory']);
+                exit;
+            }
+
+            $safeExt = ($ext === 'jpeg' && $allowedMimeMap[$imageMime] === 'jpg') ? 'jpeg' : $allowedMimeMap[$imageMime];
+            $uniqueName = 'room_' . time() . '_' . random_int(100, 999) . '.' . $safeExt;
+            $targetFile = $uploadDir . $uniqueName;
+            if (!move_uploaded_file($upload['tmp_name'], $targetFile)) {
+                http_response_code(500);
+                echo json_encode(['status' => 'error', 'message' => 'Failed to save uploaded room image']);
+                exit;
+            }
+            $picturePath = 'assets/images/rooms/' . $uniqueName;
         } elseif (!empty($input['picture_support'])) {
             $picturePath = trim($input['picture_support']);
         }

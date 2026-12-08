@@ -445,7 +445,8 @@
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Room Photo Upload / Path
                         </label>
-                        <input type="file" id="add_picture_file" accept="image/*" class="form-control" style="width: 100%; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem;">
+                        <input type="file" id="add_picture_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" onchange="validateRoomPhotoInput('add')" style="width: 100%; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem;">
+                        <div id="add_picture_error" class="room-file-error" role="alert" style="display: none;"></div>
                     </div>
                 </div>
 
@@ -608,7 +609,8 @@
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
                             Update Photo (Optional)
                         </label>
-                        <input type="file" id="edit_picture_file" accept="image/*" class="form-control" style="width: 100%; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem;">
+                        <input type="file" id="edit_picture_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" onchange="validateRoomPhotoInput('edit')" style="width: 100%; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem;">
+                        <div id="edit_picture_error" class="room-file-error" role="alert" style="display: none;"></div>
                     </div>
                 </div>
 
@@ -945,11 +947,78 @@
     }
 
     // -------------------------------------------------------------------------
+    // ROOM PHOTO UPLOAD VALIDATION
+    // -------------------------------------------------------------------------
+    const ALLOWED_ROOM_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+    const ALLOWED_ROOM_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_ROOM_IMAGE_BYTES = 5 * 1024 * 1024;
+
+    function clearRoomPhotoValidation(modalType) {
+        const input = document.getElementById(`${modalType}_picture_file`);
+        const errBox = document.getElementById(`${modalType}_picture_error`);
+        if (input) {
+            input.setCustomValidity('');
+            input.style.borderColor = '#cbd5e1';
+            input.style.backgroundColor = '';
+        }
+        if (errBox) {
+            errBox.style.display = 'none';
+            errBox.innerHTML = '';
+        }
+    }
+
+    function resetRoomPhotoInput(modalType) {
+        const input = document.getElementById(`${modalType}_picture_file`);
+        if (input) input.value = '';
+        clearRoomPhotoValidation(modalType);
+    }
+
+    function validateRoomPhotoInput(modalType, showToastOnError = true) {
+        const input = document.getElementById(`${modalType}_picture_file`);
+        const errBox = document.getElementById(`${modalType}_picture_error`);
+        if (!input || !input.files || input.files.length === 0) {
+            clearRoomPhotoValidation(modalType);
+            return true;
+        }
+
+        const file = input.files[0];
+        const fileName = file.name || '';
+        const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';
+        const mime = (file.type || '').toLowerCase();
+
+        let errorMessage = '';
+        if (!ALLOWED_ROOM_IMAGE_EXTS.includes(ext) || (mime && !ALLOWED_ROOM_IMAGE_MIMES.includes(mime))) {
+            errorMessage = 'Invalid file format. Only JPG, JPEG, PNG, or WEBP image files are allowed.';
+        } else if (file.size <= 0 || file.size > MAX_ROOM_IMAGE_BYTES) {
+            errorMessage = 'Image file must be non-empty and 5 MB or smaller.';
+        }
+
+        if (errorMessage) {
+            input.setCustomValidity(errorMessage);
+            input.style.borderColor = '#dc2626';
+            input.style.backgroundColor = '#fef2f2';
+            if (errBox) {
+                errBox.innerHTML = `<span><i class="fas fa-circle-exclamation"></i> ${errorMessage}</span>`
+                    + `<button type="button" class="room-file-clear-btn" onclick="resetRoomPhotoInput('${modalType}')">Clear file</button>`;
+                errBox.style.display = 'flex';
+            }
+            if (showToastOnError) {
+                showAdminToast(errorMessage, 'danger');
+            }
+            return false;
+        }
+
+        clearRoomPhotoValidation(modalType);
+        return true;
+    }
+
+    // -------------------------------------------------------------------------
     // ADD ROOM WORKFLOW
     // -------------------------------------------------------------------------
     function openAddRoomModal() {
         // Reset form
         document.getElementById('addRoomForm').reset();
+        resetRoomPhotoInput('add');
         AdminState.addSelectedFacilities = ['F001', 'F002', 'F004']; // Default smart selections: AC, Wi-Fi, Bathroom
         renderFacilityStates('add');
         filterModalFacilityCategory('all', 'add', document.querySelector('#add-facility-filter-tabs .facility-cat-btn'));
@@ -958,6 +1027,11 @@
 
     async function submitAddRoom(e) {
         e.preventDefault();
+        if (!validateRoomPhotoInput('add')) {
+            document.getElementById('add_picture_file')?.focus();
+            return;
+        }
+
         const submitBtn = document.getElementById('addRoomSubmitBtn');
         submitBtn.disabled = true;
         submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
@@ -1010,6 +1084,7 @@
     // EDIT ROOM WORKFLOW
     // -------------------------------------------------------------------------
     function openEditRoomModal(roomData) {
+        resetRoomPhotoInput('edit');
         document.getElementById('edit_room_id').value = roomData.room_id;
         document.getElementById('edit_room_name').value = roomData.room_name;
         document.getElementById('edit_room_type').value = roomData.room_type;
@@ -1030,6 +1105,11 @@
 
     async function submitEditRoom(e) {
         e.preventDefault();
+        if (!validateRoomPhotoInput('edit')) {
+            document.getElementById('edit_picture_file')?.focus();
+            return;
+        }
+
         const submitBtn = document.getElementById('editRoomSubmitBtn');
         submitBtn.disabled = true;
         submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Updating...`;
