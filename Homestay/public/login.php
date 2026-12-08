@@ -14,7 +14,7 @@ if ($isLoggedIn) {
         exit;
     }
     if ($role === "admin") {
-        header("Location: /Mini_Project/Homestay/public/admin_rooms.php");
+        header("Location: /Mini_Project/Homestay/public/index.php");
         exit;
     }
     if ($role === "staff") {

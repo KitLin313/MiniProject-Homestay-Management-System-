@@ -166,8 +166,7 @@ class StaffRepository {
         return $ok;
     }
 
-    public function getLeaveRequests(string $staffId, int $limit = 8): array {
-        $limit = max(1, min(30, $limit));
+    public function getLeaveRequests(string $staffId): array {
         $sql = "SELECT lr.leave_id, lr.staff_id, lr.admin_id, lr.file_support,
                        lr.submitted_date, lr.start_date, lr.end_date, lr.reason,
                        lr.status, a.user_id AS reviewer_user_id, au.name AS reviewer_name
@@ -175,8 +174,8 @@ class StaffRepository {
                 LEFT JOIN admin a ON a.admin_id = lr.admin_id
                 LEFT JOIN users au ON au.user_id = a.user_id
                 WHERE lr.staff_id = ?
-                ORDER BY lr.submitted_date DESC, lr.leave_id DESC
-                LIMIT {$limit}";
+                ORDER BY CASE WHEN lr.admin_id IS NULL THEN 0 ELSE 1 END,
+                         lr.submitted_date DESC, lr.leave_id DESC";
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param('s', $staffId);
         $stmt->execute();

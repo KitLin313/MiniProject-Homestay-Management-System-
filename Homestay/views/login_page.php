@@ -977,7 +977,7 @@ include(__DIR__ . "/layouts/header.php");
         }
 
         if (userRole === 'admin') {
-            return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_rooms.php' };
+            return { label: 'Golden Homestay', url: '/Mini_Project/Homestay/public/index.php' };
         }
         if (userRole === 'staff') {
             return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };

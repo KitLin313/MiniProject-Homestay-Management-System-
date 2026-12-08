@@ -366,6 +366,18 @@
 .staff-leave-card small { display: block; margin-top: 7px; color: #64748b; font-size: 0.7rem; }
 .staff-document-link { display: inline-block; margin-top: 8px; color: #4f46e5; font-size: 0.76rem; font-weight: 700; }
 .staff-leave-open { width: 100%; margin-top: 6px; }
+.staff-leave-tools { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; }
+.staff-leave-status-label { color: #64748b; font-size: 0.76rem; font-weight: 600; }
+.staff-leave-status-filter { width: min(100%, 210px); min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #1e293b; font: inherit; font-size: 0.78rem; }
+.staff-leave-result-count { margin: 0 0 8px; color: #64748b; font-size: 0.73rem; }
+.staff-leave-card[hidden] { display: none; }
+.staff-leave-no-results { padding: 18px 12px; border: 1px dashed #cbd5e1; border-radius: 8px; color: #64748b; text-align: center; font-size: 0.82rem; }
+.staff-leave-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.staff-leave-pagination[hidden] { display: none; }
+.staff-leave-page-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+.staff-leave-page-button { min-height: 34px; padding: 6px 10px; border: 1px solid #d8e0eb; border-radius: 7px; background: #fff; color: #334155; font: inherit; font-size: 0.73rem; cursor: pointer; }
+.staff-leave-page-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.staff-leave-page-button.is-active { border-color: #4f46e5; background: #4f46e5; color: #fff; }
 
 .staff-empty-state,
 .staff-empty-compact {
@@ -436,4 +448,9 @@
     .staff-work-card { padding: 13px; }
     .staff-panel-heading { align-items: flex-start; }
     .staff-date-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .staff-leave-tools { align-items: stretch; flex-direction: column; }
+    .staff-leave-status-filter { width: 100%; }
+    .staff-leave-pagination { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; }
+    .staff-leave-page-buttons { width: 100%; justify-content: safe center; flex-wrap: nowrap; gap: 3px; min-width: 0; overflow-x: auto; }
+    .staff-leave-page-button { flex: 0 0 auto; padding: 6px 8px; }
 }

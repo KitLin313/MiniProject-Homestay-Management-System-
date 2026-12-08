@@ -13,7 +13,7 @@ $formatStaffDate = static function ($date): string {
     $timestamp = strtotime((string)$date);
     return $timestamp ? date('D, d M', $timestamp) : (string)$date;
 };
-$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=3';
+$pageStylesheet = '/Mini_Project/Homestay/public/assest/css/staff.css?v=8';
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
 ?>
@@ -185,10 +185,20 @@ include(__DIR__ . '/layouts/header.php');
                     <?php if (!$leaveRequests): ?>
                         <div class="staff-empty-compact">You have not submitted a leave request yet.</div>
                     <?php else: ?>
+                        <div class="staff-leave-tools">
+                            <label class="staff-leave-status-label" for="staffLeaveStatus">Filter by status</label>
+                            <select class="staff-leave-status-filter" id="staffLeaveStatus" aria-label="Filter leave requests by status">
+                                <option value="all">All statuses</option>
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                        <p class="staff-leave-result-count" id="staffLeaveResultCount" aria-live="polite"></p>
                         <div class="staff-leave-list">
                             <?php foreach ($leaveRequests as $leave): ?>
                                 <?php $reviewStatus = $leave['review_status']; ?>
-                                <article class="staff-leave-card">
+                                <article class="staff-leave-card" data-status="<?= $escapeStaff(strtolower($reviewStatus)) ?>">
                                     <div class="staff-leave-card-top">
                                         <strong>Ref: <?= $escapeStaff($leave['leave_id']) ?></strong>
                                         <span class="staff-review-status staff-review-<?= $escapeStaff(strtolower($reviewStatus)) ?>"><?= $escapeStaff(ucwords(strtolower($reviewStatus))) ?></span>
@@ -200,6 +210,10 @@ include(__DIR__ . '/layouts/header.php');
                                 </article>
                             <?php endforeach; ?>
                         </div>
+                        <div class="staff-leave-no-results" id="staffLeaveNoResults" hidden>No leave requests match these filters.</div>
+                        <nav class="staff-leave-pagination" id="staffLeavePagination" aria-label="Leave request pages">
+                            <div class="staff-leave-page-buttons" id="staffLeavePageButtons"></div>
+                        </nav>
                     <?php endif; ?>
                     <button type="button" class="staff-button staff-button-danger-outline staff-leave-open" onclick="openStaffLeaveDialog()"><i class="fa-solid fa-plus"></i> Submit Medical Certificate</button>
                 </section>
@@ -241,6 +255,73 @@ function closeStaffLeaveDialog() {
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeStaffLeaveDialog();
 });
+
+(() => {
+    const list = document.querySelector('.staff-leave-list');
+    if (!list) return;
+
+    const cards = Array.from(list.querySelectorAll('.staff-leave-card'));
+    const status = document.getElementById('staffLeaveStatus');
+    const count = document.getElementById('staffLeaveResultCount');
+    const noResults = document.getElementById('staffLeaveNoResults');
+    const pagination = document.getElementById('staffLeavePagination');
+    const pageButtons = document.getElementById('staffLeavePageButtons');
+    const perPage = 4;
+    let currentPage = 1;
+
+    function render() {
+        const selectedStatus = status.value;
+        const filtered = cards.filter(card => selectedStatus === 'all' || card.dataset.status === selectedStatus);
+        const pageCount = Math.ceil(filtered.length / perPage);
+        currentPage = Math.min(Math.max(currentPage, 1), Math.max(pageCount, 1));
+        const start = (currentPage - 1) * perPage;
+        const visible = new Set(filtered.slice(start, start + perPage));
+
+        cards.forEach(card => { card.hidden = !visible.has(card); });
+        count.textContent = filtered.length
+            ? `Showing ${start + 1}–${Math.min(start + perPage, filtered.length)} of ${filtered.length} leave requests`
+            : 'Showing 0 leave requests';
+        noResults.hidden = filtered.length !== 0;
+        pagination.hidden = pageCount <= 1;
+        pageButtons.replaceChildren();
+
+        const addPageButton = (label, page, disabled = false, active = false) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `staff-leave-page-button${active ? ' is-active' : ''}`;
+            button.textContent = label;
+            button.disabled = disabled;
+            if (active) button.setAttribute('aria-current', 'page');
+            button.addEventListener('click', () => { currentPage = page; render(); });
+            pageButtons.append(button);
+        };
+
+        addPageButton('Previous', currentPage - 1, currentPage <= 1);
+        const pages = new Set([1, pageCount]);
+        for (let page = currentPage - 1; page <= currentPage + 1; page++) {
+            if (page >= 1 && page <= pageCount) pages.add(page);
+        }
+        const visiblePages = Array.from(pages).sort((a, b) => a - b);
+        let previousPage = 0;
+        visiblePages.forEach(page => {
+            if (page - previousPage > 2) {
+                const ellipsis = document.createElement('span');
+                ellipsis.className = 'staff-leave-page-ellipsis';
+                ellipsis.textContent = '…';
+                ellipsis.setAttribute('aria-hidden', 'true');
+                pageButtons.append(ellipsis);
+            } else if (page - previousPage === 2) {
+                addPageButton(String(previousPage + 1), previousPage + 1);
+            }
+            addPageButton(String(page), page, false, page === currentPage);
+            previousPage = page;
+        });
+        addPageButton('Next', currentPage + 1, currentPage >= pageCount);
+    }
+
+    status.addEventListener('change', () => { currentPage = 1; render(); });
+    render();
+})();
 
 function filterMaintenanceOrders(filterKey, btn) {
     document.querySelectorAll('.staff-filter-btn').forEach(b => b.classList.remove('is-active'));
