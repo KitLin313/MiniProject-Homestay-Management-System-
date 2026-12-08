@@ -7,7 +7,7 @@ require_once(__DIR__ . "/../config/db/database.php");
 
 // Guests must log in to view their resident bookings and portal
 if (empty($_SESSION["log_in"]) || empty($_SESSION["user_id"])) {
-    header("Location: /Mini_Project/Homestay/public/index.php?page=rooms&auth=required&target=resident");
+    header("Location: /Mini_Project/Homestay/public/login.php?target=resident");
     exit;
 }
 

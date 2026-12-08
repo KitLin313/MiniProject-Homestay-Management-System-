@@ -9,7 +9,7 @@ require_once(__DIR__ . '/../app/repository/StaffTimetableRepository.php');
 $loggedIn = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true;
 $role = strtolower(trim((string)($_SESSION['role'] ?? '')));
 if (!$loggedIn || $role !== 'admin') {
-    header('Location: /Mini_Project/Homestay/public/index.php?page=home&auth=required&target=admin_timetable');
+    header('Location: /Mini_Project/Homestay/public/login.php?target=admin_timetable');
     exit;
 }
 

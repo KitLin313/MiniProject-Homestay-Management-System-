@@ -62,22 +62,6 @@ if ($latestReservation) {
     }
 }
 
-$paymentHistory = $repo->getPaymentHistoryByCustomer($custId);
-$latestPaymentStatus = !empty($paymentHistory) ? strtoupper(trim((string)($paymentHistory[0]['status'] ?? ''))) : '';
-if ($latestPaymentStatus === 'PAID') {
-    $paymentBadgeClass = 'is_paid';
-    $paymentBadgeText = 'Cleared & Confirmed';
-} elseif ($latestPaymentStatus === 'IN PROGRESS') {
-    $paymentBadgeClass = 'is_pending';
-    $paymentBadgeText = 'In Progress';
-} elseif ($latestPaymentStatus === 'VOID') {
-    $paymentBadgeClass = 'is_void';
-    $paymentBadgeText = 'Voided';
-} else {
-    $paymentBadgeClass = 'is_none';
-    $paymentBadgeText = 'No Payments Yet';
-}
-
 include(__DIR__ . "/layouts/head.php");
 include(__DIR__ . "/layouts/header.php");
 ?>
@@ -128,14 +112,6 @@ include(__DIR__ . "/layouts/header.php");
                         <?php else: ?>
                             <span class="profile_meta_val" style="color: #64748b;">None</span>
                         <?php endif; ?>
-                    </div>
-                    <div class="profile_meta_row">
-                        <span class="profile_meta_label">Payment Status:</span>
-                        <span class="profile_payment_pill <?= $paymentBadgeClass ?>"><?= htmlspecialchars($paymentBadgeText) ?></span>
-                    </div>
-                    <div class="profile_meta_row">
-                        <span class="profile_meta_label">Account Status:</span>
-                        <span class="profile_meta_val">Active</span>
                     </div>
                 </div>
             </div>
@@ -206,7 +182,7 @@ include(__DIR__ . "/layouts/header.php");
                             <small class="profile_field_hint">Confirmation receipts and notices are sent here.</small>
                         </div>
 
-                        <div class="profile_field_group" style="grid-column: 1 / -1;">
+                        <div class="profile_field_group">
                             <label for="prof_phone" class="profile_field_label">
                                 Contact Phone Number <span class="required_asterisk" aria-hidden="true">*</span>
                             </label>
@@ -255,7 +231,6 @@ include(__DIR__ . "/layouts/header.php");
                             type="password"
                             id="prof_curr_pw"
                             class="profile_input"
-                            placeholder="••••••••"
                             autocomplete="current-password"
                             required
                         >
@@ -270,7 +245,6 @@ include(__DIR__ . "/layouts/header.php");
                                 type="password"
                                 id="prof_new_pw"
                                 class="profile_input"
-                                placeholder="••••••••"
                                 autocomplete="new-password"
                                 required
                             >
@@ -284,7 +258,6 @@ include(__DIR__ . "/layouts/header.php");
                                 type="password"
                                 id="prof_confirm_pw"
                                 class="profile_input"
-                                placeholder="••••••••"
                                 autocomplete="new-password"
                                 required
                             >

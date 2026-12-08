@@ -14,6 +14,7 @@ $customer = $repo->getCustomerDetails($custId);
 
 $actionMessage = null;
 $actionMessageType = 'success';
+$ticketSuccessPopup = null;
 
 // Handle Date Change Request
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'request_date_change') {
@@ -104,8 +105,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
             }
             $stmtMaint->close();
             $conn->commit();
-            $actionMessage = "Maintenance ticket {$maintId} for '{$title}' submitted successfully. Our on-duty technician will attend to it shortly.";
-            $actionMessageType = 'success';
+            $ticketSuccessPopup = [
+                'maintenance_id' => $maintId,
+                'title' => $title,
+                'priority' => $priority,
+                'room_id' => $roomId
+            ];
         } catch (Exception $e) {
             $conn->rollback();
             $actionMessage = "Could not record ticket: " . $e->getMessage();
@@ -516,27 +521,50 @@ include(__DIR__ . "/layouts/header.php");
 
         <!-- Column Right: Maintenance Helpdesk & Defect Tracking -->
         <div class="resident-side-col">
+            <?php
+                $displayTickets = $tickets;
+                $totalTicketsCount = count($displayTickets);
+                $activeTicketsCount = count(array_filter($displayTickets, static function ($t) {
+                    return strtoupper(trim((string)($t['status'] ?? 'PENDING'))) !== 'COMPLETED';
+                }));
+                $completedTicketsCount = $totalTicketsCount - $activeTicketsCount;
+            ?>
             <div class="custom-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px;">
                     <div>
                         <h2 class="card-title-section" style="margin-bottom: 2px;">
                             <span style="color: #d97706; display: inline-flex; align-items: center;"><?= SchemaHelper::renderMaintenanceIcon(22) ?></span>
                             Maintenance Helpdesk
+                            <span class="res-count-badge"><?= $totalTicketsCount ?></span>
                         </h2>
-                        <small style="color: #64748b; font-size: 0.78rem;">Report room defects & track technician visits</small>
+                        <small style="color: #64748b; font-size: 0.78rem;">Report room defects &amp; track technician visits</small>
                     </div>
-                    <button type="button" class="btn-primary-checkout" style="width: auto; padding: 6px 14px; font-size: 0.8rem;" onclick="openModal('defectModal')">
+                    <button type="button" class="btn-primary-checkout" style="width: auto; padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;" onclick="openModal('defectModal')">
                         <i class="fas fa-plus"></i> New Ticket
+                    </button>
+                </div>
+
+                <!-- Category Filter Tabs: All | Active | Completed -->
+                <div class="ticket-tabs-bar" role="tablist" aria-label="Filter maintenance tickets">
+                    <button type="button" class="ticket-tab-btn is-active" role="tab" aria-selected="true" onclick="filterResidentTickets('all', this)">
+                        All
+                    </button>
+                    <button type="button" class="ticket-tab-btn" role="tab" aria-selected="false" onclick="filterResidentTickets('active', this)">
+                        Active (<?= $activeTicketsCount ?>)
+                    </button>
+                    <button type="button" class="ticket-tab-btn" role="tab" aria-selected="false" onclick="filterResidentTickets('completed', this)">
+                        Completed (<?= $completedTicketsCount ?>)
                     </button>
                 </div>
 
                 <!-- Ticket Feed -->
                 <div id="ticketsList">
-                    <?php if (!empty($tickets)): ?>
-                        <?php foreach ($tickets as $ticket): ?>
+                    <?php if (!empty($displayTickets)): ?>
+                        <?php foreach ($displayTickets as $ticket): ?>
                             <?php
                                 $tTypeNorm = strtoupper($ticket['type'] ?? 'MEDIUM');
                                 $tStatusNorm = strtoupper($ticket['status'] ?? 'PENDING');
+                                $ticketCategory = $tStatusNorm === 'COMPLETED' ? 'completed' : 'active';
                                 $badgeClass = 'priority-medium';
                                 if (in_array($tTypeNorm, ['URGENT', 'HIGH'], true)) {
                                     $badgeClass = 'priority-urgent';
@@ -545,7 +573,7 @@ include(__DIR__ . "/layouts/header.php");
                                 }
                                 $statusColor = $tStatusNorm === 'COMPLETED' ? '#16a34a' : ($tStatusNorm === 'IN PROGRESS' ? '#d97706' : '#64748b');
                             ?>
-                            <div class="ticket-item">
+                            <div class="ticket-item" data-ticket-category="<?= $ticketCategory ?>">
                                 <div class="ticket-header">
                                     <span class="<?= $badgeClass ?>"><?= htmlspecialchars($tTypeNorm) ?></span>
                                     <span style="font-size: 0.75rem; font-weight: 700; color: <?= $statusColor ?>;">
@@ -553,39 +581,17 @@ include(__DIR__ . "/layouts/header.php");
                                     </span>
                                 </div>
                                 <div class="ticket-title"><?= htmlspecialchars($ticket['title']) ?></div>
-                                <div class="ticket-desc"><?= htmlspecialchars($ticket['description']) ?></div>
+                                <div class="ticket-desc"><?= nl2br(htmlspecialchars($ticket['description'])) ?></div>
                                 <div class="ticket-footer">
                                     <span><i class="fas fa-clock"></i> Reported: <?= date('d M Y', strtotime($ticket['reported_date'])) ?></span>
                                     <span><strong>Room:</strong> <?= htmlspecialchars($ticket['room_name'] ?? 'Room ' . $ticket['room_id']) ?></span>
                                 </div>
                             </div>
                         <?php endforeach; ?>
+                        <div id="ticketFilterEmpty" class="ticket-empty-filter" style="display: none;"></div>
                     <?php else: ?>
-                        <!-- Sample Starter Defect Tickets matching prototype -->
-                        <div class="ticket-item">
-                            <div class="ticket-header">
-                                <span class="priority-urgent">URGENT</span>
-                                <span style="font-size: 0.75rem; font-weight: 700; color: #d97706;">In Progress</span>
-                            </div>
-                            <div class="ticket-title">Air Conditioner Water Leakage</div>
-                            <div class="ticket-desc">AC indoor unit in Room A-101 is dripping water onto the desk. Technician assigned.</div>
-                            <div class="ticket-footer">
-                                <span><i class="fas fa-clock"></i> Reported 2h ago</span>
-                                <span><strong>Assigned:</strong> Kamal (Staff)</span>
-                            </div>
-                        </div>
-
-                        <div class="ticket-item">
-                            <div class="ticket-header">
-                                <span class="priority-low">ELECTRICAL</span>
-                                <span style="font-size: 0.75rem; font-weight: 700; color: #16a34a;">Resolved</span>
-                            </div>
-                            <div class="ticket-title">Bathroom Light Bulb Replacement</div>
-                            <div class="ticket-desc">Ceiling LED light flickering. Replaced with new 12W daylight bulb.</div>
-                            <div class="ticket-footer">
-                                <span><i class="fas fa-check-double" style="color: #16a34a;"></i> Completed Yesterday</span>
-                                <span style="color: #16a34a; font-weight: 600;">Inspected</span>
-                            </div>
+                        <div id="ticketFilterEmpty" class="ticket-empty-filter">
+                            No maintenance tickets submitted yet.
                         </div>
                     <?php endif; ?>
                 </div>
@@ -765,12 +771,12 @@ include(__DIR__ . "/layouts/header.php");
 
                 <div class="form-group-custom">
                     <label class="form-label-custom">Issue Title</label>
-                    <input type="text" name="ticket_title" class="form-control-custom" placeholder="e.g. Shower drain clogged, AC leaking..." required>
+                    <input type="text" name="ticket_title" class="form-control-custom" required>
                 </div>
 
                 <div class="form-group-custom">
                     <label class="form-label-custom">Description of Problem</label>
-                    <textarea name="ticket_desc" class="form-control-custom" rows="3" placeholder="Describe the issue in detail for our maintenance staff..." required></textarea>
+                    <textarea name="ticket_desc" class="form-control-custom" rows="3" required></textarea>
                 </div>
 
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
@@ -780,6 +786,36 @@ include(__DIR__ . "/layouts/header.php");
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Maintenance Ticket Success Pop-up Modal -->
+<div class="modal-overlay" id="ticketSuccessModal" style="display: <?= $ticketSuccessPopup ? 'flex' : 'none' ?>;">
+    <div class="modal-dialog-custom" style="max-width: 440px; text-align: center;">
+        <div class="modal-body-custom" style="padding: 36px 26px 28px;">
+            <div style="width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid #dcfce7; background: #ffffff; display: flex; align-items: center; justify-content: center;">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h3 style="margin: 0 0 8px; font-size: 1.35rem; font-weight: 800; color: #0f172a;">Ticket Submitted!</h3>
+            <?php if ($ticketSuccessPopup): ?>
+                <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                    <span style="background: #e0e7ff; color: #4338ca; font-size: 0.76rem; font-weight: 800; padding: 4px 10px; border-radius: 9999px;">
+                        Ticket #<?= htmlspecialchars($ticketSuccessPopup['maintenance_id']) ?>
+                    </span>
+                    <span style="background: #f1f5f9; color: #334155; font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 9999px;">
+                        <?= htmlspecialchars($ticketSuccessPopup['priority']) ?>
+                    </span>
+                </div>
+                <p style="margin: 0 0 22px; font-size: 0.9rem; color: #475569; line-height: 1.55;">
+                    Your maintenance report for <strong><?= htmlspecialchars($ticketSuccessPopup['title']) ?></strong> has been received. Our on-duty technician will attend to it shortly.
+                </p>
+            <?php endif; ?>
+            <button type="button" class="btn-primary-checkout" style="width: 100%; padding: 11px 18px;" onclick="closeModal('ticketSuccessModal')">
+                <i class="fas fa-check"></i> OK, Got It
+            </button>
         </div>
     </div>
 </div>
@@ -887,6 +923,12 @@ function closeModal(id) {
 window.addEventListener('click', function(e) {
     if (e.target.classList.contains('modal-overlay')) {
         e.target.style.display = 'none';
+    }
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal('ticketSuccessModal');
     }
 });
 
@@ -1046,6 +1088,39 @@ initCardPagination({
     infoId: 'pay-pagination-info',
     controlsId: 'pay-pagination-controls'
 });
+
+function filterResidentTickets(category, btn) {
+    document.querySelectorAll('.ticket-tab-btn').forEach(tab => {
+        tab.classList.remove('is-active');
+        tab.setAttribute('aria-selected', 'false');
+    });
+    if (btn) {
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+    }
+
+    const items = document.querySelectorAll('#ticketsList .ticket-item');
+    let visibleCount = 0;
+
+    items.forEach(item => {
+        const itemCat = item.dataset.ticketCategory || 'active';
+        const show = category === 'all' || itemCat === category;
+        item.style.display = show ? 'block' : 'none';
+        if (show) visibleCount++;
+    });
+
+    const emptyEl = document.getElementById('ticketFilterEmpty');
+    if (emptyEl) {
+        if (visibleCount === 0) {
+            emptyEl.textContent = category === 'active'
+                ? 'No active maintenance tickets.'
+                : (category === 'completed' ? 'No completed maintenance tickets.' : 'No maintenance tickets submitted yet.');
+            emptyEl.style.display = 'block';
+        } else {
+            emptyEl.style.display = 'none';
+        }
+    }
+}
 </script>
 
 <?php
