@@ -195,7 +195,10 @@
     border: 1px solid #dbe4f0;
     border-radius: 9px;
 }
-.timetable-mobile-days { display: none; }
+
+.timetable-mobile-days {
+    display: none;
+}
 
 .staff-timetable {
     width: 100%;
@@ -358,7 +361,11 @@
     filter: saturate(1.15);
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
-.shift-assignment:disabled { cursor: not-allowed; opacity: 1; }
+
+.shift-assignment:disabled {
+    cursor: not-allowed;
+    opacity: 1;
+}
 
 .timetable-footer {
     display: flex;
@@ -458,15 +465,66 @@
     backdrop-filter: blur(2px);
 }
 
-.timetable-confirm-content { padding: 24px; text-align: center; }
-.timetable-confirm-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: #fff1f2; color: #e11d48; font-size: 1.15rem; }
-.timetable-confirm-content h2 { margin: 0 0 7px; font-size: 1.05rem; font-weight: 800; }
-.timetable-confirm-content p { margin: 0; color: #64748b; font-size: .84rem; line-height: 1.5; }
-.timetable-confirm-content footer { display: flex; justify-content: center; gap: 9px; margin-top: 20px; }
-.timetable-confirm-content footer button { min-height: 40px; padding: 8px 14px; border: 1px solid transparent; border-radius: 7px; font: inherit; font-size: .82rem; font-weight: 750; cursor: pointer; }
-.timetable-confirm-content footer .timetable-cancel-button { border-color: #cbd5e1; }
-.timetable-confirm-delete-button { background: #e11d48; color: #fff; }
-.timetable-confirm-delete-button:hover { background: #be123c; }
+.timetable-confirm-content {
+    padding: 24px;
+    text-align: center;
+}
+
+.timetable-confirm-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    place-items: center;
+    border-radius: 50%;
+    background: #fff1f2;
+    color: #e11d48;
+    font-size: 1.15rem;
+}
+
+.timetable-confirm-content h2 {
+    margin: 0 0 7px;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.timetable-confirm-content p {
+    margin: 0;
+    color: #64748b;
+    font-size: .84rem;
+    line-height: 1.5;
+}
+
+.timetable-confirm-content footer {
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 20px;
+}
+
+.timetable-confirm-content footer button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.timetable-confirm-content footer .timetable-cancel-button {
+    border-color: #cbd5e1;
+}
+
+.timetable-confirm-delete-button {
+    background: #e11d48;
+    color: #fff;
+}
+
+.timetable-confirm-delete-button:hover {
+    background: #be123c;
+}
 
 .timetable-modal {
     width: min(500px, 100%);
@@ -599,7 +657,7 @@
         flex-direction: column;
     }
 
-    .timetable-panel-heading > .timetable-primary-button {
+    .timetable-panel-heading>.timetable-primary-button {
         align-self: flex-end;
         min-height: 42px;
     }
@@ -614,36 +672,109 @@
         white-space: nowrap;
     }
 
-    .timetable-week-controls { flex-wrap: wrap; }
-    .timetable-staff-count { align-self: flex-end; }
+    .timetable-week-controls {
+        flex-wrap: wrap;
+    }
 
-    .timetable-scroll-wrap { display: none; }
-    .timetable-mobile-days { display: grid; gap: 10px; }
-    .timetable-mobile-day { min-width: 0; padding: 12px; border: 1px solid #dbe4f0; border-radius: 9px; background: #fff; }
-    .timetable-mobile-day h3 { margin: 0 0 3px; color: #334155; font-size: .82rem; font-weight: 800; }
-    .timetable-mobile-shift { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid #eef2f7; }
+    .timetable-staff-count {
+        align-self: flex-end;
+    }
+
+    .timetable-scroll-wrap {
+        display: none;
+    }
+
+    .timetable-mobile-days {
+        display: grid;
+        gap: 10px;
+    }
+
+    .timetable-mobile-day {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #dbe4f0;
+        border-radius: 9px;
+        background: #fff;
+    }
+
+    .timetable-mobile-day h3 {
+        margin: 0 0 3px;
+        color: #334155;
+        font-size: .82rem;
+        font-weight: 800;
+    }
+
+    .timetable-mobile-shift {
+        display: grid;
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid #eef2f7;
+    }
+
     .timetable-mobile-shift-label strong,
-    .timetable-mobile-shift-label small { display: block; }
-    .timetable-mobile-shift-label strong { font-size: .73rem; }
-    .timetable-mobile-shift-label small { margin-top: 3px; color: #64748b; font-size: .65rem; }
-    .timetable-mobile-shift-morning strong { color: #0284c7; }
-    .timetable-mobile-shift-afternoon strong { color: #d97706; }
-    .timetable-mobile-shift-night strong { color: #7c3aed; }
-    .timetable-mobile-shift-assignments { min-width: 0; }
-    .timetable-mobile-shift-assignments .shift-assignment { margin-bottom: 6px; }
-    .timetable-mobile-empty { display: block; padding: 8px 0; color: #94a3b8; font-size: .72rem; }
+    .timetable-mobile-shift-label small {
+        display: block;
+    }
+
+    .timetable-mobile-shift-label strong {
+        font-size: .73rem;
+    }
+
+    .timetable-mobile-shift-label small {
+        margin-top: 3px;
+        color: #64748b;
+        font-size: .65rem;
+    }
+
+    .timetable-mobile-shift-morning strong {
+        color: #0284c7;
+    }
+
+    .timetable-mobile-shift-afternoon strong {
+        color: #d97706;
+    }
+
+    .timetable-mobile-shift-night strong {
+        color: #7c3aed;
+    }
+
+    .timetable-mobile-shift-assignments {
+        min-width: 0;
+    }
+
+    .timetable-mobile-shift-assignments .shift-assignment {
+        margin-bottom: 6px;
+    }
+
+    .timetable-mobile-empty {
+        display: block;
+        padding: 8px 0;
+        color: #94a3b8;
+        font-size: .72rem;
+    }
 
     .timetable-legend {
         flex-wrap: wrap;
         row-gap: 8px;
     }
 
-    .timetable-info-chip { max-width: 100%; white-space: normal; line-height: 1.35; }
-    .timetable-export-button { width: 100%; min-height: 42px; }
+    .timetable-info-chip {
+        max-width: 100%;
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    .timetable-export-button {
+        width: 100%;
+        min-height: 42px;
+    }
 
     .timetable-modal-actions {
         flex-direction: column-reverse;
     }
 
-    .timetable-confirm-content { padding: 20px 17px; }
+    .timetable-confirm-content {
+        padding: 20px 17px;
+    }
 }

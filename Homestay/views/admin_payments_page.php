@@ -54,15 +54,23 @@ include(__DIR__ . '/layouts/header.php');
         <div class="admin-card-header payments-card-header">
             <div>
                 <h2 class="admin-card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Payment Ledger &amp; Sales Report</h2>
-                <p>Cancelled bookings with paid transactions require a refund decision. Approving records the refund as VOID; rejecting keeps the payment PAID.</p>
+                <span class="admin-card-subtitle">Cancelled bookings with paid transactions require a refund decision. Approving records the refund as VOID; rejecting keeps the payment PAID.</span>
             </div>
         </div>
-        <div class="payments-toolbar"><input id="paymentSearch" type="search" placeholder="Search payment, booking, or customer…" aria-label="Search payment records"><select id="paymentStatus" aria-label="Filter payment status">
-                <option value="all">All statuses</option>
-                <option>IN PROGRESS</option>
-                <option>PAID</option>
-                <option>VOID</option>
-            </select><button type="button" id="paymentReset" class="btn-admin-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</button><span id="paymentCount"><?= count($payments) ?> records</span></div>
+        <form class="mc-filter-toolbar payments-toolbar" id="paymentFilterForm" role="search">
+            <label class="mc-visually-hidden" for="paymentSearch">Search payment records</label>
+            <div class="mc-search-field"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="paymentSearch" placeholder="Search payment, booking, or customer…"></div>
+            <label class="mc-visually-hidden" for="paymentStatus">Filter payment status</label>
+            <select id="paymentStatus">
+                <option value="all">All Statuses</option>
+                <option value="IN PROGRESS">In Progress</option>
+                <option value="PAID">Paid</option>
+                <option value="VOID">Void</option>
+            </select>
+            <button type="submit" class="mc-filter-button"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+            <button type="button" id="paymentReset" class="mc-reset-button">Reset</button>
+        </form>
+        <p class="mc-filter-results" id="paymentCount" aria-live="polite">Showing <?= count($payments) ?> of <?= count($payments) ?> records</p>
         <div class="payments-table-wrap">
             <table class="payments-table">
                 <thead>
@@ -79,12 +87,12 @@ include(__DIR__ . '/layouts/header.php');
                     <?php foreach ($payments as $payment): $status = strtoupper((string)$payment['payment_status']);
                         $canReview = $status === 'IN PROGRESS' && strtoupper((string)$payment['reservation_status']) === 'CANCEL'; ?>
                         <tr data-status="<?= $escapePayment($status) ?>" data-search="<?= $escapePayment(strtolower($payment['payment_id'] . ' ' . $payment['reservation_id'] . ' ' . $payment['customer_name'] . ' ' . $payment['customer_email'])) ?>">
-                            <td><strong><?= $escapePayment($payment['payment_id']) ?></strong><small>Booking <?= $escapePayment($payment['reservation_id']) ?></small></td>
-                            <td><?= $escapePayment($payment['customer_name']) ?><small><?= $escapePayment($payment['customer_email']) ?></small></td>
-                            <td><?= $escapePayment($payment['payment_datetime']) ?></td>
-                            <td><?= $escapePayment($payment['payment_method']) ?></td>
-                            <td class="payments-amount">RM <?= number_format((float)$payment['grand_total'], 2) ?></td>
-                            <td><span class="payments-status status-<?= $escapePayment(strtolower(str_replace(' ', '-', $status))) ?>"><?= $escapePayment($status) ?></span>
+                            <td data-label="Payment / Booking"><strong class="payment-id"><?= $escapePayment($payment['payment_id']) ?></strong><small>Booking <?= $escapePayment('GHS-2026-' . $payment['reservation_id']) ?></small></td>
+                            <td data-label="Customer"><?= $escapePayment($payment['customer_name']) ?><small><?= $escapePayment($payment['customer_email']) ?></small></td>
+                            <td data-label="Payment Date"><?= $escapePayment($payment['payment_datetime']) ?></td>
+                            <td data-label="Method"><?= $escapePayment($payment['payment_method']) ?></td>
+                            <td data-label="Amount" class="payments-amount">RM <?= number_format((float)$payment['grand_total'], 2) ?></td>
+                            <td data-label="Status / Action"><span class="payments-status status-<?= $escapePayment(strtolower(str_replace(' ', '-', $status))) ?>"><?= $escapePayment($status) ?></span>
                                 <?php if ($canReview): ?><div class="payments-actions">
                                         <form method="post"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><button name="decision" value="approve" class="payments-approve">Approve refund</button></form>
                                         <form method="post"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><button name="decision" value="reject" class="payments-reject">Reject</button></form>
@@ -98,13 +106,16 @@ include(__DIR__ . '/layouts/header.php');
     </section>
 </main>
 <style>
-    .payments-page-heading {
-        margin-bottom: 20px
+    .admin-page-heading {
+        margin-bottom: 34px
     }
 
     .admin-page-heading h1 {
         margin: 4px 0;
-        font-size: 1.8rem
+        font-size: 1.8rem;
+        font-family: inherit;
+        font-weight: 700;
+        color: #0f172a
     }
 
     .admin-page-heading p {
@@ -136,45 +147,106 @@ include(__DIR__ . '/layouts/header.php');
         align-items: flex-start
     }
 
-    .payments-card-header p {
-        margin: 5px 0 0;
-        color: #64748b;
-        font-size: .82rem;
+    .payments-card-header .admin-card-subtitle {
+        display: block;
+        margin-top: 5px;
+        font-weight: 400;
         line-height: 1.5
     }
 
     .payments-toolbar {
-        display: flex;
+        margin: 18px 0 5px;
+    }
+
+    .payments-toolbar .mc-search-field input {
+        font-family: inherit;
+    }
+
+    .payments-toolbar .mc-reset-button {
+        text-align: center;
+    }
+
+    .payments-toolbar.mc-filter-toolbar {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) 170px auto auto;
         gap: 10px;
         align-items: center;
-        margin: 14px 0;
-        padding: 12px;
-        border: 1px solid #dbe4f0;
-        border-radius: 10px;
-        background: #fff
     }
 
-    .payments-toolbar input {
-        flex: 1;
-        min-width: 150px
+    .payments-toolbar .mc-search-field {
+        position: relative;
     }
 
-    .payments-toolbar input,
-    .payments-toolbar select,
-    .payments-toolbar button {
+    .payments-toolbar .mc-search-field>i {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: .85rem;
+    }
+
+    .payments-toolbar .mc-search-field input,
+    .payments-toolbar select {
+        width: 100%;
         min-height: 40px;
-        padding: 8px 12px;
+        padding: 8px 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        color: #1e293b;
+        font: inherit;
+        font-size: .84rem;
+    }
+
+    .payments-toolbar .mc-search-field input {
+        padding-left: 34px;
+    }
+
+    .payments-toolbar .mc-search-field input:focus,
+    .payments-toolbar select:focus {
+        outline: 0;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, .13);
+    }
+
+    .payments-toolbar .mc-filter-button,
+    .payments-toolbar .mc-reset-button {
+        min-height: 40px;
+        padding: 8px 13px;
         border: 1px solid #cbd5e1;
         border-radius: 8px;
         background: #fff;
         color: #334155;
-        font: inherit
+        font: inherit;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
     }
 
-    .payments-toolbar span {
+    .payments-toolbar .mc-filter-button {
+        border-color: #4f46e5;
+        background: #4f46e5;
+        color: #fff;
+    }
+
+    .mc-visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
         white-space: nowrap;
+        border: 0;
+    }
+
+    .mc-filter-results {
+        margin: 0 0 10px;
         color: #64748b;
-        font-size: .8rem
+        font-size: .78rem;
     }
 
     .payments-table-wrap {
@@ -200,6 +272,10 @@ include(__DIR__ . '/layouts/header.php');
         color: #64748b;
         font-size: .7rem;
         text-transform: uppercase
+    }
+
+    .payments-table .payment-id {
+        color: #4f46e5;
     }
 
     .payments-table td small {
@@ -285,13 +361,157 @@ include(__DIR__ . '/layouts/header.php');
     }
 
     @media(max-width:700px) {
-        .payments-toolbar {
-            align-items: stretch;
-            flex-direction: column
+        .payments-toolbar.mc-filter-toolbar {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .payments-toolbar input {
-            min-width: 0
+        .payments-toolbar .mc-search-field {
+            grid-column: 1 / -1;
+        }
+
+        .payments-toolbar select {
+            grid-column: 1 / -1;
+        }
+
+        .payments-toolbar .mc-filter-button,
+        .payments-toolbar .mc-reset-button {
+            width: 100%;
+        }
+    }
+
+    @media(max-width:620px) {
+        .admin-payments-page {
+            width: calc(100% - 24px);
+            padding: 22px 0 40px;
+        }
+
+        .admin-payments-page .admin-page-heading {
+            margin-bottom: 18px;
+        }
+
+        .admin-payments-page .admin-page-heading h1 {
+            font-size: 1.45rem;
+            line-height: 1.2;
+        }
+
+        .payments-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .payments-stats-grid .stat-widget {
+            min-width: 0;
+            padding: 11px;
+            gap: 8px;
+        }
+
+        .payments-stats-grid .stat-label {
+            font-size: .64rem;
+            line-height: 1.2;
+        }
+
+        .payments-stats-grid .stat-value {
+            font-size: 1rem;
+            overflow-wrap: anywhere;
+        }
+
+        .admin-payments-page .admin-inventory-card {
+            padding: 14px 12px;
+        }
+
+        .payments-card-header {
+            margin-bottom: 14px;
+            padding-bottom: 14px;
+        }
+
+        .payments-card-header .admin-card-title {
+            font-size: 1.05rem;
+            line-height: 1.3;
+        }
+
+        .payments-card-header .admin-card-subtitle {
+            font-size: .78rem;
+        }
+
+        .payments-toolbar {
+            gap: 8px;
+        }
+
+        .payments-table-wrap {
+            overflow: visible;
+        }
+
+        .payments-table {
+            display: block;
+            min-width: 0;
+        }
+
+        .payments-table thead {
+            display: none;
+        }
+
+        .payments-table tbody {
+            display: grid;
+            gap: 10px;
+        }
+
+        .payments-table tbody tr {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            overflow: hidden;
+            border: 1px solid #dce4ef;
+            border-radius: 9px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+        }
+
+        .payments-table tbody td {
+            min-width: 0;
+            padding: 9px 11px;
+            border-bottom: 1px solid #edf0f5;
+            overflow-wrap: anywhere;
+            font-size: .78rem;
+        }
+
+        .payments-table tbody td::before {
+            display: block;
+            margin-bottom: 4px;
+            color: #64748b;
+            content: attr(data-label);
+            font-size: .64rem;
+            font-weight: 700;
+            letter-spacing: .03em;
+            text-transform: uppercase;
+        }
+
+        .payments-table tbody td:first-child,
+        .payments-table tbody td:nth-child(2),
+        .payments-table tbody td:last-child {
+            grid-column: 1 / -1;
+        }
+
+        .payments-table tbody td:first-child {
+            background: #f8fafc;
+        }
+
+        .payments-table td small {
+            overflow-wrap: anywhere;
+        }
+
+        .payments-table .payments-amount {
+            white-space: normal;
+        }
+
+        .payments-actions {
+            flex-wrap: wrap;
+        }
+
+        .payments-actions button {
+            min-height: 34px;
+        }
+
+        .payments-empty {
+            padding: 22px 12px;
         }
     }
 </style>
@@ -311,10 +531,13 @@ include(__DIR__ . '/layouts/header.php');
                 row.hidden = !show;
                 if (show) n++;
             });
-            count.textContent = `${n} record${n===1?'':'s'}`;
+            count.textContent = `Showing ${n} of ${rows.length} record${rows.length === 1 ? '' : 's'}`;
             empty.hidden = n !== 0;
         }
-        search.addEventListener('input', apply);
+        document.getElementById('paymentFilterForm').addEventListener('submit', event => {
+            event.preventDefault();
+            apply();
+        });
         status.addEventListener('change', apply);
         document.getElementById('paymentReset').addEventListener('click', () => {
             search.value = '';
