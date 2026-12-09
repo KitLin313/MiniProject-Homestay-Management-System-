@@ -254,7 +254,7 @@ include(__DIR__ . "/layouts/header.php");
         <div class="resident-main-col">
 
             <?php if (!empty($reservations)):
-                $resPerPage = 1;
+                $resPerPage = 4;
                 $totalReservations = count($reservations);
                 $totalResPages = (int)ceil($totalReservations / $resPerPage);
             ?>
@@ -267,26 +267,92 @@ include(__DIR__ . "/layouts/header.php");
                             </h2>
                             <span class="res-count-badge"><?= $totalReservations ?></span>
                         </div>
+                        <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Active &amp; Upcoming Stays</span>
                     </div>
 
-                    <div class="res-cards-stack">
+                    <div class="res-cards-grid">
                 <?php foreach ($reservations as $resIndex => $resItem):
                     $resStatusNorm = strtoupper(trim((string)($resItem['reservation_status'] ?? 'CONFIRM')));
                     if ($resStatusNorm === 'PENDING') {
+                        $resStatusClass = 'is-pending';
                         $resBadgeClass = 'status-badge-pending';
                         $resBadgeStyle = '';
                         $resBadgeIcon = 'fa-clock';
                         $resBadgeLabel = 'Pending Approval';
+                        $resShortLabel = 'Pending';
                     } elseif ($resStatusNorm === 'CANCEL') {
+                        $resStatusClass = 'is-cancelled';
                         $resBadgeClass = 'status-badge-pending';
                         $resBadgeStyle = 'background-color: #fee2e2; color: #991b1b; border-color: #fecaca;';
                         $resBadgeIcon = 'fa-ban';
                         $resBadgeLabel = 'Cancelled';
+                        $resShortLabel = 'Cancelled';
                     } else {
+                        $resStatusClass = 'is-confirmed';
                         $resBadgeClass = 'status-badge-confirmed';
                         $resBadgeStyle = '';
                         $resBadgeIcon = 'fa-circle-check';
                         $resBadgeLabel = 'Confirmed (Paid)';
+                        $resShortLabel = 'Confirmed';
+                    }
+
+                    $cardTitle = count($resItem['rooms']) > 1
+                        ? 'Family Group Stay (' . count($resItem['rooms']) . ' Suites)'
+                        : ($resItem['rooms'][0]['room_name'] ?? 'Active Homestay Reservation');
+                    $modalTitle = count($resItem['rooms']) > 1
+                        ? 'Family Group Stay (' . count($resItem['rooms']) . ' Suites Reserved)'
+                        : ($resItem['rooms'][0]['room_name'] ?? 'Active Homestay Reservation');
+
+                    $isPayVoid = strtoupper(trim((string)($resItem['payment_status'] ?? ''))) === 'VOID' || $resStatusNorm === 'CANCEL';
+                    $checkInLabel = date('d M Y', strtotime($resItem['check_in_date']));
+                    $checkOutLabel = date('d M Y', strtotime($resItem['check_out_date']));
+                    $durationNights = (int)$resItem['duration'];
+                    $nightLabel = $durationNights === 1 ? '1 Night' : $durationNights . ' Nights';
+
+                    $latestDcr = $resItem['date_change_request'] ?? null;
+                    $dcrDetail = null;
+                    $dcrCardClass = '';
+                    $dcrCardIcon = '';
+                    $dcrCardText = '';
+                    if ($latestDcr) {
+                        $dcrStatusNorm = strtoupper(trim((string)($latestDcr['status'] ?? 'PENDING')));
+                        if ($dcrStatusNorm === 'PENDING') {
+                            $dcrCardClass = 'is-pending';
+                            $dcrCardIcon = 'fa-hourglass-half';
+                            $dcrCardText = 'Date Change Pending (' . $latestDcr['request_id'] . ')';
+                            $dcrTitle = 'Pending Admin Approval (' . $latestDcr['request_id'] . ')';
+                            $dcrNote = 'Your existing check-in/check-out dates remain active until approved.';
+                        } elseif ($dcrStatusNorm === 'APPROVED') {
+                            $dcrCardClass = 'is-approved';
+                            $dcrCardIcon = 'fa-circle-check';
+                            $dcrCardText = 'Date Change Approved (' . $latestDcr['request_id'] . ')';
+                            $dcrTitle = 'Date Change Approved (' . $latestDcr['request_id'] . ')';
+                            $dcrNote = 'Your stay dates have been updated and confirmed by Management.';
+                        } else {
+                            $dcrCardClass = 'is-rejected';
+                            $dcrCardIcon = 'fa-circle-xmark';
+                            $dcrCardText = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
+                            $dcrTitle = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
+                            $dcrNote = 'Your original confirmed check-in and check-out dates remain active.';
+                        }
+                        $dcrReqNights = (int)$latestDcr['requested_duration'];
+                        $dcrDetail = [
+                            'status' => $dcrStatusNorm,
+                            'title' => $dcrTitle,
+                            'note' => $dcrNote,
+                            'requested_range' => date('d M Y', strtotime($latestDcr['requested_check_in'])) . ' – ' . date('d M Y', strtotime($latestDcr['requested_check_out'])) . ' (' . $dcrReqNights . ($dcrReqNights === 1 ? ' Night)' : ' Nights)'),
+                            'reason' => (string)$latestDcr['reason'],
+                        ];
+                    }
+
+                    $roomsDetail = [];
+                    foreach ($resItem['rooms'] as $rIdx => $rm) {
+                        $roomsDetail[] = [
+                            'room_name' => (string)$rm['room_name'],
+                            'room_type' => (string)$rm['room_type'],
+                            'capacity' => (int)$rm['capacity'],
+                            'pin' => (49100 + $rIdx * 13) . '#',
+                        ];
                     }
 
                     $cardPayload = [
@@ -294,162 +360,127 @@ include(__DIR__ . "/layouts/header.php");
                         'booking_reference' => $resItem['booking_reference'],
                         'check_in_date' => $resItem['check_in_date'],
                         'check_out_date' => $resItem['check_out_date'],
-                        'check_in_label' => date('d M Y', strtotime($resItem['check_in_date'])),
-                        'check_out_label' => date('d M Y', strtotime($resItem['check_out_date'])),
-                        'duration' => (int)$resItem['duration'],
+                        'check_in_label' => $checkInLabel,
+                        'check_out_label' => $checkOutLabel,
+                        'duration' => $durationNights,
                         'grand_total_label' => 'RM ' . number_format((float)$resItem['grand_total'], 2),
                     ];
+
+                    $detailPayload = [
+                        'reservation_id' => $resItem['reservation_id'],
+                        'booking_reference' => $resItem['booking_reference'],
+                        'title' => $modalTitle,
+                        'reservation_status' => $resStatusNorm,
+                        'status_label' => $resBadgeLabel,
+                        'check_in_label' => $checkInLabel,
+                        'check_out_label' => $checkOutLabel,
+                        'duration_label' => $nightLabel,
+                        'subtotal_label' => 'RM ' . number_format((float)$resItem['subtotal'], 2),
+                        'taxes_label' => 'RM ' . number_format((float)$resItem['taxes'], 2),
+                        'grand_total_label' => 'RM ' . number_format((float)$resItem['grand_total'], 2),
+                        'is_pay_void' => $isPayVoid,
+                        'payment_method' => (string)$resItem['payment_method'],
+                        'rooms' => $roomsDetail,
+                        'date_change_request' => $dcrDetail,
+                        'card_payload' => $cardPayload,
+                    ];
                 ?>
-                <!-- Reservation Card (<?= htmlspecialchars($resItem['booking_reference']) ?>) -->
-                <div class="reservation-inner-card reservation-card-item" data-res-index="<?= (int)$resIndex ?>"<?= $resIndex >= $resPerPage ? ' style="display: none;"' : '' ?>>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-                        <div>
-                            <span style="background-color: #e0e7ff; color: #4338ca; font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 9999px; display: inline-block; margin-bottom: 8px;">
-                                Booking Reference: <?= htmlspecialchars($resItem['booking_reference']) ?>
-                            </span>
-                            <h2 style="font-size: 1.3rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
-                                <?= count($resItem['rooms']) > 1 ? 'Family Group Stay (' . count($resItem['rooms']) . ' Suites Reserved)' : htmlspecialchars($resItem['rooms'][0]['room_name'] ?? 'Active Homestay Reservation') ?>
-                            </h2>
-                            <div style="font-size: 0.85rem; color: #64748b;">
-                                Check-In: <strong style="color: #0f172a;"><?= date('d M Y', strtotime($resItem['check_in_date'])) ?></strong> 
-                                &bull; Duration: <strong style="color: #0f172a;"><?= (int)$resItem['duration'] ?> Nights</strong> 
-                                &bull; Check-Out: <strong style="color: #0f172a;"><?= date('d M Y', strtotime($resItem['check_out_date'])) ?></strong>
-                            </div>
-                        </div>
-                        <span class="<?= $resBadgeClass ?>"<?= $resBadgeStyle !== '' ? ' style="' . $resBadgeStyle . '"' : '' ?>>
-                            <i class="fas <?= $resBadgeIcon ?>"></i> <?= $resBadgeLabel ?>
+                <!-- Reservation Summary Card (<?= htmlspecialchars($resItem['booking_reference']) ?>) -->
+                <article class="res-summary-card reservation-card-item<?= $resStatusNorm === 'CANCEL' ? ' is-cancelled' : '' ?>" data-res-index="<?= (int)$resIndex ?>"<?= $resIndex >= $resPerPage ? ' style="display: none;"' : '' ?>>
+                    <div class="res-card-top">
+                        <span class="res-card-ref"><?= htmlspecialchars($resItem['booking_reference']) ?></span>
+                        <span class="res-card-status <?= $resStatusClass ?>">
+                            <i class="fas <?= $resBadgeIcon ?>"></i> <?= $resShortLabel ?>
                         </span>
                     </div>
 
-                    <?php
-                        $latestDcr = $resItem['date_change_request'] ?? null;
-                        if ($latestDcr):
-                            $dcrStatusNorm = strtoupper(trim((string)($latestDcr['status'] ?? 'PENDING')));
-                            if ($dcrStatusNorm === 'PENDING') {
-                                $dcrBg = '#fffbeb';
-                                $dcrBorder = '#fde68a';
-                                $dcrColor = '#92400e';
-                                $dcrIcon = 'fa-hourglass-half';
-                                $dcrTitle = 'Pending Admin Approval (' . $latestDcr['request_id'] . ')';
-                                $dcrNote = 'Your existing check-in/check-out dates remain active until approved.';
-                            } elseif ($dcrStatusNorm === 'APPROVED') {
-                                $dcrBg = '#f0fdf4';
-                                $dcrBorder = '#bbf7d0';
-                                $dcrColor = '#166534';
-                                $dcrIcon = 'fa-circle-check';
-                                $dcrTitle = 'Date Change Approved (' . $latestDcr['request_id'] . ')';
-                                $dcrNote = 'Your stay dates have been updated and confirmed by Management.';
-                            } else {
-                                $dcrBg = '#fef2f2';
-                                $dcrBorder = '#fecaca';
-                                $dcrColor = '#991b1b';
-                                $dcrIcon = 'fa-circle-xmark';
-                                $dcrTitle = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
-                                $dcrNote = 'Your original confirmed check-in and check-out dates remain active.';
-                            }
-                    ?>
-                        <div style="background-color: <?= $dcrBg ?>; border: 1px solid <?= $dcrBorder ?>; color: <?= $dcrColor ?>; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; margin-bottom: 16px;">
-                            <div style="font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                <i class="fas <?= $dcrIcon ?>"></i>
-                                <span><?= htmlspecialchars($dcrTitle) ?></span>
-                            </div>
-                            <div style="margin-bottom: 4px;">
-                                Requested Dates: <strong><?= date('d M Y', strtotime($latestDcr['requested_check_in'])) ?> &ndash; <?= date('d M Y', strtotime($latestDcr['requested_check_out'])) ?> (<?= (int)$latestDcr['requested_duration'] ?> Nights)</strong>
-                            </div>
-                            <div style="font-size: 0.8rem; opacity: 0.92;">
-                                <strong>Reason:</strong> &ldquo;<?= htmlspecialchars($latestDcr['reason']) ?>&rdquo; &bull; <?= htmlspecialchars($dcrNote) ?>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- Room Allocations Grid -->
-                    <div class="resident-allocations-grid">
-                        <?php foreach ($resItem['rooms'] as $index => $room): ?>
-                            <div class="allocation-box">
-                                <div class="allocation-header">
-                                    <span class="allocation-room-title"><?= htmlspecialchars($room['room_name']) ?></span>
-                                    <span class="allocation-room-badge"><?= htmlspecialchars($room['room_type']) ?></span>
-                                </div>
-                                <div style="font-size: 0.78rem; color: #64748b; margin-bottom: 8px;">
-                                    Capacity: Up to <?= $room['capacity'] ?> Guests &bull; En-suite Bath
-                                </div>
-                                <div style="font-size: 0.85rem; color: #1e293b; background: #ffffff; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
-                                    <i class="fas fa-key" style="color: #eab308;"></i> Smart Lock PIN: <strong><?= (49100 + $index * 13) ?>#</strong>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <?php if ($resStatusNorm === 'CANCEL'): ?>
-                        <div style="background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; margin-bottom: 16px;">
-                            <div style="font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
-                                <i class="fas fa-ban"></i>
-                                <span>Reservation Cancelled</span>
-                            </div>
-                            <div style="font-size: 0.8rem; opacity: 0.92;">
-                                This booking has been cancelled. Any paid transaction is pending admin refund review, and reserved room dates have been released.
-                            </div>
-                        </div>
-                    <?php else: ?>
-                        <div class="key-return-reminder-box" style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 0.83rem; color: #92400e; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
-                            <i class="fas fa-key" style="color: #d97706;"></i>
-                            <span><strong>Key Return Reminder:</strong> Please remember to return your room key by <strong>1:00 PM</strong> on your check-out date (<strong><?= date('d M Y', strtotime($resItem['check_out_date'])) ?></strong>).</span>
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- Financial Breakdown Ledger -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; padding: 14px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; margin-bottom: 16px; font-size: 0.85rem;">
-                        <div>
-                            <span style="color: #64748b; display: block; font-size: 0.75rem;">Accommodation Subtotal</span>
-                            <strong style="color: #0f172a;">RM <?= number_format($resItem['subtotal'], 2) ?></strong>
-                        </div>
-                        <div>
-                            <span style="color: #64748b; display: block; font-size: 0.75rem;">Service Tax (6% SST)</span>
-                            <strong style="color: #0f172a;">RM <?= number_format($resItem['taxes'], 2) ?></strong>
-                        </div>
-                        <div>
-                            <?php $isPayVoid = strtoupper(trim((string)($resItem['payment_status'] ?? ''))) === 'VOID' || $resStatusNorm === 'CANCEL'; ?>
-                            <span style="color: #64748b; display: block; font-size: 0.75rem;"><?= $isPayVoid ? 'Grand Total (Voided)' : 'Grand Total Cleared' ?></span>
-                            <strong style="color: <?= $isPayVoid ? '#dc2626; text-decoration: line-through;' : '#16a34a;' ?> font-size: 0.95rem;">RM <?= number_format($resItem['grand_total'], 2) ?></strong>
-                        </div>
-                        <div>
-                            <span style="color: #64748b; display: block; font-size: 0.75rem;">Payment Method</span>
-                            <strong style="color: #4f46e5;"><i class="fas fa-credit-card"></i> <?= htmlspecialchars($resItem['payment_method']) ?></strong>
-                        </div>
-                    </div>
-
-                    <!-- Actions Bar -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                        <span style="font-size: 0.82rem; color: #64748b;">
-                            <?php if ($resStatusNorm === 'CANCEL'): ?>
-                                <i class="fas fa-circle-info" style="color: #dc2626;"></i> Booking cancelled &mdash; room inventory released for other guests.
-                            <?php else: ?>
-                                <i class="fas fa-people-roof" style="color: #4f46e5;"></i> Accommodates registered guests under booking guarantee.
+                    <div>
+                        <h3 class="res-card-title"><?= htmlspecialchars($cardTitle) ?></h3>
+                        <div class="res-card-rooms-pills">
+                            <?php foreach (array_slice($resItem['rooms'], 0, 2) as $rmChip): ?>
+                                <span class="res-card-room-chip">
+                                    <i class="fas fa-bed"></i>
+                                    <span><?= htmlspecialchars($rmChip['room_name']) ?></span>
+                                </span>
+                            <?php endforeach; ?>
+                            <?php if (count($resItem['rooms']) > 2): ?>
+                                <span class="res-card-room-chip">+<?= count($resItem['rooms']) - 2 ?> more</span>
                             <?php endif; ?>
-                        </span>
-                        <div style="display: flex; gap: 8px;">
+                        </div>
+                    </div>
+
+                    <div class="res-card-details-strip">
+                        <div class="res-card-dates-box">
+                            <div class="res-card-dates-text">
+                                <span class="res-card-dates-label">Stay Period</span>
+                                <span class="res-card-dates-range">
+                                    <span class="res-card-date-nowrap"><?= $checkInLabel ?></span>
+                                    <span>&ndash;</span>
+                                    <span class="res-card-date-nowrap"><?= $checkOutLabel ?></span>
+                                </span>
+                            </div>
+                            <span class="res-card-nights-pill"><?= $nightLabel ?></span>
+                        </div>
+
+                        <div class="res-card-meta-row">
                             <?php if ($resStatusNorm === 'CANCEL'): ?>
-                                <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn-secondary-custom" style="padding: 6px 14px; font-size: 0.82rem;">
+                                <span class="res-card-pin-preview is-muted">
+                                    <i class="fas fa-ban"></i>
+                                    <span>Inventory Released</span>
+                                </span>
+                            <?php elseif (count($roomsDetail) === 1): ?>
+                                <span class="res-card-pin-preview">
+                                    <i class="fas fa-key"></i>
+                                    <span>PIN: <strong><?= htmlspecialchars($roomsDetail[0]['pin']) ?></strong></span>
+                                </span>
+                            <?php else: ?>
+                                <span class="res-card-pin-preview">
+                                    <i class="fas fa-key"></i>
+                                    <span><strong><?= count($roomsDetail) ?></strong> Smart PINs</span>
+                                </span>
+                            <?php endif; ?>
+
+                            <div class="res-card-total-box">
+                                <span class="res-card-total-val<?= $isPayVoid ? ' is-void' : '' ?>">RM <?= number_format((float)$resItem['grand_total'], 2) ?></span>
+                                <span class="res-card-pay-method"><?= htmlspecialchars($resItem['payment_method']) ?></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if ($latestDcr): ?>
+                        <div class="res-card-dcr-pill <?= $dcrCardClass ?>">
+                            <i class="fas <?= $dcrCardIcon ?>"></i>
+                            <span><?= htmlspecialchars($dcrCardText) ?></span>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="res-card-actions">
+                        <button type="button" class="res-card-details-btn" onclick="openReservationDetailsModal(<?= htmlspecialchars(json_encode($detailPayload), ENT_QUOTES) ?>)">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                        <div class="res-card-action-pair">
+                            <?php if ($resStatusNorm === 'CANCEL'): ?>
+                                <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn-secondary-custom res-card-action-link res-card-action-link-full">
                                     <i class="fas fa-bed"></i> Book New Suite
                                 </a>
                             <?php else: ?>
-                                <button type="button" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 0.82rem;" onclick="openDateChangeModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
+                                <button type="button" class="btn-secondary-custom res-card-action-btn" onclick="openDateChangeModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
                                     <i class="fas fa-calendar-pen"></i> Change Dates
                                 </button>
-                                <button type="button" class="btn-outline-danger-custom" style="padding: 6px 12px; font-size: 0.82rem;" onclick="openCancelBookingModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
-                                    <i class="fas fa-ban"></i> Cancel Booking
+                                <button type="button" class="btn-outline-danger-custom res-card-action-btn" onclick="openCancelBookingModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
+                                    <i class="fas fa-ban"></i> Cancel
                                 </button>
                             <?php endif; ?>
                         </div>
                     </div>
-                </div>
+                </article>
                 <?php endforeach; ?>
                     </div>
 
                 <?php if ($totalResPages > 1): ?>
                     <div class="res-pagination-bar" id="res-pagination-bar" aria-label="Reservations pagination">
                         <span class="res-pagination-info" id="res-pagination-info">
-                            Page 1 of <?= $totalResPages ?>
+                            Showing 1&ndash;<?= min($resPerPage, $totalReservations) ?> of <?= $totalReservations ?> &bull; Page 1 of <?= $totalResPages ?>
                         </span>
                         <div class="res-pagination-controls" id="res-pagination-controls"></div>
                     </div>
@@ -652,6 +683,56 @@ include(__DIR__ . "/layouts/header.php");
 
     </div>
 </main>
+
+<!-- Reservation Details Modal -->
+<div class="modal-overlay" id="reservationDetailsModal" style="display: none;">
+    <div class="modal-dialog-custom res-details-modal-dialog">
+        <div class="modal-header-custom">
+            <h3 class="modal-title-custom"><i class="fas fa-calendar-check"></i> Reservation Details</h3>
+            <button type="button" class="modal-close-btn" onclick="closeModal('reservationDetailsModal')" aria-label="Close reservation details">&times;</button>
+        </div>
+        <div class="modal-body-custom res-details-modal-body">
+            <div class="res-details-top-block">
+                <div>
+                    <span id="detail_modal_ref" style="background-color: #e0e7ff; color: #4338ca; font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 9999px; display: inline-block; margin-bottom: 8px;"></span>
+                    <h2 id="detail_modal_title" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;"></h2>
+                    <div id="detail_modal_dates" style="font-size: 0.84rem; color: #64748b;"></div>
+                </div>
+                <span id="detail_modal_status_badge" class="status-badge-confirmed"></span>
+            </div>
+
+            <div id="detail_modal_dcr_banner" style="display: none; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; margin-bottom: 16px;"></div>
+
+            <div id="detail_modal_rooms_grid" class="resident-allocations-grid"></div>
+
+            <div id="detail_modal_notice_banner" style="border-radius: 10px; padding: 11px 14px; font-size: 0.83rem; margin-bottom: 16px;"></div>
+
+            <div class="res-details-ledger-grid">
+                <div>
+                    <span style="color: #64748b; display: block; font-size: 0.75rem;">Accommodation Subtotal</span>
+                    <strong id="detail_modal_subtotal" style="color: #0f172a;"></strong>
+                </div>
+                <div>
+                    <span style="color: #64748b; display: block; font-size: 0.75rem;">Service Tax (6% SST)</span>
+                    <strong id="detail_modal_taxes" style="color: #0f172a;"></strong>
+                </div>
+                <div>
+                    <span id="detail_modal_total_label" style="color: #64748b; display: block; font-size: 0.75rem;">Grand Total Cleared</span>
+                    <strong id="detail_modal_total" style="font-size: 0.95rem;"></strong>
+                </div>
+                <div>
+                    <span style="color: #64748b; display: block; font-size: 0.75rem;">Payment Method</span>
+                    <strong id="detail_modal_payment_method" style="color: #4f46e5;"></strong>
+                </div>
+            </div>
+
+            <div class="res-details-modal-footer">
+                <button type="button" class="btn-secondary-custom" style="padding: 7px 14px; font-size: 0.82rem;" onclick="closeModal('reservationDetailsModal')">Close</button>
+                <div id="detail_modal_actions" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Date Change Request Modal -->
 <div class="modal-overlay" id="dateChangeModal" style="display: none;">
@@ -929,8 +1010,240 @@ function syncDateChangeCheckout(adjustIfInvalid = true) {
     }
 }
 
+const defaultActiveResData = <?= json_encode($activeReservation ? [
+    'reservation_id' => $activeReservation['reservation_id'],
+    'booking_reference' => $activeReservation['booking_reference'],
+    'check_in_date' => $activeReservation['check_in_date'],
+    'check_out_date' => $activeReservation['check_out_date'],
+    'check_in_label' => date('d M Y', strtotime($activeReservation['check_in_date'])),
+    'check_out_label' => date('d M Y', strtotime($activeReservation['check_out_date'])),
+    'duration' => (int)$activeReservation['duration'],
+    'grand_total_label' => 'RM ' . number_format((float)$activeReservation['grand_total'], 2),
+] : null) ?>;
+
+function openReservationDetailsModal(detailData) {
+    if (!detailData) return;
+
+    const refEl = document.getElementById('detail_modal_ref');
+    const titleEl = document.getElementById('detail_modal_title');
+    const datesEl = document.getElementById('detail_modal_dates');
+    const statusEl = document.getElementById('detail_modal_status_badge');
+    const dcrEl = document.getElementById('detail_modal_dcr_banner');
+    const roomsEl = document.getElementById('detail_modal_rooms_grid');
+    const noticeEl = document.getElementById('detail_modal_notice_banner');
+    const subtotalEl = document.getElementById('detail_modal_subtotal');
+    const taxesEl = document.getElementById('detail_modal_taxes');
+    const totalLabelEl = document.getElementById('detail_modal_total_label');
+    const totalEl = document.getElementById('detail_modal_total');
+    const payMethodEl = document.getElementById('detail_modal_payment_method');
+    const actionsEl = document.getElementById('detail_modal_actions');
+
+    if (refEl) refEl.textContent = 'Booking Reference: ' + (detailData.booking_reference || '');
+    if (titleEl) titleEl.textContent = detailData.title || 'Homestay Reservation';
+
+    if (datesEl) {
+        datesEl.replaceChildren();
+        const addDatePart = (prefix, boldText) => {
+            datesEl.append(document.createTextNode(prefix));
+            const strong = document.createElement('strong');
+            strong.style.color = '#0f172a';
+            strong.textContent = boldText;
+            datesEl.append(strong);
+        };
+        addDatePart('Check-In: ', detailData.check_in_label || '');
+        addDatePart(' • Duration: ', detailData.duration_label || '');
+        addDatePart(' • Check-Out: ', detailData.check_out_label || '');
+    }
+
+    const resStatus = String(detailData.reservation_status || 'CONFIRM').toUpperCase();
+    if (statusEl) {
+        statusEl.className = resStatus === 'CONFIRM' ? 'status-badge-confirmed' : 'status-badge-pending';
+        statusEl.style.cssText = resStatus === 'CANCEL'
+            ? 'background-color: #fee2e2; color: #991b1b; border-color: #fecaca;'
+            : '';
+        statusEl.replaceChildren();
+        const icon = document.createElement('i');
+        icon.className = 'fas ' + (resStatus === 'PENDING' ? 'fa-clock' : (resStatus === 'CANCEL' ? 'fa-ban' : 'fa-circle-check'));
+        statusEl.append(icon, document.createTextNode(' ' + (detailData.status_label || 'Confirmed (Paid)')));
+    }
+
+    if (dcrEl) {
+        const dcr = detailData.date_change_request;
+        if (dcr) {
+            const dcrStatus = String(dcr.status || 'PENDING').toUpperCase();
+            if (dcrStatus === 'PENDING') {
+                dcrEl.style.backgroundColor = '#fffbeb';
+                dcrEl.style.border = '1px solid #fde68a';
+                dcrEl.style.color = '#92400e';
+            } else if (dcrStatus === 'APPROVED') {
+                dcrEl.style.backgroundColor = '#f0fdf4';
+                dcrEl.style.border = '1px solid #bbf7d0';
+                dcrEl.style.color = '#166534';
+            } else {
+                dcrEl.style.backgroundColor = '#fef2f2';
+                dcrEl.style.border = '1px solid #fecaca';
+                dcrEl.style.color = '#991b1b';
+            }
+
+            dcrEl.replaceChildren();
+            const headRow = document.createElement('div');
+            headRow.style.cssText = 'font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;';
+            const dcrIcon = document.createElement('i');
+            dcrIcon.className = 'fas ' + (dcrStatus === 'PENDING' ? 'fa-hourglass-half' : (dcrStatus === 'APPROVED' ? 'fa-circle-check' : 'fa-circle-xmark'));
+            const dcrTitleSpan = document.createElement('span');
+            dcrTitleSpan.textContent = dcr.title || '';
+            headRow.append(dcrIcon, dcrTitleSpan);
+
+            const reqDatesDiv = document.createElement('div');
+            reqDatesDiv.style.marginBottom = '4px';
+            reqDatesDiv.append(document.createTextNode('Requested Dates: '));
+            const reqDatesStrong = document.createElement('strong');
+            reqDatesStrong.textContent = dcr.requested_range || '';
+            reqDatesDiv.append(reqDatesStrong);
+
+            const reasonDiv = document.createElement('div');
+            reasonDiv.style.cssText = 'font-size: 0.8rem; opacity: 0.92;';
+            const reasonStrong = document.createElement('strong');
+            reasonStrong.textContent = 'Reason:';
+            reasonDiv.append(reasonStrong, document.createTextNode(' “' + (dcr.reason || '') + '” • ' + (dcr.note || '')));
+
+            dcrEl.append(headRow, reqDatesDiv, reasonDiv);
+            dcrEl.style.display = 'block';
+        } else {
+            dcrEl.style.display = 'none';
+            dcrEl.replaceChildren();
+        }
+    }
+
+    if (roomsEl) {
+        roomsEl.replaceChildren();
+        const rooms = Array.isArray(detailData.rooms) ? detailData.rooms : [];
+        rooms.forEach(room => {
+            const box = document.createElement('div');
+            box.className = 'allocation-box';
+
+            const header = document.createElement('div');
+            header.className = 'allocation-header';
+            const rTitle = document.createElement('span');
+            rTitle.className = 'allocation-room-title';
+            rTitle.textContent = room.room_name || '';
+            const rBadge = document.createElement('span');
+            rBadge.className = 'allocation-room-badge';
+            rBadge.textContent = room.room_type || '';
+            header.append(rTitle, rBadge);
+
+            const capDiv = document.createElement('div');
+            capDiv.style.cssText = 'font-size: 0.78rem; color: #64748b; margin-bottom: 8px;';
+            capDiv.textContent = `Capacity: Up to ${room.capacity || 1} Guests • En-suite Bath`;
+
+            const pinDiv = document.createElement('div');
+            pinDiv.style.cssText = 'font-size: 0.85rem; color: #1e293b; background: #ffffff; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0;';
+            const keyIcon = document.createElement('i');
+            keyIcon.className = 'fas fa-key';
+            keyIcon.style.color = '#eab308';
+            const pinStrong = document.createElement('strong');
+            pinStrong.textContent = room.pin || '';
+            pinDiv.append(keyIcon, document.createTextNode(' Smart Lock PIN: '), pinStrong);
+
+            box.append(header, capDiv, pinDiv);
+            roomsEl.append(box);
+        });
+    }
+
+    if (noticeEl) {
+        noticeEl.replaceChildren();
+        if (resStatus === 'CANCEL') {
+            noticeEl.style.cssText = 'background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; margin-bottom: 16px;';
+            const nHead = document.createElement('div');
+            nHead.style.cssText = 'font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 2px;';
+            const nIcon = document.createElement('i');
+            nIcon.className = 'fas fa-ban';
+            const nTitle = document.createElement('span');
+            nTitle.textContent = 'Reservation Cancelled';
+            nHead.append(nIcon, nTitle);
+
+            const nDesc = document.createElement('div');
+            nDesc.style.cssText = 'font-size: 0.8rem; opacity: 0.92;';
+            nDesc.textContent = 'This booking has been cancelled. Any paid transaction is pending admin refund review, and reserved room dates have been released.';
+            noticeEl.append(nHead, nDesc);
+        } else {
+            noticeEl.style.cssText = 'background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 0.83rem; color: #92400e; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;';
+            const kIcon = document.createElement('i');
+            kIcon.className = 'fas fa-key';
+            kIcon.style.color = '#d97706';
+            const kSpan = document.createElement('span');
+            const kLabel = document.createElement('strong');
+            kLabel.textContent = 'Key Return Reminder:';
+            const kTime = document.createElement('strong');
+            kTime.textContent = '1:00 PM';
+            const kDate = document.createElement('strong');
+            kDate.textContent = detailData.check_out_label || '';
+            kSpan.append(kLabel, document.createTextNode(' Please remember to return your room key by '), kTime, document.createTextNode(' on your check-out date ('), kDate, document.createTextNode(').'));
+            noticeEl.append(kIcon, kSpan);
+        }
+    }
+
+    if (subtotalEl) subtotalEl.textContent = detailData.subtotal_label || 'RM 0.00';
+    if (taxesEl) taxesEl.textContent = detailData.taxes_label || 'RM 0.00';
+    if (totalLabelEl) totalLabelEl.textContent = detailData.is_pay_void ? 'Grand Total (Voided)' : 'Grand Total Cleared';
+    if (totalEl) {
+        totalEl.textContent = detailData.grand_total_label || 'RM 0.00';
+        totalEl.style.color = detailData.is_pay_void ? '#dc2626' : '#16a34a';
+        totalEl.style.textDecoration = detailData.is_pay_void ? 'line-through' : 'none';
+    }
+    if (payMethodEl) {
+        payMethodEl.replaceChildren();
+        const pmIcon = document.createElement('i');
+        pmIcon.className = 'fas fa-credit-card';
+        payMethodEl.append(pmIcon, document.createTextNode(' ' + (detailData.payment_method || 'Card')));
+    }
+
+    if (actionsEl) {
+        actionsEl.replaceChildren();
+        if (resStatus === 'CANCEL') {
+            const bookLink = document.createElement('a');
+            bookLink.href = '/Mini_Project/Homestay/public/index.php?page=rooms';
+            bookLink.className = 'btn-secondary-custom';
+            bookLink.style.cssText = 'padding: 7px 14px; font-size: 0.82rem;';
+            const bedIcon = document.createElement('i');
+            bedIcon.className = 'fas fa-bed';
+            bookLink.append(bedIcon, document.createTextNode(' Book New Suite'));
+            actionsEl.append(bookLink);
+        } else {
+            const changeBtn = document.createElement('button');
+            changeBtn.type = 'button';
+            changeBtn.className = 'btn-secondary-custom';
+            changeBtn.style.cssText = 'padding: 7px 12px; font-size: 0.82rem;';
+            const calIcon = document.createElement('i');
+            calIcon.className = 'fas fa-calendar-pen';
+            changeBtn.append(calIcon, document.createTextNode(' Change Dates'));
+            changeBtn.addEventListener('click', () => {
+                closeModal('reservationDetailsModal');
+                openDateChangeModal(detailData.card_payload || null);
+            });
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'btn-outline-danger-custom';
+            cancelBtn.style.cssText = 'padding: 7px 12px; font-size: 0.82rem;';
+            const banIcon = document.createElement('i');
+            banIcon.className = 'fas fa-ban';
+            cancelBtn.append(banIcon, document.createTextNode(' Cancel Booking'));
+            cancelBtn.addEventListener('click', () => {
+                closeModal('reservationDetailsModal');
+                openCancelBookingModal(detailData.card_payload || null);
+            });
+
+            actionsEl.append(changeBtn, cancelBtn);
+        }
+    }
+
+    openModal('reservationDetailsModal');
+}
+
 function openDateChangeModal(resData = null) {
-    if (resData) {
+    const targetData = resData || defaultActiveResData;
+    if (targetData) {
         const resIdInput = document.getElementById('dcr_modal_reservation_id');
         const curCinEl = document.getElementById('dcr_modal_current_checkin');
         const curDurEl = document.getElementById('dcr_modal_current_duration');
@@ -938,16 +1251,16 @@ function openDateChangeModal(resData = null) {
         const cinEl = document.getElementById('dcr_new_checkin');
         const coutEl = document.getElementById('dcr_new_checkout');
 
-        if (resIdInput) resIdInput.value = resData.reservation_id || '';
-        if (curCinEl) curCinEl.textContent = resData.check_in_label || '';
-        if (curDurEl) curDurEl.textContent = `${resData.duration || 1} Nights (Ends ${resData.check_out_label || ''})`;
-        if (refEl) refEl.textContent = resData.booking_reference || '';
+        if (resIdInput) resIdInput.value = targetData.reservation_id || '';
+        if (curCinEl) curCinEl.textContent = targetData.check_in_label || '';
+        if (curDurEl) curDurEl.textContent = `${targetData.duration || 1} Nights (Ends ${targetData.check_out_label || ''})`;
+        if (refEl) refEl.textContent = targetData.booking_reference || '';
 
         if (cinEl && coutEl && cinEl.value) {
             const d1 = parseYmdDate(cinEl.value);
             if (d1) {
                 const targetCout = new Date(d1);
-                targetCout.setDate(targetCout.getDate() + Math.max(1, Number(resData.duration || 3)));
+                targetCout.setDate(targetCout.getDate() + Math.max(1, Number(targetData.duration || 3)));
                 coutEl.value = formatLocalYmdDate(targetCout);
             }
         }
@@ -957,16 +1270,17 @@ function openDateChangeModal(resData = null) {
 }
 
 function openCancelBookingModal(resData = null) {
-    if (resData) {
+    const targetData = resData || defaultActiveResData;
+    if (targetData) {
         const resIdInput = document.getElementById('cancel_modal_reservation_id');
         const refEl = document.getElementById('cancel_modal_booking_ref');
         const datesEl = document.getElementById('cancel_modal_stay_dates');
         const amtEl = document.getElementById('cancel_modal_amount');
 
-        if (resIdInput) resIdInput.value = resData.reservation_id || '';
-        if (refEl) refEl.textContent = resData.booking_reference || '';
-        if (datesEl) datesEl.textContent = `${resData.check_in_label || ''} – ${resData.check_out_label || ''} (${resData.duration || 1} Nights)`;
-        if (amtEl) amtEl.textContent = resData.grand_total_label || 'RM 0.00';
+        if (resIdInput) resIdInput.value = targetData.reservation_id || '';
+        if (refEl) refEl.textContent = targetData.booking_reference || '';
+        if (datesEl) datesEl.textContent = `${targetData.check_in_label || ''} – ${targetData.check_out_label || ''} (${targetData.duration || 1} Nights)`;
+        if (amtEl) amtEl.textContent = targetData.grand_total_label || 'RM 0.00';
     }
     openModal('cancelBookingModal');
 }
@@ -989,7 +1303,7 @@ window.addEventListener('click', function(e) {
 
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
-        closeModal('ticketSuccessModal');
+        ['reservationDetailsModal', 'dateChangeModal', 'cancelBookingModal', 'defectModal', 'ticketSuccessModal'].forEach(closeModal);
     }
 });
 
@@ -1049,7 +1363,7 @@ document.addEventListener('keydown', function(e) {
     syncDateChangeCheckout(true);
 })();
 
-function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, controlsId }) {
+function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, controlsId, showRange = false }) {
     const items = Array.from(document.querySelectorAll(itemSelector));
     const total = items.length;
     if (total <= perPage) return;
@@ -1097,7 +1411,9 @@ function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, cont
         });
 
         if (infoEl) {
-            infoEl.textContent = `Page ${currentPage} of ${totalPages}`;
+            infoEl.textContent = showRange
+                ? `Showing ${startIdx + 1}–${endIdx} of ${total} • Page ${currentPage} of ${totalPages}`
+                : `Page ${currentPage} of ${totalPages}`;
         }
         if (controlsEl) {
             controlsEl.innerHTML = '';
@@ -1136,10 +1452,11 @@ function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, cont
 
 initCardPagination({
     itemSelector: '.reservation-card-item',
-    perPage: 1,
+    perPage: 4,
     sectionId: 'reservations-list-section',
     infoId: 'res-pagination-info',
-    controlsId: 'res-pagination-controls'
+    controlsId: 'res-pagination-controls',
+    showRange: true
 });
 
 initCardPagination({

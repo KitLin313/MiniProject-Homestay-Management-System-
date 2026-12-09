@@ -8,8 +8,19 @@ require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
 require_once(__DIR__ . "/../app/helper/SchemaHelper.php");
 require_once(__DIR__ . "/../app/helper/MailerHelper.php");
 
+$isCheckoutAuthed = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true && !empty($_SESSION['user_id']);
+$checkoutRole = strtolower(trim((string)($_SESSION['role'] ?? '')));
+if (!$isCheckoutAuthed || $checkoutRole !== 'customer') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        http_response_code(403);
+        exit('Forbidden: Only customer accounts can make reservations.');
+    }
+    header("Location: /Mini_Project/Homestay/public/index.php?page=rooms&booking_restricted=1");
+    exit;
+}
+
 $repo = new ReservationRepository($conn);
-$userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
+$userId = SchemaHelper::normalizeUserId($_SESSION['user_id'], '');
 $custId = $repo->getCustIdByUserId($userId);
 $customer = $repo->getCustomerDetails($custId);
 

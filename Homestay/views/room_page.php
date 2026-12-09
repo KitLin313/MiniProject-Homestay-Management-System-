@@ -23,6 +23,11 @@
     include(__DIR__ . "/layouts/head.php");
     include(__DIR__ . "/layouts/header.php");
 
+    $isLoggedInRooms = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
+    $roomsUserRole = $isLoggedInRooms ? strtolower(trim((string)($_SESSION["role"] ?? "customer"))) : "guest";
+    $canBookRooms = ($roomsUserRole === "guest" || $roomsUserRole === "customer");
+    $bookingRestrictedAlert = !empty($_GET['booking_restricted']);
+
     // Helper: Map facility name to appropriate emoji icon
     function getFacilityIcon($name) {
         $lower = strtolower($name);
@@ -122,6 +127,18 @@
 
 <!-- Rooms Grid Main Section (Live from MySQL via RoomRepository) -->
 <main class="rooms_main_section">
+    <?php if (!$canBookRooms || $bookingRestrictedAlert): ?>
+        <div style="background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-circle-info" style="color: #d97706;"></i>
+            <span>
+                <?php if (!$canBookRooms): ?>
+                    View-Only Mode: Only customer accounts can make reservations. You are currently signed in as <?= htmlspecialchars(ucfirst($roomsUserRole)) ?>.
+                <?php else: ?>
+                    Only customer accounts can make reservations. Please sign in with a customer account to book a suite.
+                <?php endif; ?>
+            </span>
+        </div>
+    <?php endif; ?>
     <?php if (empty($allRooms)): ?>
         <div class="rooms_empty_state">
             <span class="rooms_empty_icon">🏨</span>
@@ -265,7 +282,7 @@
                                     Details
                                 </button>
 
-                                <?php if ($isAvailable): ?>
+                                <?php if ($isAvailable && $canBookRooms): ?>
                                     <button 
                                         type="button" 
                                         class="btn_reserve" 
@@ -276,6 +293,10 @@
                                             <path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>
                                         </svg>
                                         Reserve
+                                    </button>
+                                <?php elseif ($isAvailable): ?>
+                                    <button type="button" class="btn_booked_disabled" disabled title="Only customer accounts can make reservations">
+                                        Customer Only
                                     </button>
                                 <?php elseif ($statusCode === 'maintenance'): ?>
                                     <button type="button" class="btn_maintenance_disabled" disabled title="Currently under maintenance">
@@ -293,7 +314,7 @@
                                 <?php endif; ?>
                             </div>
 
-                            <?php if ($isAvailable): ?>
+                            <?php if ($isAvailable && $canBookRooms): ?>
                                 <button 
                                     type="button" 
                                     class="btn_add_cart" 
@@ -485,6 +506,12 @@
      Shared Family Cart Drawer & BookingCart Engine are loaded via footer.php
      ========================================================================= -->
 <script>
+    const CAN_BOOK_ROOMS = <?= json_encode($canBookRooms) ?>;
+
+    function isBookingBlockedForRole() {
+        return !CAN_BOOK_ROOMS || (window.IS_LOGGED_IN && String(window.USER_ROLE || '').toLowerCase() !== 'customer');
+    }
+
     // State management for active reservation modal
     let activeReserveState = {
         roomId: null,
@@ -610,7 +637,7 @@
 
         // Render action buttons inside modal
         const actionBox = document.getElementById('modal_action_buttons');
-        if (suite.status === 'available') {
+        if (suite.status === 'available' && !isBookingBlockedForRole()) {
             actionBox.innerHTML = `
                 <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="closeModal('Room_details_modal'); handleReserveClick('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price})">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/></svg>
@@ -619,6 +646,12 @@
                 <button type="button" class="btn_add_cart" style="width: 100%;" onclick="closeModal('Room_details_modal'); handleAddToCartClick('${suite.id}', '${suite.code}', '${suite.name.replace(/'/g, "\\'")}', ${suite.price}, '${suite.capacity} Guests', '${suite.image}', '${suite.fallback}')">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>
                     Add to Family Cart
+                </button>
+            `;
+        } else if (suite.status === 'available') {
+            actionBox.innerHTML = `
+                <button type="button" class="btn_booked_disabled" style="width: 100%; padding: 11px;" disabled>
+                    Customer Account Required to Book
                 </button>
             `;
         } else if (suite.status === 'maintenance') {
@@ -643,6 +676,10 @@
     // 3. Stay Configuration & Reservation Entry Points
     // -------------------------------------------------------------------------
     function handleReserveClick(roomId, code, name, price) {
+        if (isBookingBlockedForRole()) {
+            window.alert('Only customer accounts can make reservations.');
+            return;
+        }
         if (!window.IS_LOGGED_IN) {
             openLoginModal({
                 nextAction: 'reserve_modal',
@@ -657,6 +694,10 @@
     }
 
     function handleAddToCartClick(roomId, code, name, rate, capacity, img, fallback) {
+        if (isBookingBlockedForRole()) {
+            window.alert('Only customer accounts can make reservations.');
+            return;
+        }
         if (!window.IS_LOGGED_IN) {
             openLoginModal({
                 nextAction: 'cart',
@@ -938,6 +979,11 @@
 
     // Proceed directly to Checkout with parameters
     function proceedToSingleCheckout() {
+        if (isBookingBlockedForRole()) {
+            closeModal('Room_reserve_modal');
+            window.alert('Only customer accounts can make reservations.');
+            return;
+        }
         const state = activeReserveState;
         if (!state.checkIn || !state.checkOut || !parseYmdLocal(state.checkIn) || !parseYmdLocal(state.checkOut) || state.nights < 1) {
             handleDateChange();
@@ -961,6 +1007,11 @@
     }
 
     function addCurrentReserveToCart() {
+        if (isBookingBlockedForRole()) {
+            closeModal('Room_reserve_modal');
+            window.alert('Only customer accounts can make reservations.');
+            return;
+        }
         const state = activeReserveState;
         if (!state.checkIn || !state.checkOut || !parseYmdLocal(state.checkIn) || !parseYmdLocal(state.checkOut) || state.nights < 1) {
             handleDateChange();

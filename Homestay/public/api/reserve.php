@@ -16,6 +16,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+$isLoggedIn = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true && !empty($_SESSION['user_id']);
+$sessionRole = strtolower(trim((string)($_SESSION['role'] ?? '')));
+
+if (!$isLoggedIn) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Authentication required. Please sign in with a customer account to make a reservation.']);
+    exit;
+}
+
+if ($sessionRole !== 'customer') {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Only customer accounts can make reservations. Admin and staff accounts are not permitted to create bookings.']);
+    exit;
+}
+
 try {
     $repo = new ReservationRepository($conn);
 
@@ -24,8 +39,29 @@ try {
         $input = $_POST;
     }
 
-    $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
-    $custId = !empty($input['cust_id']) ? trim((string)$input['cust_id']) : $repo->getCustIdByUserId($userId);
+    $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'], '');
+    if ($userId === '') {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'message' => 'Invalid user session. Please sign in again.']);
+        exit;
+    }
+
+    $stmtRole = $conn->prepare("SELECT role, status FROM users WHERE user_id = ? LIMIT 1");
+    if (!$stmtRole) {
+        throw new Exception('Unable to verify user permissions.');
+    }
+    $stmtRole->bind_param("s", $userId);
+    $stmtRole->execute();
+    $userRow = $stmtRole->get_result()->fetch_assoc();
+    $stmtRole->close();
+
+    if (!$userRow || empty($userRow['status']) || strtolower(trim((string)$userRow['role'])) !== 'customer') {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Only active customer accounts can make reservations.']);
+        exit;
+    }
+
+    $custId = $repo->getCustIdByUserId($userId);
 
     $rawRooms = $input['room_ids'] ?? ($input['room_id'] ?? null);
     if (is_string($rawRooms)) {

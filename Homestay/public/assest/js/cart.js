@@ -91,6 +91,19 @@
         };
     }
 
+    function isBookingRestrictedRole() {
+        return Boolean(window.IS_LOGGED_IN && String(window.USER_ROLE || '').toLowerCase() !== 'customer');
+    }
+
+    function notifyCustomerOnlyBooking() {
+        const msg = 'Only customer accounts can make reservations.';
+        if (document.getElementById('Cart_toast')) {
+            showToast(msg);
+        } else {
+            window.alert(msg);
+        }
+    }
+
     const BookingCart = {
         items: [],
         globalCheckIn: getCartDateOffset(1),
@@ -108,6 +121,10 @@
         },
 
         add(room) {
+            if (isBookingRestrictedRole()) {
+                notifyCustomerOnlyBooking();
+                return;
+            }
             this.syncFromStorage();
             const existing = this.items.find(item => item.id === room.id || (room.roomId && item.roomId === room.roomId));
             if (existing) {
@@ -311,6 +328,10 @@
     };
 
     function addRoomToFamilyCart(roomId, code, name, rate, capacity, img, fallback) {
+        if (isBookingRestrictedRole()) {
+            notifyCustomerOnlyBooking();
+            return;
+        }
         if (!window.IS_LOGGED_IN && typeof openLoginModal === 'function') {
             openLoginModal({
                 nextAction: 'cart',
@@ -370,6 +391,11 @@
     }
 
     function proceedCartCheckout() {
+        if (isBookingRestrictedRole()) {
+            closeCartDrawer();
+            notifyCustomerOnlyBooking();
+            return;
+        }
         BookingCart.syncFromStorage();
         if (BookingCart.items.length === 0) {
             showToast('Your booking cart is empty.');

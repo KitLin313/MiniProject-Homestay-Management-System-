@@ -22,8 +22,12 @@
 }
 
 .header_admin .header_container { max-width: 1560px; gap: 16px; }
-.header_admin .nav_menu { margin-left: auto; margin-right: 18px; }
-.header_admin .header_actions { margin-left: auto; }
+.header_admin .nav_menu { margin-left: auto; margin-right: 12px; }
+.header_admin .header_actions { margin-left: auto; min-width: 0; }
+.header_admin .desktop_user_actions,
+.header_admin .user_profile,
+.header_admin .profile_details { min-width: 0; }
+.header_admin .profile_role { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 
 /* --- Brand / Logo --- */
 .home_btn {
@@ -84,31 +88,182 @@
     font-weight: 600;
 }
 
-/* Keep the expanded admin navigation readable and leave the profile room on the right. */
-.admin_nav_menu .nav_bar { gap: 1px; }
-.admin_nav_menu .nav_link { padding: 7px 7px; font-size: 0.76rem; }
+/* Admin desktop nav: 3 primary items + top-down More menu */
+.admin_nav_menu .nav_bar {
+    gap: 6px;
+}
 
-@media (min-width: 769px) and (max-width: 1399px) {
-    .header_admin .three_dot_btn_header { display: flex; width: 36px; height: 36px; }
+.admin_nav_menu .nav_link {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+}
+
+.admin_more_dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.admin_more_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.admin_more_chevron {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.admin_more_dropdown.is_open .admin_more_btn {
+    background-color: #eef2ff;
+    color: #4f46e5;
+    font-weight: 600;
+}
+
+.admin_more_dropdown.is_open .admin_more_chevron {
+    transform: rotate(180deg);
+}
+
+.admin_more_menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 255px;
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    flex-direction: column;
+    gap: 4px;
+    z-index: 120;
+}
+
+.admin_more_dropdown.is_open .admin_more_menu {
+    display: flex;
+    animation: dropdownFadeIn 0.18s ease-out;
+}
+
+.admin_more_menu .nav_link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    border-radius: 8px;
+}
+
+.admin_more_menu .nav_link i {
+    width: 16px;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.86rem;
+    flex-shrink: 0;
+}
+
+.admin_more_menu .nav_link:hover i,
+.admin_more_menu .nav_link.active i {
+    color: #4f46e5;
+}
+
+@media (max-width: 1240px) {
+    .header_admin .header_container {
+        gap: 10px;
+    }
+
+    .header_admin .nav_menu {
+        margin-right: 0;
+    }
+
+    .header_admin .nav_bar {
+        gap: 4px;
+    }
+
+    .header_admin .nav_link {
+        padding: 7px 10px;
+        font-size: 0.86rem;
+    }
+}
+
+@media (max-width: 1060px) {
+    .header_admin .three_dot_btn_header {
+        display: flex;
+        width: 36px;
+        height: 36px;
+    }
+
     .header_admin .admin_nav_menu {
         display: none;
         position: absolute;
         top: calc(100% + 8px);
         left: 12px;
         right: 12px;
+        margin: 0;
         padding: 12px;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
-        background: #fff;
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, .12), 0 8px 10px -6px rgba(15, 23, 42, .08);
+        background: #ffffff;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
         flex-direction: column;
+        align-items: stretch;
         gap: 8px;
         z-index: 100;
     }
-    .header_admin .admin_nav_menu.is_open { display: flex; }
-    .header_admin .admin_nav_menu .nav_bar { align-items: stretch; flex-direction: column; gap: 4px; width: 100%; }
-    .header_admin .admin_nav_menu .nav_link { padding: 9px 12px; background: #f8fafc; font-size: .9rem; }
-    .header_admin .admin_nav_menu .mobile_user_actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+
+    .header_admin .admin_nav_menu.is_open {
+        display: flex;
+        animation: dropdownFadeIn 0.2s ease-out;
+    }
+
+    .header_admin .admin_nav_menu .nav_bar {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+    }
+
+    .header_admin .admin_nav_menu .nav_link {
+        padding: 10px 14px;
+        background: #f8fafc;
+        font-size: 0.92rem;
+    }
+
+    .header_admin .admin_nav_menu .nav_link:hover,
+    .header_admin .admin_nav_menu .nav_link.active {
+        background-color: #eef2ff;
+        color: #4f46e5;
+    }
+
+    .header_admin .admin_more_dropdown {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .header_admin .admin_more_btn {
+        display: none;
+    }
+
+    .header_admin .admin_more_menu {
+        display: flex;
+        position: static;
+        min-width: 0;
+        width: 100%;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        gap: 4px;
+        animation: none;
+    }
 }
 
 /* Mobile user actions (Hidden on Desktop) */
@@ -352,6 +507,14 @@ a.user_profile_link.is_active {
         padding: 10px 14px;
     }
 
+    .header_container {
+        gap: 8px;
+    }
+
+    .brand_container {
+        min-width: 0;
+    }
+
     .header_admin .header_container {
         gap: 8px;
     }
@@ -490,8 +653,8 @@ a.user_profile_link.is_active {
     }
 }
 
-/* Extra small devices (iPhone SE <= 380px) */
-@media (max-width: 380px) {
+/* Extra small devices (<= 420px) */
+@media (max-width: 420px) {
     .header {
         padding: 8px 10px;
     }

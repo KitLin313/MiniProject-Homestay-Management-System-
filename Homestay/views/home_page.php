@@ -47,6 +47,10 @@
 
     include(__DIR__ . "/layouts/head.php");
     include(__DIR__ . "/layouts/header.php");
+
+    $isLoggedInHome = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
+    $homeUserRole = $isLoggedInHome ? strtolower(trim((string)($_SESSION["role"] ?? "customer"))) : "guest";
+    $canBookHome = ($homeUserRole === "guest" || $homeUserRole === "customer");
 ?>
 
 <main>
@@ -306,7 +310,7 @@
                                         <i class="fas fa-circle-info"></i> Details
                                     </button>
 
-                                    <?php if ($isAvailable): ?>
+                                    <?php if ($isAvailable && $canBookHome): ?>
                                         <button 
                                             type="button" 
                                             class="btn_reserve" 
@@ -314,6 +318,10 @@
                                             onclick="handleHomeBookNow('<?= htmlspecialchars($rId, ENT_QUOTES) ?>', '<?= $defaultCheckIn ?>', '<?= $defaultCheckOut ?>', 3)"
                                         >
                                             <i class="fas fa-bolt"></i> Book Now
+                                        </button>
+                                    <?php elseif ($isAvailable): ?>
+                                        <button type="button" class="btn_booked_disabled" disabled title="Only customer accounts can make reservations">
+                                            Customer Only
                                         </button>
                                     <?php elseif ($statusClass === 'maintenance'): ?>
                                         <button type="button" class="btn_maintenance_disabled" disabled title="Currently under scheduled maintenance">
@@ -381,15 +389,37 @@
     <section class="home_section">
         <div class="home_container">
             <div class="portal_banner">
-                <div>
-                    <h3 class="portal_banner_title">Already Have a Reservation?</h3>
-                    <p class="portal_banner_lead">
-                        Access your self-check-in door PIN codes, high-speed Wi-Fi network credentials, review active stays, or submit room maintenance requests instantly in the Resident Guest Portal.
-                    </p>
-                </div>
-                <a href="/Mini_Project/Homestay/public/resident.php" class="btn_portal_cta">
-                    <i class="fas fa-user-gear"></i> Access Guest Portal
-                </a>
+                <?php if ($homeUserRole === 'admin'): ?>
+                    <div>
+                        <h3 class="portal_banner_title">Admin Operations Console</h3>
+                        <p class="portal_banner_lead">
+                            Manage room inventory, review customer reservations and date-change requests, approve staff MC leave, and monitor payments from the Admin Console.
+                        </p>
+                    </div>
+                    <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="btn_portal_cta">
+                        <i class="fas fa-shield-halved"></i> Open Admin Console
+                    </a>
+                <?php elseif ($homeUserRole === 'staff'): ?>
+                    <div>
+                        <h3 class="portal_banner_title">Staff Maintenance &amp; Shift Board</h3>
+                        <p class="portal_banner_lead">
+                            View assigned maintenance work orders, check your upcoming shift schedule, and submit medical leave requests from the Staff Board.
+                        </p>
+                    </div>
+                    <a href="/Mini_Project/Homestay/public/staff.php" class="btn_portal_cta">
+                        <i class="fas fa-tools"></i> Open Staff Board
+                    </a>
+                <?php else: ?>
+                    <div>
+                        <h3 class="portal_banner_title">Already Have a Reservation?</h3>
+                        <p class="portal_banner_lead">
+                            Access your self-check-in door PIN codes, high-speed Wi-Fi network credentials, review active stays, or submit room maintenance requests instantly in the Resident Guest Portal.
+                        </p>
+                    </div>
+                    <a href="/Mini_Project/Homestay/public/resident.php" class="btn_portal_cta">
+                        <i class="fas fa-user-gear"></i> Access Guest Portal
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
     </section>
@@ -534,10 +564,16 @@
 
         const actionBox = document.getElementById('home_modal_action_buttons');
         let primaryBtn = '';
-        if (suite.status === 'available') {
+        if (suite.status === 'available' && !isHomeBookingBlocked()) {
             primaryBtn = `
                 <button type="button" class="btn_reserve" style="width: 100%; padding: 11px;" onclick="closeHomeRoomDetails(); handleHomeBookNow('${suite.id}', '${suite.check_in}', '${suite.check_out}', 3)">
                     <i class="fas fa-bolt"></i> Book Now
+                </button>
+            `;
+        } else if (suite.status === 'available') {
+            primaryBtn = `
+                <button type="button" class="btn_booked_disabled" style="width: 100%; padding: 11px;" disabled>
+                    Customer Account Required to Book
                 </button>
             `;
         } else if (suite.status === 'maintenance') {
@@ -570,7 +606,17 @@
         if (modal) modal.classList.remove('is_active');
     }
 
+    const CAN_BOOK_HOME = <?= json_encode($canBookHome) ?>;
+
+    function isHomeBookingBlocked() {
+        return !CAN_BOOK_HOME || (window.IS_LOGGED_IN && String(window.USER_ROLE || '').toLowerCase() !== 'customer');
+    }
+
     function handleHomeBookNow(roomId, checkIn, checkOut, nights) {
+        if (isHomeBookingBlocked()) {
+            window.alert('Only customer accounts can make reservations.');
+            return;
+        }
         if (!window.IS_LOGGED_IN) {
             openLoginModal({
                 nextAction: 'checkout',

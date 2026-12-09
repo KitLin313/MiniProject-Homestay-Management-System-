@@ -23,7 +23,20 @@ class ReservationRepository {
      * Get or create customer record by user_id (VARCHAR(4) e.g. 'U004').
      */
     public function getCustIdByUserId($userId) {
-        $userId = SchemaHelper::normalizeUserId($userId);
+        $userId = SchemaHelper::normalizeUserId($userId, '');
+        if ($userId === '') {
+            throw new InvalidArgumentException('Valid user ID is required.');
+        }
+
+        $stmtUser = $this->conn->prepare("SELECT role, status FROM users WHERE user_id = ? LIMIT 1");
+        $stmtUser->bind_param("s", $userId);
+        $stmtUser->execute();
+        $userRow = $stmtUser->get_result()->fetch_assoc();
+        $stmtUser->close();
+
+        if (!$userRow || strtolower(trim((string)($userRow['role'] ?? ''))) !== 'customer') {
+            throw new RuntimeException('Only customer accounts can hold a customer booking profile.');
+        }
 
         $stmt = $this->conn->prepare("SELECT cust_id FROM customer WHERE user_id = ? LIMIT 1");
         $stmt->bind_param("s", $userId);
@@ -74,6 +87,35 @@ class ReservationRepository {
      */
     public function createReservation($custId, $roomIds, $checkInDate, $durationNights, $paymentMethod = 'Card', $subtotal = 0.0, $taxes = null, $grandTotal = null) {
         $custId = trim((string)$custId);
+        if ($custId === '') {
+            return ['success' => false, 'message' => 'Customer profile is required to make a reservation.'];
+        }
+
+        $stmtCust = $this->conn->prepare("
+            SELECT c.cust_id, u.role, u.status
+            FROM customer c
+            JOIN users u ON u.user_id = c.user_id
+            WHERE c.cust_id = ?
+            LIMIT 1
+        ");
+        if (!$stmtCust) {
+            return ['success' => false, 'message' => 'Unable to verify customer account permissions.'];
+        }
+        $stmtCust->bind_param("s", $custId);
+        $stmtCust->execute();
+        $custRow = $stmtCust->get_result()->fetch_assoc();
+        $stmtCust->close();
+
+        if (!$custRow) {
+            return ['success' => false, 'message' => 'Customer profile not found.'];
+        }
+        if (strtolower(trim((string)($custRow['role'] ?? ''))) !== 'customer') {
+            return ['success' => false, 'message' => 'Only customer accounts are allowed to make reservations.'];
+        }
+        if (empty($custRow['status'])) {
+            return ['success' => false, 'message' => 'Customer account is inactive and cannot make reservations.'];
+        }
+
         $rooms = is_array($roomIds) ? $roomIds : [$roomIds];
         $rooms = array_values(array_filter(array_map('trim', array_map('strval', $rooms)), function ($v) {
             return $v !== '';

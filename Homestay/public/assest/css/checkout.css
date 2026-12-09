@@ -78,15 +78,20 @@
 .checkout-grid,
 .resident-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 24px;
+}
+
+.resident-main-col,
+.resident-side-col {
+    min-width: 0;
 }
 
 @media (max-width: 992px) {
 
     .checkout-grid,
     .resident-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -98,6 +103,8 @@
     padding: 24px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     margin-bottom: 24px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .card-title-section {
@@ -980,18 +987,399 @@
     border-radius: 9999px;
 }
 
-.res-cards-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+.res-cards-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
 }
 
-.reservation-inner-card {
+.res-summary-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
-    padding: 20px;
+    padding: 16px;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.res-summary-card:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.1);
+}
+
+.res-summary-card.is-cancelled {
+    background: #fafafa;
+}
+
+.res-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.res-card-ref {
+    background-color: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #e0e7ff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    letter-spacing: 0.01em;
+}
+
+.res-card-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.res-card-status.is-confirmed {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.res-card-status.is-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.res-card-status.is-cancelled {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.res-card-title {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 6px;
+    line-height: 1.3;
+}
+
+.res-card-rooms-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.res-card-room-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.res-card-room-chip i {
+    color: #4f46e5;
+    font-size: 0.7rem;
+}
+
+.res-card-details-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+}
+
+.res-card-dates-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.res-card-dates-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.res-card-dates-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.res-card-dates-range {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    line-height: 1.35;
+}
+
+.res-card-date-nowrap {
+    white-space: nowrap;
+}
+
+.res-card-nights-pill {
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.res-card-dcr-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.res-card-dcr-pill.is-pending {
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+.res-card-dcr-pill.is-approved {
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+
+.res-card-dcr-pill.is-rejected {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+.res-card-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 12px;
+}
+
+.res-card-pin-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 4px 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.res-card-pin-preview i {
+    color: #eab308;
+}
+
+.res-card-pin-preview.is-muted {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.res-card-pin-preview.is-muted i {
+    color: #dc2626;
+}
+
+.res-card-total-box {
+    text-align: right;
+}
+
+.res-card-total-val {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #16a34a;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.res-card-total-val.is-void {
+    color: #dc2626;
+    text-decoration: line-through;
+}
+
+.res-card-pay-method {
+    display: block;
+    font-size: 0.71rem;
+    color: #64748b;
+}
+
+.res-card-actions {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.res-card-details-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.res-card-details-btn:hover {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+}
+
+.res-card-action-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.res-card-action-btn,
+.res-card-action-link {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.res-details-modal-dialog {
+    max-width: 600px;
+}
+
+.res-details-modal-body {
+    max-height: 78vh;
+    overflow-y: auto;
+}
+
+.res-details-top-block {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.res-details-top-block > div {
+    flex: 1 1 300px;
+    min-width: 0;
+}
+
+.res-details-ledger-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+}
+
+.res-details-modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@media (max-width: 640px) {
+    .res-card-details-strip {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .res-card-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .res-card-details-btn {
+        width: 100%;
+    }
+
+    .res-card-action-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .res-card-action-btn,
+    .res-card-action-link {
+        width: 100%;
+    }
+
+    .res-card-action-link-full {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 576px) {
+    .resident-page-container {
+        padding: 20px 14px 48px;
+    }
+
+    .custom-card {
+        padding: 16px;
+    }
 }
 
 .res-pagination-bar {
@@ -1107,7 +1495,9 @@
 
 .table-custom-responsive {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .table-custom {

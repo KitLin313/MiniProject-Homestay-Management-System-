@@ -5,9 +5,31 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once(__DIR__ . "/../config/db/database.php");
 
+$isCheckoutPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$isLoggedIn = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
+$sessionRole = strtolower(trim((string)($_SESSION["role"] ?? "")));
+
+// Admin and Staff accounts cannot access checkout or create reservations
+if ($isLoggedIn && $sessionRole !== 'customer') {
+    unset($_SESSION['checkout_access']);
+    if ($isCheckoutPost) {
+        http_response_code(403);
+        exit('Forbidden: Only customer accounts can make reservations.');
+    }
+    header("Location: /Mini_Project/Homestay/public/index.php?page=rooms&booking_restricted=1");
+    exit;
+}
+
+// Guests cannot proceed directly through checkout without logging in
+if (!$isLoggedIn || empty($_SESSION["user_id"])) {
+    $queryString = $_SERVER['QUERY_STRING'] ?? '';
+    $redirectUrl = '/Mini_Project/Homestay/public/login.php?target=checkout' . ($queryString ? '&' . $queryString : '');
+    header("Location: " . $redirectUrl);
+    exit;
+}
+
 // Checkout is entered from a Reserve action with room and stay details.
 // Keep a short-lived session marker so the checkout form can POST back here.
-$isCheckoutPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 if (!$isCheckoutPost) {
     $hasReserveDetails = !empty($_GET['room_id']) || !empty($_GET['rooms']);
     if (!$hasReserveDetails) {
@@ -20,14 +42,6 @@ if (!$isCheckoutPost) {
     exit;
 } else {
     unset($_SESSION['checkout_access']);
-}
-
-// Guests cannot proceed directly through checkout without logging in
-if (empty($_SESSION["log_in"]) || empty($_SESSION["user_id"])) {
-    $queryString = $_SERVER['QUERY_STRING'] ?? '';
-    $redirectUrl = '/Mini_Project/Homestay/public/login.php?target=checkout' . ($queryString ? '&' . $queryString : '');
-    header("Location: " . $redirectUrl);
-    exit;
 }
 
 $currentPage = 'checkout';

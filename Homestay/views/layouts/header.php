@@ -107,16 +107,50 @@
             </div>
 
         <?php elseif ($role === "admin"): ?>
-            <!-- Admin Navigation Menu (Desktop: Center Bar | Mobile: Dropdown underneath) -->
+            <?php
+                $adminMorePages = ['admin_timetable', 'admin_mc', 'admin_payments', 'rooms'];
+                $isAdminMoreActive = in_array($currentPage, $adminMorePages, true);
+            ?>
+            <!-- Admin Navigation Menu (Desktop: 3 Primary Links + Top-Down More Menu | Tablet & Mobile: Full Dropdown) -->
             <div class="nav_menu admin_nav_menu" id="Nav_bar">
-                <nav class="nav_bar">
+                <nav class="nav_bar" aria-label="Admin navigation">
                     <a href="/Mini_Project/Homestay/public/index.php?page=home" class="nav_link <?= ($currentPage === 'home') ? 'active' : '' ?>">Home</a>
-                    <a href="/Mini_Project/Homestay/public/admin_timetable.php" class="nav_link <?= ($currentPage === 'admin_timetable') ? 'active' : '' ?>">Staff Timetable Scheduler</a>
-                    <a href="/Mini_Project/Homestay/public/admin_mc.php" class="nav_link <?= ($currentPage === 'admin_mc') ? 'active' : '' ?>">MC Approvals &amp; Replacement</a>
                     <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="nav_link <?= ($currentPage === 'admin_rooms') ? 'active' : '' ?>">Room Inventory</a>
-                    <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations &amp; Date Changes</a>
-                    <a href="/Mini_Project/Homestay/public/admin_payments.php" class="nav_link <?= ($currentPage === 'admin_payments') ? 'active' : '' ?>">Payments &amp; Sales</a>
-                    <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>">Customer View</a>
+                    <a href="/Mini_Project/Homestay/public/admin_reservations.php" class="nav_link <?= ($currentPage === 'admin_reservations') ? 'active' : '' ?>">Reservations</a>
+
+                    <div class="admin_more_dropdown" id="Admin_more_dropdown">
+                        <button
+                            type="button"
+                            class="nav_link admin_more_btn <?= $isAdminMoreActive ? 'active' : '' ?>"
+                            id="Admin_more_btn"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="Admin_more_menu"
+                        >
+                            <span>More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="admin_more_chevron" viewBox="0 0 16 16" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+                            </svg>
+                        </button>
+                        <div class="admin_more_menu" id="Admin_more_menu" role="menu">
+                            <a href="/Mini_Project/Homestay/public/admin_timetable.php" class="nav_link <?= ($currentPage === 'admin_timetable') ? 'active' : '' ?>" role="menuitem">
+                                <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                                <span>Staff Timetable Scheduler</span>
+                            </a>
+                            <a href="/Mini_Project/Homestay/public/admin_mc.php" class="nav_link <?= ($currentPage === 'admin_mc') ? 'active' : '' ?>" role="menuitem">
+                                <i class="fa-solid fa-notes-medical" aria-hidden="true"></i>
+                                <span>MC Approvals &amp; Replacement</span>
+                            </a>
+                            <a href="/Mini_Project/Homestay/public/admin_payments.php" class="nav_link <?= ($currentPage === 'admin_payments') ? 'active' : '' ?>" role="menuitem">
+                                <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i>
+                                <span>Payments &amp; Sales</span>
+                            </a>
+                            <a href="/Mini_Project/Homestay/public/rooms.php" class="nav_link <?= ($currentPage === 'rooms') ? 'active' : '' ?>" role="menuitem">
+                                <i class="fa-solid fa-bed" aria-hidden="true"></i>
+                                <span>Customer View</span>
+                            </a>
+                        </div>
+                    </div>
                 </nav>
 
                 <!-- Mobile only: Profile & Logout inside the dropdown -->
@@ -206,7 +240,7 @@
             <?php endif; ?>
 
             <!-- Mobile 3-Dot Toggle Button -->
-            <button class="three_dot_btn_header" id="Three_dot_btn_header" aria-label="Toggle menu" title="More options">
+            <button class="three_dot_btn_header" id="Three_dot_btn_header" aria-label="Toggle menu" aria-expanded="false" aria-controls="Nav_bar" title="More options">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-three-dots-vertical" viewBox="0 0 16 16">
                     <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0" />
                 </svg>

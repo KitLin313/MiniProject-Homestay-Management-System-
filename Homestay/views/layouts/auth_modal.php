@@ -1,10 +1,14 @@
 <?php
     $isUserLoggedIn = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
-    $currentRole = $_SESSION["role"] ?? ($isUserLoggedIn ? "customer" : "guest");
+    $currentRole = $isUserLoggedIn
+        ? strtolower(trim((string)($_SESSION["role"] ?? "customer")))
+        : "guest";
+    $canMakeReservation = !$isUserLoggedIn || $currentRole === "customer";
 ?>
 <script>
     window.IS_LOGGED_IN = <?= json_encode($isUserLoggedIn) ?>;
     window.USER_ROLE = <?= json_encode($currentRole) ?>;
+    window.CAN_MAKE_RESERVATION = <?= json_encode($canMakeReservation) ?>;
 
     /**
      * Redirect guests to the dedicated Sign In page instead of opening a pop-up modal.
@@ -45,6 +49,7 @@
             sessionStorage.removeItem('ghs_pending_auth_action');
             sessionStorage.removeItem('ghs_pending_return_url');
 
+            if (String(window.USER_ROLE || '').toLowerCase() !== 'customer') return;
             if (!action || !action.nextAction) return;
 
             if (action.nextAction === 'reserve_modal' && typeof openReserveModal === 'function') {

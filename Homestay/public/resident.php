@@ -11,5 +11,17 @@ if (empty($_SESSION["log_in"]) || empty($_SESSION["user_id"])) {
     exit;
 }
 
+$role = strtolower(trim((string)($_SESSION["role"] ?? "")));
+if ($role !== 'customer') {
+    if ($role === 'admin') {
+        header("Location: /Mini_Project/Homestay/public/admin_reservations.php");
+    } elseif ($role === 'staff') {
+        header("Location: /Mini_Project/Homestay/public/staff.php");
+    } else {
+        header("Location: /Mini_Project/Homestay/public/index.php?page=home");
+    }
+    exit;
+}
+
 $currentPage = 'resident';
 include(__DIR__ . '/../views/resident_page.php');

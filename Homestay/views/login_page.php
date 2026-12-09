@@ -918,68 +918,79 @@ include(__DIR__ . "/layouts/header.php");
     }
 
     function resolvePostLoginDestination(userRole) {
+        const normalizedRole = String(userRole || 'customer').toLowerCase();
         const urlParams = new URLSearchParams(window.location.search);
 
-        try {
-            const rawPending = sessionStorage.getItem('ghs_pending_auth_action');
-            if (rawPending) {
-                const pending = JSON.parse(rawPending);
-                if (pending && pending.nextAction === 'checkout') {
-                    sessionStorage.removeItem('ghs_pending_auth_action');
-                    sessionStorage.removeItem('ghs_pending_return_url');
-                    return {
-                        label: 'Checkout',
-                        url: `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(pending.roomId)}&check_in=${encodeURIComponent(pending.checkIn)}&check_out=${encodeURIComponent(pending.checkOut)}&nights=${encodeURIComponent(pending.nights)}`
-                    };
+        if (normalizedRole === 'customer') {
+            try {
+                const rawPending = sessionStorage.getItem('ghs_pending_auth_action');
+                if (rawPending) {
+                    const pending = JSON.parse(rawPending);
+                    if (pending && pending.nextAction === 'checkout') {
+                        sessionStorage.removeItem('ghs_pending_auth_action');
+                        sessionStorage.removeItem('ghs_pending_return_url');
+                        return {
+                            label: 'Checkout',
+                            url: `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(pending.roomId)}&check_in=${encodeURIComponent(pending.checkIn)}&check_out=${encodeURIComponent(pending.checkOut)}&nights=${encodeURIComponent(pending.nights)}`
+                        };
+                    }
+                    const returnUrl = sessionStorage.getItem('ghs_pending_return_url');
+                    if (returnUrl && returnUrl.indexOf('/Mini_Project/Homestay/') !== -1) {
+                        return {
+                            label: 'your reservation',
+                            url: returnUrl
+                        };
+                    }
                 }
-                const returnUrl = sessionStorage.getItem('ghs_pending_return_url');
-                if (returnUrl && returnUrl.indexOf('/Mini_Project/Homestay/') !== -1) {
-                    return {
-                        label: 'your reservation',
-                        url: returnUrl
-                    };
-                }
-            }
-        } catch (e) {}
+            } catch (e) {}
 
-        const roomId = urlParams.get('room_id');
-        const rooms = urlParams.get('rooms');
-        if (roomId || rooms) {
-            const passthrough = new URLSearchParams();
-            ['room_id', 'rooms', 'multi', 'code', 'name', 'price', 'check_in', 'check_out', 'nights'].forEach(k => {
-                const v = urlParams.get(k);
-                if (v !== null && v !== '') passthrough.set(k, v);
-            });
-            return {
-                label: 'Checkout',
-                url: '/Mini_Project/Homestay/public/checkout.php?' + passthrough.toString()
-            };
+            const roomId = urlParams.get('room_id');
+            const rooms = urlParams.get('rooms');
+            if (roomId || rooms) {
+                const passthrough = new URLSearchParams();
+                ['room_id', 'rooms', 'multi', 'code', 'name', 'price', 'check_in', 'check_out', 'nights'].forEach(k => {
+                    const v = urlParams.get(k);
+                    if (v !== null && v !== '') passthrough.set(k, v);
+                });
+                return {
+                    label: 'Checkout',
+                    url: '/Mini_Project/Homestay/public/checkout.php?' + passthrough.toString()
+                };
+            }
+        } else {
+            try {
+                sessionStorage.removeItem('ghs_pending_auth_action');
+                sessionStorage.removeItem('ghs_pending_return_url');
+            } catch (e) {}
         }
 
-        if (AUTH_PAGE_TARGET === 'staff' && userRole === 'staff') {
+        if (AUTH_PAGE_TARGET === 'staff' && normalizedRole === 'staff') {
             return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };
         }
-        if (AUTH_PAGE_TARGET === 'admin_mc' && userRole === 'admin') {
+        if (AUTH_PAGE_TARGET === 'admin_mc' && normalizedRole === 'admin') {
             return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_mc.php' };
         }
-        if (AUTH_PAGE_TARGET === 'admin_timetable' && userRole === 'admin') {
+        if (AUTH_PAGE_TARGET === 'admin_timetable' && normalizedRole === 'admin') {
             return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_timetable.php' };
         }
-        if (AUTH_PAGE_TARGET === 'resident' && userRole === 'customer') {
+        if (AUTH_PAGE_TARGET === 'resident' && normalizedRole === 'customer') {
             return { label: 'Guest Portal', url: '/Mini_Project/Homestay/public/resident.php' };
         }
-        if (AUTH_PAGE_TARGET === 'profile' && userRole === 'customer') {
+        if (AUTH_PAGE_TARGET === 'profile' && normalizedRole === 'customer') {
             return { label: 'My Profile', url: '/Mini_Project/Homestay/public/profile.php' };
         }
 
         if (AUTH_PAGE_REDIRECT) {
-            return { label: 'Golden Homestay', url: AUTH_PAGE_REDIRECT };
+            const isCustomerOnlyRedirect = /\/(checkout|resident|profile)\.php(?:[?#]|$)/i.test(AUTH_PAGE_REDIRECT);
+            if (normalizedRole === 'customer' || !isCustomerOnlyRedirect) {
+                return { label: 'Golden Homestay', url: AUTH_PAGE_REDIRECT };
+            }
         }
 
-        if (userRole === 'admin') {
+        if (normalizedRole === 'admin') {
             return { label: 'Golden Homestay', url: '/Mini_Project/Homestay/public/index.php' };
         }
-        if (userRole === 'staff') {
+        if (normalizedRole === 'staff') {
             return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };
         }
         return { label: 'Guest Portal', url: '/Mini_Project/Homestay/public/resident.php' };
