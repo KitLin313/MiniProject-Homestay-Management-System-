@@ -790,6 +790,51 @@
     color: #0f172a;
 }
 
+.admin-home-revenue-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+    border: 1px solid #a7f3d0;
+}
+
+.admin-home-revenue-eyebrow {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #047857;
+    margin-bottom: 3px;
+}
+
+.admin-home-revenue-amount {
+    display: block;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #065f46;
+    line-height: 1.15;
+}
+
+.admin-home-revenue-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #6ee7b7;
+    color: #047857;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .admin-home-section-label {
     font-size: 0.72rem;
     font-weight: 800;

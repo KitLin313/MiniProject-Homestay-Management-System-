@@ -1,4 +1,5 @@
 <?php
+    date_default_timezone_set('Asia/Kuala_Lumpur');
     $currentPage = "home";
 
     // Ensure database connection
@@ -19,6 +20,18 @@
         $pendingMcRequests = [];
         $pendingDateChanges = [];
         $allPayments = [];
+        $currentYearMonth = date('Y-m');
+        $currentMonthLabel = date('F Y');
+        $currentMonthSummary = [
+            'year_month' => $currentYearMonth,
+            'paid_total' => 0.0,
+            'paid_count' => 0,
+            'methods' => [
+                'Card' => ['count' => 0, 'total' => 0.0],
+                'DuitNow QR' => ['count' => 0, 'total' => 0.0],
+            ],
+            'recent_paid' => [],
+        ];
         $roomStats = ['total' => 0, 'available' => 0, 'occupied' => 0, 'maintenance' => 0, 'occupancy_rate' => 0];
 
         try {
@@ -39,6 +52,7 @@
         try {
             $payRepo = new PaymentRepository($conn);
             $allPayments = $payRepo->getAllPayments();
+            $currentMonthSummary = $payRepo->getMonthRevenueSummary($currentYearMonth);
         } catch (Throwable $e) {
             error_log('Admin home payments summary load failed: ' . $e->getMessage());
         }
@@ -61,40 +75,14 @@
         $pendingVoidCount = count($pendingVoidPayments);
         $pendingVoidTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $pendingVoidPayments));
 
-        $paidPayments = array_values(array_filter(
-            $allPayments,
-            static fn($p) => strtoupper(trim((string)($p['payment_status'] ?? ''))) === 'PAID'
-        ));
-        $voidedPayments = array_values(array_filter(
-            $allPayments,
-            static fn($p) => strtoupper(trim((string)($p['payment_status'] ?? ''))) === 'VOID'
-        ));
-        $paidCount = count($paidPayments);
-        $paidTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $paidPayments));
-        $voidedCount = count($voidedPayments);
-        $voidedTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $voidedPayments));
+        $currentMonthPaidTotal = (float)($currentMonthSummary['paid_total'] ?? 0);
+        $currentMonthPaidCount = (int)($currentMonthSummary['paid_count'] ?? 0);
+        $methodSummary = $currentMonthSummary['methods'] ?? [
+            'Card' => ['count' => 0, 'total' => 0.0],
+            'DuitNow QR' => ['count' => 0, 'total' => 0.0],
+        ];
+        $recentPayments = $currentMonthSummary['recent_paid'] ?? [];
         $totalPendingProcesses = $pendingMcCount + $pendingDcrCount + $pendingVoidCount;
-
-        // Payment method breakdown for paid sales
-        $methodSummary = ['Card' => ['count' => 0, 'total' => 0.0], 'DuitNow QR' => ['count' => 0, 'total' => 0.0]];
-        foreach ($paidPayments as $payItem) {
-            $methodKey = trim((string)($payItem['payment_method'] ?? 'Card'));
-            if (!isset($methodSummary[$methodKey])) {
-                $methodSummary[$methodKey] = ['count' => 0, 'total' => 0.0];
-            }
-            $methodSummary[$methodKey]['count']++;
-            $methodSummary[$methodKey]['total'] += (float)($payItem['grand_total'] ?? 0);
-        }
-
-        // Latest sales records sorted newest first
-        $recentPayments = array_values(array_filter(
-            $allPayments,
-            static fn($p) => in_array(strtoupper(trim((string)($p['payment_status'] ?? ''))), ['PAID', 'VOID'], true)
-        ));
-        usort($recentPayments, static function ($a, $b) {
-            return strcmp((string)($b['payment_datetime'] ?? ''), (string)($a['payment_datetime'] ?? ''));
-        });
-        $recentPayments = array_slice($recentPayments, 0, 4);
 
         include(__DIR__ . "/layouts/head.php");
         include(__DIR__ . "/layouts/header.php");
@@ -155,14 +143,14 @@
                 </div>
             </a>
 
-            <a href="/Mini_Project/Homestay/public/admin_payments.php?status=PAID" class="stat-widget admin-home-kpi-card">
+            <a href="/Mini_Project/Homestay/public/admin_payments.php?month=<?= rawurlencode($currentYearMonth) ?>&amp;status=PAID" class="stat-widget admin-home-kpi-card">
                 <div class="stat-icon icon-success">
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
                 <div class="admin-home-kpi-body">
-                    <span class="stat-label">Paid Sales Report</span>
-                    <div class="stat-value text-success">RM <?= number_format($paidTotal, 2) ?></div>
-                    <span class="admin-home-kpi-cta"><?= $paidCount ?> paid records <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="stat-label">Current Month Sales</span>
+                    <div class="stat-value text-success">RM <?= number_format($currentMonthPaidTotal, 2) ?></div>
+                    <span class="admin-home-kpi-cta"><?= $currentMonthPaidCount ?> paid record<?= $currentMonthPaidCount === 1 ? '' : 's' ?> <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
             </a>
         </div>
@@ -308,40 +296,36 @@
             </div>
         </section>
 
-        <!-- Right Column: Sales Report & Operations Snapshot -->
+        <!-- Right Column: Current Month Revenue & Operations Snapshot -->
         <section class="admin-inventory-card admin-home-panel">
             <div class="admin-card-header admin-home-card-header">
                 <div>
                     <h2 class="admin-card-title">
                         <i class="fa-solid fa-file-invoice-dollar text-primary"></i>
-                        Sales Report Snapshot
+                        Current Month Sales
                     </h2>
-                    <span class="admin-card-subtitle">Live revenue cleared, approved voids, and payment breakdown.</span>
+                    <span class="admin-card-subtitle">Cleared paid sales for <?= htmlspecialchars($currentMonthLabel) ?>. View full monthly &amp; YoY comparison in Payments &amp; Sales.</span>
                 </div>
                 <a href="/Mini_Project/Homestay/public/admin_payments.php" class="admin-home-jump-btn">
                     Full Report <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
 
-            <div class="admin-home-sales-summary">
-                <div class="admin-home-sales-metric">
-                    <span>Paid Sales (<?= $paidCount ?>)</span>
-                    <strong class="text-success">RM <?= number_format($paidTotal, 2) ?></strong>
+            <div class="admin-home-revenue-hero">
+                <div>
+                    <span class="admin-home-revenue-eyebrow">Current Month Cleared Sales</span>
+                    <strong class="admin-home-revenue-amount">RM <?= number_format($currentMonthPaidTotal, 2) ?></strong>
                 </div>
-                <div class="admin-home-sales-metric">
-                    <span>Voided Refunds (<?= $voidedCount ?>)</span>
-                    <strong style="color: #dc2626;">RM <?= number_format($voidedTotal, 2) ?></strong>
-                </div>
-                <div class="admin-home-sales-metric">
-                    <span>Awaiting Void Review (<?= $pendingVoidCount ?>)</span>
-                    <strong style="color: #b45309;">RM <?= number_format($pendingVoidTotal, 2) ?></strong>
-                </div>
+                <span class="admin-home-revenue-pill">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <?= $currentMonthPaidCount ?> Paid Record<?= $currentMonthPaidCount === 1 ? '' : 's' ?>
+                </span>
             </div>
 
             <div class="admin-home-methods-box">
-                <div class="admin-home-section-label">Paid Sales by Method</div>
+                <div class="admin-home-section-label">Sales by Method</div>
                 <?php foreach ($methodSummary as $methodName => $methodData):
-                    $pct = $paidTotal > 0 ? round(($methodData['total'] / $paidTotal) * 100) : 0;
+                    $pct = $currentMonthPaidTotal > 0 ? round(($methodData['total'] / $currentMonthPaidTotal) * 100) : 0;
                 ?>
                     <div class="admin-home-method-row">
                         <div class="admin-home-method-head">
@@ -356,16 +340,13 @@
             </div>
 
             <div class="admin-home-recent-sales">
-                <div class="admin-home-section-label">Recent Sales &amp; Void Activity</div>
+                <div class="admin-home-section-label">Recent Paid Sales</div>
                 <?php if (empty($recentPayments)): ?>
-                    <div class="admin-home-empty-row">No cleared or voided sales transactions recorded yet.</div>
+                    <div class="admin-home-empty-row">No cleared paid transactions recorded in <?= htmlspecialchars($currentMonthLabel) ?> yet.</div>
                 <?php else: ?>
                     <div class="admin-home-item-list">
-                        <?php foreach ($recentPayments as $sale):
-                            $saleStatus = strtoupper(trim((string)($sale['payment_status'] ?? 'PAID')));
-                            $isVoidSale = $saleStatus === 'VOID';
-                        ?>
-                            <a href="/Mini_Project/Homestay/public/admin_payments.php?search=<?= rawurlencode((string)$sale['payment_id']) ?>" class="admin-home-item-row">
+                        <?php foreach ($recentPayments as $sale): ?>
+                            <a href="/Mini_Project/Homestay/public/admin_payments.php?month=<?= rawurlencode($currentYearMonth) ?>&amp;search=<?= rawurlencode((string)$sale['payment_id']) ?>" class="admin-home-item-row">
                                 <div class="admin-home-item-main">
                                     <strong><?= htmlspecialchars((string)$sale['payment_id']) ?> &middot; <?= htmlspecialchars((string)$sale['customer_name']) ?></strong>
                                     <span>
@@ -374,8 +355,8 @@
                                     </span>
                                 </div>
                                 <div class="admin-home-sale-right">
-                                    <strong class="<?= $isVoidSale ? 'is-void' : 'is-paid' ?>">RM <?= number_format((float)$sale['grand_total'], 2) ?></strong>
-                                    <span class="admin-home-sale-pill <?= $isVoidSale ? 'is-void' : 'is-paid' ?>"><?= htmlspecialchars($saleStatus) ?></span>
+                                    <strong class="is-paid">RM <?= number_format((float)$sale['grand_total'], 2) ?></strong>
+                                    <span class="admin-home-sale-pill is-paid">PAID</span>
                                 </div>
                             </a>
                         <?php endforeach; ?>
