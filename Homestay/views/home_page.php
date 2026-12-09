@@ -6,6 +6,406 @@
         require_once(__DIR__ . "/../config/db/database.php");
     }
 
+    $isLoggedInHome = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
+    $homeUserRole = $isLoggedInHome ? strtolower(trim((string)($_SESSION["role"] ?? "customer"))) : "guest";
+    $canBookHome = ($homeUserRole === "guest" || $homeUserRole === "customer");
+
+    if ($homeUserRole === "admin") {
+        require_once(__DIR__ . "/../app/repository/AdminLeaveRepository.php");
+        require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
+        require_once(__DIR__ . "/../app/repository/PaymentRepository.php");
+        require_once(__DIR__ . "/../app/repository/RoomRepository.php");
+
+        $pendingMcRequests = [];
+        $pendingDateChanges = [];
+        $allPayments = [];
+        $roomStats = ['total' => 0, 'available' => 0, 'occupied' => 0, 'maintenance' => 0, 'occupancy_rate' => 0];
+
+        try {
+            $leaveRepo = new AdminLeaveRepository($conn);
+            $allLeaveRequests = $leaveRepo->getLeaveRequests();
+            $pendingMcRequests = array_values(array_filter($allLeaveRequests, static fn($r) => ($r['review_status'] ?? '') === 'PENDING'));
+        } catch (Throwable $e) {
+            error_log('Admin home MC summary load failed: ' . $e->getMessage());
+        }
+
+        try {
+            $resRepo = new ReservationRepository($conn);
+            $pendingDateChanges = $resRepo->getPendingDateChangeRequests();
+        } catch (Throwable $e) {
+            error_log('Admin home date-change summary load failed: ' . $e->getMessage());
+        }
+
+        try {
+            $payRepo = new PaymentRepository($conn);
+            $allPayments = $payRepo->getAllPayments();
+        } catch (Throwable $e) {
+            error_log('Admin home payments summary load failed: ' . $e->getMessage());
+        }
+
+        try {
+            $roomRepo = new RoomRepository($conn ?? null);
+            $roomStats = $roomRepo->getRoomStats();
+        } catch (Throwable $e) {
+            error_log('Admin home room stats load failed: ' . $e->getMessage());
+        }
+
+        $pendingMcCount = count($pendingMcRequests);
+        $pendingDcrCount = count($pendingDateChanges);
+
+        $pendingVoidPayments = array_values(array_filter(
+            $allPayments,
+            static fn($p) => strtoupper(trim((string)($p['payment_status'] ?? ''))) === 'IN PROGRESS'
+                && strtoupper(trim((string)($p['reservation_status'] ?? ''))) === 'CANCEL'
+        ));
+        $pendingVoidCount = count($pendingVoidPayments);
+        $pendingVoidTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $pendingVoidPayments));
+
+        $paidPayments = array_values(array_filter(
+            $allPayments,
+            static fn($p) => strtoupper(trim((string)($p['payment_status'] ?? ''))) === 'PAID'
+        ));
+        $voidedPayments = array_values(array_filter(
+            $allPayments,
+            static fn($p) => strtoupper(trim((string)($p['payment_status'] ?? ''))) === 'VOID'
+        ));
+        $paidCount = count($paidPayments);
+        $paidTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $paidPayments));
+        $voidedCount = count($voidedPayments);
+        $voidedTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $voidedPayments));
+        $totalPendingProcesses = $pendingMcCount + $pendingDcrCount + $pendingVoidCount;
+
+        // Payment method breakdown for paid sales
+        $methodSummary = ['Card' => ['count' => 0, 'total' => 0.0], 'DuitNow QR' => ['count' => 0, 'total' => 0.0]];
+        foreach ($paidPayments as $payItem) {
+            $methodKey = trim((string)($payItem['payment_method'] ?? 'Card'));
+            if (!isset($methodSummary[$methodKey])) {
+                $methodSummary[$methodKey] = ['count' => 0, 'total' => 0.0];
+            }
+            $methodSummary[$methodKey]['count']++;
+            $methodSummary[$methodKey]['total'] += (float)($payItem['grand_total'] ?? 0);
+        }
+
+        // Latest sales records sorted newest first
+        $recentPayments = array_values(array_filter(
+            $allPayments,
+            static fn($p) => in_array(strtoupper(trim((string)($p['payment_status'] ?? ''))), ['PAID', 'VOID'], true)
+        ));
+        usort($recentPayments, static function ($a, $b) {
+            return strcmp((string)($b['payment_datetime'] ?? ''), (string)($a['payment_datetime'] ?? ''));
+        });
+        $recentPayments = array_slice($recentPayments, 0, 4);
+
+        include(__DIR__ . "/layouts/head.php");
+        include(__DIR__ . "/layouts/header.php");
+?>
+<main class="admin-rooms-page admin-home-page">
+    <header class="admin-home-heading">
+        <div>
+            <p class="admin-home-eyebrow">ADMIN CONSOLE</p>
+            <h1><i class="fa-solid fa-gauge-high"></i> Operations Summary &amp; Sales Report</h1>
+            <p>Review pending approvals, void payment requests, and live sales performance, or click any card to proceed.</p>
+        </div>
+        <div class="admin-home-quick-links">
+            <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="admin-home-chip-link">
+                <i class="fa-solid fa-bed"></i> Room Inventory
+            </a>
+            <a href="/Mini_Project/Homestay/public/admin_timetable.php" class="admin-home-chip-link">
+                <i class="fa-regular fa-calendar-days"></i> Staff Timetable
+            </a>
+        </div>
+    </header>
+
+    <!-- Pending Processes & Sales KPI Ribbon -->
+    <section class="admin-stats-ribbon" aria-label="Pending processes and sales summary">
+        <div class="admin-stats-grid admin-home-kpi-grid">
+            <a href="/Mini_Project/Homestay/public/admin_mc.php?status=pending" class="stat-widget admin-home-kpi-card">
+                <div class="stat-icon icon-danger">
+                    <i class="fa-solid fa-notes-medical"></i>
+                </div>
+                <div class="admin-home-kpi-body">
+                    <span class="stat-label">Pending MC Approvals</span>
+                    <div class="stat-value text-danger"><?= $pendingMcCount ?> Pending</div>
+                    <span class="admin-home-kpi-cta">Review &amp; assign staff <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+
+            <a href="/Mini_Project/Homestay/public/admin_reservations.php?status=PENDING" class="stat-widget admin-home-kpi-card">
+                <div class="stat-icon icon-warning">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="admin-home-kpi-body">
+                    <span class="stat-label">Pending Date Changes</span>
+                    <div class="stat-value" style="color: #b45309;"><?= $pendingDcrCount ?> Pending</div>
+                    <span class="admin-home-kpi-cta">Review stay changes <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+
+            <a href="/Mini_Project/Homestay/public/admin_payments.php?status=REFUND_REVIEW" class="stat-widget admin-home-kpi-card">
+                <div class="stat-icon icon-info">
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                </div>
+                <div class="admin-home-kpi-body">
+                    <span class="stat-label">Pending Void Payments</span>
+                    <div class="stat-value" style="color: #0f766e;">
+                        <?= $pendingVoidCount ?> Pending
+                        <small>RM <?= number_format($pendingVoidTotal, 2) ?></small>
+                    </div>
+                    <span class="admin-home-kpi-cta">Review refund requests <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+
+            <a href="/Mini_Project/Homestay/public/admin_payments.php?status=PAID" class="stat-widget admin-home-kpi-card">
+                <div class="stat-icon icon-success">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div class="admin-home-kpi-body">
+                    <span class="stat-label">Paid Sales Report</span>
+                    <div class="stat-value text-success">RM <?= number_format($paidTotal, 2) ?></div>
+                    <span class="admin-home-kpi-cta"><?= $paidCount ?> paid records <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <div class="admin-home-grid">
+        <!-- Left Column: Pending Processes Action Queues -->
+        <section class="admin-inventory-card admin-home-panel">
+            <div class="admin-card-header admin-home-card-header">
+                <div>
+                    <h2 class="admin-card-title">
+                        <i class="fa-solid fa-list-check text-primary"></i>
+                        Pending Processes Queue
+                    </h2>
+                    <span class="admin-card-subtitle">Click any section or item below to jump straight to its approval page.</span>
+                </div>
+                <span class="admin-home-count-pill <?= $totalPendingProcesses > 0 ? 'is-alert' : 'is-clear' ?>">
+                    <?= $totalPendingProcesses ?> Total Pending
+                </span>
+            </div>
+
+            <div class="admin-home-queues">
+                <!-- Queue 1: MC Approvals & Replacement -->
+                <div class="admin-home-queue-block">
+                    <div class="admin-home-queue-head">
+                        <div class="admin-home-queue-title">
+                            <span class="admin-home-queue-dot is-danger"></span>
+                            <h3>MC Approvals &amp; Replacement</h3>
+                            <span class="admin-home-mini-badge"><?= $pendingMcCount ?> Pending</span>
+                        </div>
+                        <a href="/Mini_Project/Homestay/public/admin_mc.php?status=pending" class="admin-home-jump-btn">
+                            Proceed <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <?php if ($pendingMcCount === 0): ?>
+                        <div class="admin-home-empty-row">
+                            <i class="fa-solid fa-circle-check"></i> All staff medical certificate requests have been reviewed.
+                        </div>
+                    <?php else: ?>
+                        <div class="admin-home-item-list">
+                            <?php foreach (array_slice($pendingMcRequests, 0, 3) as $mcItem):
+                                $mcRefCode = 'MC-' . $mcItem['leave_id'];
+                            ?>
+                                <a href="/Mini_Project/Homestay/public/admin_mc.php?search=<?= rawurlencode($mcRefCode) ?>" class="admin-home-item-row">
+                                    <div class="admin-home-item-main">
+                                        <strong><?= htmlspecialchars($mcRefCode) ?> &middot; <?= htmlspecialchars((string)$mcItem['staff_name']) ?></strong>
+                                        <span>
+                                            <?= htmlspecialchars((string)($mcItem['position'] ?: 'Staff')) ?>
+                                            &bull; <?= date('d M', strtotime((string)$mcItem['start_date'])) ?> &ndash; <?= date('d M Y', strtotime((string)$mcItem['end_date'])) ?>
+                                        </span>
+                                    </div>
+                                    <span class="admin-home-row-action">Review <i class="fa-solid fa-chevron-right"></i></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if ($pendingMcCount > 3): ?>
+                            <a href="/Mini_Project/Homestay/public/admin_mc.php?status=pending" class="admin-home-more-link">
+                                + <?= $pendingMcCount - 3 ?> more pending MC approval<?= ($pendingMcCount - 3) === 1 ? '' : 's' ?>
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Queue 2: Reservation Date Changes -->
+                <div class="admin-home-queue-block">
+                    <div class="admin-home-queue-head">
+                        <div class="admin-home-queue-title">
+                            <span class="admin-home-queue-dot is-warning"></span>
+                            <h3>Reservation Date Changes</h3>
+                            <span class="admin-home-mini-badge"><?= $pendingDcrCount ?> Pending</span>
+                        </div>
+                        <a href="/Mini_Project/Homestay/public/admin_reservations.php?status=PENDING" class="admin-home-jump-btn">
+                            Proceed <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <?php if ($pendingDcrCount === 0): ?>
+                        <div class="admin-home-empty-row">
+                            <i class="fa-solid fa-circle-check"></i> No pending reservation date-change requests requiring approval.
+                        </div>
+                    <?php else: ?>
+                        <div class="admin-home-item-list">
+                            <?php foreach (array_slice($pendingDateChanges, 0, 3) as $dcrItem): ?>
+                                <a href="/Mini_Project/Homestay/public/admin_reservations.php?search=<?= rawurlencode((string)$dcrItem['booking_reference']) ?>&amp;request_id=<?= rawurlencode((string)$dcrItem['request_id']) ?>" class="admin-home-item-row">
+                                    <div class="admin-home-item-main">
+                                        <strong><?= htmlspecialchars((string)$dcrItem['booking_reference']) ?> &middot; <?= htmlspecialchars((string)$dcrItem['customer_name']) ?></strong>
+                                        <span>
+                                            Requested: <?= date('d M', strtotime((string)$dcrItem['requested_check_in'])) ?> &ndash; <?= date('d M Y', strtotime((string)$dcrItem['requested_check_out'])) ?>
+                                            (<?= (int)$dcrItem['requested_duration'] ?> Nights)
+                                        </span>
+                                    </div>
+                                    <span class="admin-home-row-action">Review <i class="fa-solid fa-chevron-right"></i></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if ($pendingDcrCount > 3): ?>
+                            <a href="/Mini_Project/Homestay/public/admin_reservations.php?status=PENDING" class="admin-home-more-link">
+                                + <?= $pendingDcrCount - 3 ?> more pending date change<?= ($pendingDcrCount - 3) === 1 ? '' : 's' ?>
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Queue 3: Void / Refund Payment Reviews -->
+                <div class="admin-home-queue-block">
+                    <div class="admin-home-queue-head">
+                        <div class="admin-home-queue-title">
+                            <span class="admin-home-queue-dot is-info"></span>
+                            <h3>Void / Refund Payment Reviews</h3>
+                            <span class="admin-home-mini-badge"><?= $pendingVoidCount ?> Pending</span>
+                        </div>
+                        <a href="/Mini_Project/Homestay/public/admin_payments.php?status=REFUND_REVIEW" class="admin-home-jump-btn">
+                            Proceed <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <?php if ($pendingVoidCount === 0): ?>
+                        <div class="admin-home-empty-row">
+                            <i class="fa-solid fa-circle-check"></i> No cancelled bookings awaiting void/refund approval.
+                        </div>
+                    <?php else: ?>
+                        <div class="admin-home-item-list">
+                            <?php foreach (array_slice($pendingVoidPayments, 0, 3) as $voidItem): ?>
+                                <a href="/Mini_Project/Homestay/public/admin_payments.php?search=<?= rawurlencode((string)$voidItem['payment_id']) ?>" class="admin-home-item-row">
+                                    <div class="admin-home-item-main">
+                                        <strong><?= htmlspecialchars((string)$voidItem['payment_id']) ?> (GHS-2026-<?= htmlspecialchars((string)$voidItem['reservation_id']) ?>) &middot; <?= htmlspecialchars((string)$voidItem['customer_name']) ?></strong>
+                                        <span>
+                                            <?= htmlspecialchars((string)$voidItem['payment_method']) ?> &bull; RM <?= number_format((float)$voidItem['grand_total'], 2) ?>
+                                        </span>
+                                    </div>
+                                    <span class="admin-home-row-action">Approve / Reject <i class="fa-solid fa-chevron-right"></i></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if ($pendingVoidCount > 3): ?>
+                            <a href="/Mini_Project/Homestay/public/admin_payments.php?status=REFUND_REVIEW" class="admin-home-more-link">
+                                + <?= $pendingVoidCount - 3 ?> more pending refund review<?= ($pendingVoidCount - 3) === 1 ? '' : 's' ?>
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Sales Report & Operations Snapshot -->
+        <section class="admin-inventory-card admin-home-panel">
+            <div class="admin-card-header admin-home-card-header">
+                <div>
+                    <h2 class="admin-card-title">
+                        <i class="fa-solid fa-file-invoice-dollar text-primary"></i>
+                        Sales Report Snapshot
+                    </h2>
+                    <span class="admin-card-subtitle">Live revenue cleared, approved voids, and payment breakdown.</span>
+                </div>
+                <a href="/Mini_Project/Homestay/public/admin_payments.php" class="admin-home-jump-btn">
+                    Full Report <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="admin-home-sales-summary">
+                <div class="admin-home-sales-metric">
+                    <span>Paid Sales (<?= $paidCount ?>)</span>
+                    <strong class="text-success">RM <?= number_format($paidTotal, 2) ?></strong>
+                </div>
+                <div class="admin-home-sales-metric">
+                    <span>Voided Refunds (<?= $voidedCount ?>)</span>
+                    <strong style="color: #dc2626;">RM <?= number_format($voidedTotal, 2) ?></strong>
+                </div>
+                <div class="admin-home-sales-metric">
+                    <span>Awaiting Void Review (<?= $pendingVoidCount ?>)</span>
+                    <strong style="color: #b45309;">RM <?= number_format($pendingVoidTotal, 2) ?></strong>
+                </div>
+            </div>
+
+            <div class="admin-home-methods-box">
+                <div class="admin-home-section-label">Paid Sales by Method</div>
+                <?php foreach ($methodSummary as $methodName => $methodData):
+                    $pct = $paidTotal > 0 ? round(($methodData['total'] / $paidTotal) * 100) : 0;
+                ?>
+                    <div class="admin-home-method-row">
+                        <div class="admin-home-method-head">
+                            <span><strong><?= htmlspecialchars($methodName) ?></strong> (<?= (int)$methodData['count'] ?>)</span>
+                            <span>RM <?= number_format((float)$methodData['total'], 2) ?> (<?= $pct ?>%)</span>
+                        </div>
+                        <div class="admin-home-progress-track">
+                            <div class="admin-home-progress-fill" style="width: <?= $pct ?>%;"></div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="admin-home-recent-sales">
+                <div class="admin-home-section-label">Recent Sales &amp; Void Activity</div>
+                <?php if (empty($recentPayments)): ?>
+                    <div class="admin-home-empty-row">No cleared or voided sales transactions recorded yet.</div>
+                <?php else: ?>
+                    <div class="admin-home-item-list">
+                        <?php foreach ($recentPayments as $sale):
+                            $saleStatus = strtoupper(trim((string)($sale['payment_status'] ?? 'PAID')));
+                            $isVoidSale = $saleStatus === 'VOID';
+                        ?>
+                            <a href="/Mini_Project/Homestay/public/admin_payments.php?search=<?= rawurlencode((string)$sale['payment_id']) ?>" class="admin-home-item-row">
+                                <div class="admin-home-item-main">
+                                    <strong><?= htmlspecialchars((string)$sale['payment_id']) ?> &middot; <?= htmlspecialchars((string)$sale['customer_name']) ?></strong>
+                                    <span>
+                                        <?= date('d M Y, h:i A', strtotime((string)$sale['payment_datetime'])) ?>
+                                        &bull; <?= htmlspecialchars((string)$sale['payment_method']) ?>
+                                    </span>
+                                </div>
+                                <div class="admin-home-sale-right">
+                                    <strong class="<?= $isVoidSale ? 'is-void' : 'is-paid' ?>">RM <?= number_format((float)$sale['grand_total'], 2) ?></strong>
+                                    <span class="admin-home-sale-pill <?= $isVoidSale ? 'is-void' : 'is-paid' ?>"><?= htmlspecialchars($saleStatus) ?></span>
+                                </div>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="admin-home-occupancy-footer">
+                <div>
+                    <span class="admin-home-section-label" style="margin-bottom: 2px;">Room Occupancy Snapshot</span>
+                    <div class="admin-home-occ-stats">
+                        <span><strong><?= (int)$roomStats['available'] ?></strong> Available</span>
+                        <span>&bull;</span>
+                        <span><strong><?= (int)$roomStats['occupied'] ?></strong> Occupied</span>
+                        <span>&bull;</span>
+                        <span><strong><?= (int)$roomStats['maintenance'] ?></strong> Maintenance</span>
+                        <span>&bull;</span>
+                        <span><strong><?= (int)$roomStats['occupancy_rate'] ?>%</strong> Occ.</span>
+                    </div>
+                </div>
+                <span class="admin-home-row-action">Manage Rooms <i class="fa-solid fa-arrow-right"></i></span>
+            </a>
+        </section>
+    </div>
+</main>
+<?php
+        include(__DIR__ . "/layouts/footer.php");
+        return;
+    }
+
     require_once(__DIR__ . "/../app/repository/RoomRepository.php");
     $roomRepo = new RoomRepository($conn ?? null);
 
@@ -47,10 +447,6 @@
 
     include(__DIR__ . "/layouts/head.php");
     include(__DIR__ . "/layouts/header.php");
-
-    $isLoggedInHome = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
-    $homeUserRole = $isLoggedInHome ? strtolower(trim((string)($_SESSION["role"] ?? "customer"))) : "guest";
-    $canBookHome = ($homeUserRole === "guest" || $homeUserRole === "customer");
 ?>
 
 <main>

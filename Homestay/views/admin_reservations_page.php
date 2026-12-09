@@ -1455,8 +1455,40 @@
         if (searchInput) searchInput.value = '';
         if (clearBtn) clearBtn.style.display = 'none';
         if (statusSelect) statusSelect.value = 'all';
+        if (window.location.search) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
         filterReservationsTable();
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialSearch = (urlParams.get('search') || '').trim();
+        const initialStatus = (urlParams.get('status') || '').trim().toUpperCase();
+        const initialRequestId = (urlParams.get('request_id') || '').trim();
+
+        const searchInput = document.getElementById('res-search-input');
+        const clearBtn = document.getElementById('res-search-clear-btn');
+        const statusSelect = document.getElementById('res-status-filter');
+
+        if (initialSearch && searchInput) {
+            searchInput.value = initialSearch;
+            if (clearBtn) clearBtn.style.display = 'block';
+        }
+        if (statusSelect && ['ALL', 'CONFIRM', 'PENDING', 'CANCEL'].includes(initialStatus)) {
+            statusSelect.value = initialStatus === 'ALL' ? 'all' : initialStatus;
+        }
+        if (initialSearch || initialStatus) {
+            filterReservationsTable();
+        }
+
+        if (initialRequestId) {
+            const targetCard = document.querySelector(`.dcr-request-card[data-request-id="${CSS.escape(initialRequestId)}"]`);
+            if (targetCard) {
+                targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
 </script>
 
 <?php

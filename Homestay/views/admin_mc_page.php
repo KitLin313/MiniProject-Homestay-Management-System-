@@ -217,11 +217,24 @@ if (mcFilterForm) {
             const matches = (status === 'all' || card.dataset.mcStatus === status)
                 && (!query || card.textContent.toLocaleLowerCase().includes(query));
             card.hidden = !matches;
+            if (matches && query && matchCount === 1) {
+                card.open = true;
+            }
         });
 
         resultLabel.textContent = `Showing ${matchCount} of ${tableRows.length} request${tableRows.length === 1 ? '' : 's'}`;
         emptyLabel.hidden = matchCount > 0;
     };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialSearch = (urlParams.get('search') || '').trim();
+    const initialStatus = (urlParams.get('status') || '').trim().toLowerCase();
+    if (initialSearch) {
+        searchInput.value = initialSearch;
+    }
+    if (['all', 'pending', 'approved', 'rejected'].includes(initialStatus)) {
+        statusFilter.value = initialStatus;
+    }
 
     mcFilterForm.addEventListener('submit', event => {
         event.preventDefault();
@@ -230,6 +243,9 @@ if (mcFilterForm) {
     statusFilter.addEventListener('change', applyMcFilters);
     document.getElementById('mcResetFilters').addEventListener('click', () => {
         mcFilterForm.reset();
+        if (window.location.search) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
         applyMcFilters();
         searchInput.focus();
     });

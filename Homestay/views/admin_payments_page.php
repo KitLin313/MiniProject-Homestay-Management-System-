@@ -63,6 +63,7 @@ include(__DIR__ . '/layouts/header.php');
             <label class="mc-visually-hidden" for="paymentStatus">Filter payment status</label>
             <select id="paymentStatus">
                 <option value="all">All Statuses</option>
+                <option value="REFUND_REVIEW">Refund Review</option>
                 <option value="IN PROGRESS">In Progress</option>
                 <option value="PAID">Paid</option>
                 <option value="VOID">Void</option>
@@ -86,7 +87,7 @@ include(__DIR__ . '/layouts/header.php');
                 <tbody id="paymentRows">
                     <?php foreach ($payments as $payment): $status = strtoupper((string)$payment['payment_status']);
                         $canReview = $status === 'IN PROGRESS' && strtoupper((string)$payment['reservation_status']) === 'CANCEL'; ?>
-                        <tr data-status="<?= $escapePayment($status) ?>" data-search="<?= $escapePayment(strtolower($payment['payment_id'] . ' ' . $payment['reservation_id'] . ' ' . $payment['customer_name'] . ' ' . $payment['customer_email'])) ?>">
+                        <tr data-status="<?= $escapePayment($status) ?>" data-refund-review="<?= $canReview ? '1' : '0' ?>" data-search="<?= $escapePayment(strtolower($payment['payment_id'] . ' ' . $payment['reservation_id'] . ' ' . $payment['customer_name'] . ' ' . $payment['customer_email'])) ?>">
                             <td data-label="Payment / Booking"><strong class="payment-id"><?= $escapePayment($payment['payment_id']) ?></strong><small>Booking <?= $escapePayment('GHS-2026-' . $payment['reservation_id']) ?></small></td>
                             <td data-label="Customer"><?= $escapePayment($payment['customer_name']) ?><small><?= $escapePayment($payment['customer_email']) ?></small></td>
                             <td data-label="Payment Date"><?= $escapePayment($payment['payment_datetime']) ?></td>
@@ -168,7 +169,7 @@ include(__DIR__ . '/layouts/header.php');
 
     .payments-toolbar.mc-filter-toolbar {
         display: grid;
-        grid-template-columns: minmax(180px, 1fr) 170px auto auto;
+        grid-template-columns: minmax(180px, 1fr) 185px auto auto;
         gap: 10px;
         align-items: center;
     }
@@ -527,13 +528,29 @@ include(__DIR__ . '/layouts/header.php');
             const q = search.value.trim().toLowerCase();
             let n = 0;
             rows.forEach(row => {
-                const show = (status.value === 'all' || row.dataset.status === status.value) && row.dataset.search.includes(q);
+                const statusMatch = status.value === 'all'
+                    || (status.value === 'REFUND_REVIEW' ? row.dataset.refundReview === '1' : row.dataset.status === status.value);
+                const show = statusMatch && row.dataset.search.includes(q);
                 row.hidden = !show;
                 if (show) n++;
             });
             count.textContent = `Showing ${n} of ${rows.length} record${rows.length === 1 ? '' : 's'}`;
             empty.hidden = n !== 0;
         }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialSearch = (urlParams.get('search') || '').trim();
+        const initialStatus = (urlParams.get('status') || '').trim().toUpperCase();
+        if (initialSearch) {
+            search.value = initialSearch;
+        }
+        if (['ALL', 'REFUND_REVIEW', 'IN PROGRESS', 'PAID', 'VOID'].includes(initialStatus)) {
+            status.value = initialStatus === 'ALL' ? 'all' : initialStatus;
+        }
+        if (initialSearch || initialStatus) {
+            apply();
+        }
+
         document.getElementById('paymentFilterForm').addEventListener('submit', event => {
             event.preventDefault();
             apply();
@@ -542,6 +559,9 @@ include(__DIR__ . '/layouts/header.php');
         document.getElementById('paymentReset').addEventListener('click', () => {
             search.value = '';
             status.value = 'all';
+            if (window.location.search) {
+                window.history.replaceState({}, '', window.location.pathname);
+            }
             apply();
         });
     })();
