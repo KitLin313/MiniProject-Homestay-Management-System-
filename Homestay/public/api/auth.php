@@ -269,7 +269,7 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
         $normalizedPhone = '+60 12-345 6789';
     }
 
-    $generatedPassword = 'Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1';
+    $generatedPassword = password_hash('Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1', PASSWORD_BCRYPT);
     $role = 'Customer';
     $status = 1;
 
@@ -471,6 +471,7 @@ try {
             exit;
         }
 
+        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
         $role = 'Customer';
         $status = 1;
 
@@ -478,7 +479,7 @@ try {
         try {
             $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
             $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $password, $status);
+            $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $hashedPassword, $status);
             if (!$insUser->execute()) {
                 throw new Exception($insUser->error);
             }
@@ -702,8 +703,9 @@ try {
             exit;
         }
 
+        $hashedNewPassword = password_hash($newPassword, PASSWORD_BCRYPT);
         $upd = $conn->prepare("UPDATE users SET password = ? WHERE user_id = ?");
-        $upd->bind_param("ss", $newPassword, $userId);
+        $upd->bind_param("ss", $hashedNewPassword, $userId);
         if (!$upd->execute()) {
             throw new Exception($upd->error);
         }
@@ -711,7 +713,7 @@ try {
 
         echo json_encode([
             'status' => 'success',
-            'message' => 'Password updated successfully.'
+            'message' => 'Password updated and hashed securely via bcrypt.'
         ]);
         exit;
     }

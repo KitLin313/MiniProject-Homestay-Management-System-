@@ -267,7 +267,7 @@ include(__DIR__ . "/layouts/header.php");
                     <div class="profile_security_footer">
                         <span class="profile_bcrypt_note">
                             <i class="fas fa-shield-halved" style="color: #16a34a;"></i>
-                            Protected with 12&ndash;20 character complexity policy.
+                            Password hashed securely via bcrypt.
                         </span>
                         <button type="submit" id="btn_update_password" class="btn_profile_secondary">
                             <i class="fas fa-lock"></i>
