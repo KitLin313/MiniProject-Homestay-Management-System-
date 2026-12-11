@@ -327,6 +327,34 @@
     box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.55);
 }
 
+.profile_password_wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile_password_wrap .profile_input {
+    padding-right: 40px;
+}
+
+.profile_toggle_pw {
+    position: absolute;
+    right: 10px;
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 6px;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile_toggle_pw:hover {
+    color: #0284c7;
+}
+
 .profile_field_hint {
     display: block;
     margin-top: 5px;

@@ -236,13 +236,18 @@ include(__DIR__ . "/layouts/header.php");
                         <label for="prof_curr_pw" class="profile_field_label">
                             Current Password <span class="required_asterisk" aria-hidden="true">*</span>
                         </label>
-                        <input
-                            type="password"
-                            id="prof_curr_pw"
-                            class="profile_input"
-                            autocomplete="current-password"
-                            required
-                        >
+                        <div class="profile_password_wrap">
+                            <input
+                                type="password"
+                                id="prof_curr_pw"
+                                class="profile_input"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button type="button" class="profile_toggle_pw" onclick="toggleProfilePasswordVisibility('prof_curr_pw', this)" aria-label="Show current password">
+                                <i class="far fa-eye"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="profile_form_grid">
@@ -250,26 +255,36 @@ include(__DIR__ . "/layouts/header.php");
                             <label for="prof_new_pw" class="profile_field_label">
                                 New Password <span class="required_asterisk" aria-hidden="true">*</span>
                             </label>
-                            <input
-                                type="password"
-                                id="prof_new_pw"
-                                class="profile_input"
-                                autocomplete="new-password"
-                                required
-                            >
+                            <div class="profile_password_wrap">
+                                <input
+                                    type="password"
+                                    id="prof_new_pw"
+                                    class="profile_input"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                                <button type="button" class="profile_toggle_pw" onclick="toggleProfilePasswordVisibility('prof_new_pw', this)" aria-label="Show new password">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="profile_field_group">
                             <label for="prof_confirm_pw" class="profile_field_label">
                                 Confirm New Password <span class="required_asterisk" aria-hidden="true">*</span>
                             </label>
-                            <input
-                                type="password"
-                                id="prof_confirm_pw"
-                                class="profile_input"
-                                autocomplete="new-password"
-                                required
-                            >
+                            <div class="profile_password_wrap">
+                                <input
+                                    type="password"
+                                    id="prof_confirm_pw"
+                                    class="profile_input"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                                <button type="button" class="profile_toggle_pw" onclick="toggleProfilePasswordVisibility('prof_confirm_pw', this)" aria-label="Show confirm new password">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -602,7 +617,12 @@ function submitPasswordUpdate(event) {
         if (btn) btn.disabled = false;
         if (data.status === 'success') {
             setProfileFeedback('profile_password_feedback', true, data.message || 'Password updated.');
-            document.getElementById('profile_password_form')?.reset();
+            const pwForm = document.getElementById('profile_password_form');
+            if (pwForm) {
+                pwForm.reset();
+                pwForm.querySelectorAll('.profile_password_wrap input').forEach(inp => { inp.type = 'password'; });
+                pwForm.querySelectorAll('.profile_toggle_pw i').forEach(icon => { icon.className = 'far fa-eye'; });
+            }
             if (data.booking_setup) {
                 updateBookingSetupChecklist(data.booking_setup);
             }
@@ -614,6 +634,20 @@ function submitPasswordUpdate(event) {
         if (btn) btn.disabled = false;
         setProfileFeedback('profile_password_feedback', false, 'Server connection error while updating password.');
     });
+}
+
+function toggleProfilePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    if (btn) {
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.className = isPassword ? 'far fa-eye-slash' : 'far fa-eye';
+        }
+        btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    }
 }
 
 function openDeleteAccountModal() {
