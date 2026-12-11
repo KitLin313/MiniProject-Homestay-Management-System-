@@ -7,18 +7,9 @@ require_once(__DIR__ . "/../config/db/database.php");
 
 $isLoggedIn = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true && !empty($_SESSION["user_id"]);
 if ($isLoggedIn) {
-    $role = strtolower(trim((string)($_SESSION["role"] ?? "customer")));
     $redirect = trim((string)($_GET["redirect"] ?? ""));
     if ($redirect !== "" && strpos($redirect, "/Mini_Project/Homestay/") === 0) {
         header("Location: " . $redirect);
-        exit;
-    }
-    if ($role === "admin") {
-        header("Location: /Mini_Project/Homestay/public/index.php");
-        exit;
-    }
-    if ($role === "staff") {
-        header("Location: /Mini_Project/Homestay/public/staff.php");
         exit;
     }
     header("Location: /Mini_Project/Homestay/public/index.php");

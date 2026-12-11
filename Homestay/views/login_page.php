@@ -1019,9 +1019,6 @@ include(__DIR__ . "/layouts/header.php");
         if (normalizedRole === 'admin') {
             return { label: 'Golden Homestay', url: '/Mini_Project/Homestay/public/index.php' };
         }
-        if (normalizedRole === 'staff') {
-            return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };
-        }
         return { label: 'Homepage', url: '/Mini_Project/Homestay/public/index.php' };
     }
 
