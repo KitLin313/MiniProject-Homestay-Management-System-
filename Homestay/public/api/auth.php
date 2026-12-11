@@ -146,13 +146,13 @@ function validatePasswordStrength(string $password): ?string {
 }
 
 /**
- * Verify a plaintext password against a stored bcrypt hash or legacy plaintext value.
+ * Verify a plaintext password against a stored bcrypt hash.
  */
 function verifyUserPassword(string $plainPassword, string $storedPassword): bool {
     if ($plainPassword === '' || $storedPassword === '') {
         return false;
     }
-    return password_verify($plainPassword, $storedPassword) || hash_equals($storedPassword, $plainPassword);
+    return password_verify($plainPassword, $storedPassword);
 }
 
 /**
@@ -821,7 +821,7 @@ try {
             exit;
         }
 
-        if (!empty($row['must_change_password']) && (password_verify($newPassword, $stored) || hash_equals($stored, $newPassword))) {
+        if (!empty($row['must_change_password']) && verifyUserPassword($newPassword, $stored)) {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'Please choose a new password different from your temporary password.']);
             exit;
