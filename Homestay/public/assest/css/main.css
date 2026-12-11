@@ -1,7 +1,7 @@
 @import url(font.css);
 @import url(./variables.css);
-@import url(./footer.css);
-@import url(./header.css?v=10);
+@import url(./footer.css?v=2);
+@import url(./header.css?v=11);
 @import url(./rooms.css?v=4);
 @import url(./home.css?v=5);
 @import url(./checkout.css?v=15);

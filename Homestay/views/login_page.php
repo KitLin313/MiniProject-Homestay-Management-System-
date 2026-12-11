@@ -21,7 +21,7 @@ include(__DIR__ . "/layouts/header.php");
     <div class="auth_page_card">
         <div class="auth_modal_header" id="auth_page_header_bar">
             <div class="auth_header_brand">
-                <span class="auth_header_icon">🏨</span>
+                <span class="auth_header_icon"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="Golden Homestay" class="brand_logo_img"></span>
                 <div>
                     <h4 id="auth_modal_title">Golden Homestay Portal</h4>
                 </div>
@@ -363,8 +363,19 @@ include(__DIR__ . "/layouts/header.php");
 }
 
 .auth_header_icon {
-    font-size: 1.45rem;
-    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.auth_header_icon .brand_logo_img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .auth_header_brand h4 {

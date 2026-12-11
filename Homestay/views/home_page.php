@@ -865,7 +865,7 @@
 <div class="room_modal_overlay" id="Home_room_details_modal" onclick="if (event.target.id === 'Home_room_details_modal') closeHomeRoomDetails()">
     <div class="room_modal_card modal_lg">
         <div class="modal_header">
-            <h4 id="home_modal_suite_title"><span style="margin-right: 4px;">🏨</span> Suite Details</h4>
+            <h4 id="home_modal_suite_title"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="" style="width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 4px;"> Suite Details</h4>
             <button type="button" class="modal_close_btn" onclick="closeHomeRoomDetails()" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal_body">

@@ -141,7 +141,7 @@
     <?php endif; ?>
     <?php if (empty($allRooms)): ?>
         <div class="rooms_empty_state">
-            <span class="rooms_empty_icon">🏨</span>
+            <span class="rooms_empty_icon"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="Golden Homestay" style="width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto;"></span>
             <h3 class="rooms_empty_title">No rooms found in database</h3>
             <p class="rooms_empty_text">Please verify that the <code>room</code> and <code>facilities</code> tables are populated in MySQL.</p>
         </div>
@@ -349,7 +349,7 @@
 <div class="room_modal_overlay" id="Room_details_modal" onclick="closeModalOnBackdrop(event, 'Room_details_modal')">
     <div class="room_modal_card modal_lg">
         <div class="modal_header">
-            <h4 id="modal_suite_title"><span style="margin-right: 4px;">🏨</span> Suite Details</h4>
+            <h4 id="modal_suite_title"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="" style="width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 4px;"> Suite Details</h4>
             <button type="button" class="modal_close_btn" onclick="closeModal('Room_details_modal')" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal_body">

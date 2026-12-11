@@ -2,7 +2,7 @@
     <div class="footer_container">
         <div class="footer_col brand_col">
             <div class="brand_title">
-                <span class="brand_icon">🏨</span>
+                <span class="brand_icon"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="Golden Homestay" class="brand_logo_img"></span>
                 <h3 class="footer_col_title">Golden Homestay</h3>
             </div>
             <p class="brand_descrip">Enterprise homestay reservation & management system welcoming travelers, vacation passengers, and tourist families across Malaysia.</p>

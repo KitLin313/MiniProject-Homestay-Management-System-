@@ -41,7 +41,7 @@
         <!-- Brand Logo -->
         <div class="brand_container">
             <a href="/Mini_Project/Homestay/public/index.php" class="home_btn">
-                <span class="brand_icon">🏨</span>
+                <span class="brand_icon"><img src="/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1" alt="Golden Homestay" class="brand_logo_img"></span>
                 <h3 class="brand_title">Golden Homestay</h3>
             </a>
 
