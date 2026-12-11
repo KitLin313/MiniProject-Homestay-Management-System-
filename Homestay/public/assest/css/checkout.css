@@ -248,6 +248,38 @@
     gap: 14px;
 }
 
+/* Keep both date inputs on the same baseline even when one label wraps. */
+#dateChangeModal .dcr-date-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    row-gap: 6px;
+    margin-bottom: 16px;
+}
+
+#dateChangeModal .dcr-date-fields .form-group-custom {
+    display: contents;
+}
+
+#dateChangeModal .dcr-date-fields .form-label-custom {
+    grid-row: 1;
+    margin-bottom: 0;
+}
+
+#dateChangeModal .dcr-date-fields .form-control-custom {
+    grid-row: 2;
+}
+
+@media (max-width: 480px) {
+    #dateChangeModal .dcr-date-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #dateChangeModal .dcr-date-fields .form-label-custom,
+    #dateChangeModal .dcr-date-fields .form-control-custom {
+        grid-row: auto;
+    }
+}
+
 /* Buttons */
 .btn-primary-checkout {
     display: flex;

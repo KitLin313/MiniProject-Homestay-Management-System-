@@ -1106,7 +1106,7 @@ include(__DIR__ . "/layouts/header.php");
                     <input type="hidden" name="action" value="request_date_change">
                     <input type="hidden" name="reservation_id" id="dcr_modal_reservation_id" value="<?= htmlspecialchars($modalDefaultDateChangeRes['reservation_id']) ?>">
 
-                    <div class="form-row-2">
+                    <div class="form-row-2 dcr-date-fields">
                         <div class="form-group-custom">
                             <label class="form-label-custom" for="dcr_new_checkin">New Proposed Check-In Date</label>
                             <input type="date" name="new_checkin_date" id="dcr_new_checkin" class="form-control-custom" value="<?= htmlspecialchars($defaultNewCheckIn) ?>" min="<?= date('Y-m-d') ?>" onchange="syncDateChangeCheckout()" oninput="syncDateChangeCheckout()" required>
