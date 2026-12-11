@@ -2,21 +2,11 @@
 date_default_timezone_set('Asia/Kuala_Lumpur');
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once(__DIR__ . '/../config/db/database.php');
+require_once(__DIR__ . '/../app/helper/AuthGuard.php');
 require_once(__DIR__ . '/../app/repository/AdminLeaveRepository.php');
 
-$loggedIn = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true;
-$role = strtolower(trim((string)($_SESSION['role'] ?? '')));
-if (!$loggedIn || $role !== 'admin' || empty($_SESSION['user_id'])) {
-    header('Location: /Mini_Project/Homestay/public/login.php?target=admin_mc');
-    exit;
-}
-
+$adminId = require_admin('admin_mc', false, $conn ?? null);
 $repository = new AdminLeaveRepository($conn);
-$adminId = $repository->getAdminIdByUserId(trim((string)$_SESSION['user_id']));
-if (!$adminId) {
-    http_response_code(403);
-    exit('This account does not have an administrator profile.');
-}
 
 if (empty($_SESSION['admin_mc_csrf'])) $_SESSION['admin_mc_csrf'] = bin2hex(random_bytes(32));
 $csrfToken = $_SESSION['admin_mc_csrf'];

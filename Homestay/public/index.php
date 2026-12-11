@@ -4,6 +4,7 @@
     }
 
     require_once(__DIR__ . "/../config/db/database.php");
+    require_once(__DIR__ . "/../app/helper/AuthGuard.php");
 
     // Handle logout action
     if (isset($_GET['action']) && $_GET['action'] === 'logout') {
@@ -26,33 +27,22 @@
 
     $page = $_GET['page'] ?? 'home';
 
+    $adminPageViews = [
+        'admin_rooms' => __DIR__ . '/../views/admin_rooms_page.php',
+        'admin_reservations' => __DIR__ . '/../views/admin_reservations_page.php',
+        'admin_payments' => __DIR__ . '/../views/admin_payments_page.php',
+    ];
+
     if ($page === 'home') {
         include(__DIR__ . "/../views/home_page.php");
     } elseif ($page === 'login' || $page === 'register') {
         $loginUrl = '/Mini_Project/Homestay/public/login.php' . ($page === 'register' ? '?tab=register' : '');
         header("Location: " . $loginUrl);
         exit;
-    } elseif ($page === 'admin_rooms') {
-        $_SESSION["role"] = "admin";
-        include(__DIR__ . "/../views/admin_rooms_page.php");
-    } elseif ($page === 'admin_reservations') {
-        $_SESSION["role"] = "admin";
-        if (empty($_SESSION["name"])) {
-            $_SESSION["name"] = "Admin Supervisor";
-        }
-        if (empty($_SESSION["email"])) {
-            $_SESSION["email"] = "admin@goldenhomestay.com";
-        }
-        $_SESSION["log_in"] = true;
-        $currentPage = "admin_reservations";
-        include(__DIR__ . "/../views/admin_reservations_page.php");
-    } elseif ($page === 'admin_payments') {
-        $_SESSION["role"] = "admin";
-        if (empty($_SESSION["name"])) $_SESSION["name"] = "Admin Supervisor";
-        if (empty($_SESSION["email"])) $_SESSION["email"] = "admin@goldenhomestay.com";
-        $_SESSION["log_in"] = true;
-        $currentPage = "admin_payments";
-        include(__DIR__ . "/../views/admin_payments_page.php");
+    } elseif (isset($adminPageViews[$page])) {
+        require_admin($page, false, $conn ?? null);
+        $currentPage = $page;
+        include($adminPageViews[$page]);
     } else {
         include(__DIR__ . "/../views/room_page.php");
     }

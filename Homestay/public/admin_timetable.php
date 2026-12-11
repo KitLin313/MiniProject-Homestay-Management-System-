@@ -4,14 +4,10 @@ date_default_timezone_set('Asia/Kuala_Lumpur');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once(__DIR__ . '/../config/db/database.php');
+require_once(__DIR__ . '/../app/helper/AuthGuard.php');
 require_once(__DIR__ . '/../app/repository/StaffTimetableRepository.php');
 
-$loggedIn = !empty($_SESSION['log_in']) && $_SESSION['log_in'] === true;
-$role = strtolower(trim((string)($_SESSION['role'] ?? '')));
-if (!$loggedIn || $role !== 'admin') {
-    header('Location: /Mini_Project/Homestay/public/login.php?target=admin_timetable');
-    exit;
-}
+require_admin('admin_timetable', false, $conn ?? null);
 
 $repository = new StaffTimetableRepository($conn);
 $today = new DateTime('today');

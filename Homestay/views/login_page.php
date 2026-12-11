@@ -992,11 +992,15 @@ include(__DIR__ . "/layouts/header.php");
         if (AUTH_PAGE_TARGET === 'staff' && normalizedRole === 'staff') {
             return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };
         }
-        if (AUTH_PAGE_TARGET === 'admin_mc' && normalizedRole === 'admin') {
-            return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_mc.php' };
-        }
-        if (AUTH_PAGE_TARGET === 'admin_timetable' && normalizedRole === 'admin') {
-            return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_timetable.php' };
+        const adminTargets = {
+            admin_mc: '/Mini_Project/Homestay/public/admin_mc.php',
+            admin_timetable: '/Mini_Project/Homestay/public/admin_timetable.php',
+            admin_rooms: '/Mini_Project/Homestay/public/admin_rooms.php',
+            admin_reservations: '/Mini_Project/Homestay/public/admin_reservations.php',
+            admin_payments: '/Mini_Project/Homestay/public/admin_payments.php'
+        };
+        if (normalizedRole === 'admin' && Object.prototype.hasOwnProperty.call(adminTargets, AUTH_PAGE_TARGET)) {
+            return { label: 'Admin Console', url: adminTargets[AUTH_PAGE_TARGET] };
         }
         if (AUTH_PAGE_TARGET === 'resident' && normalizedRole === 'customer') {
             return { label: 'Homepage', url: '/Mini_Project/Homestay/public/index.php' };

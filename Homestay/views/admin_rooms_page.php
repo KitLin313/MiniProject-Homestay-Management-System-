@@ -6,6 +6,9 @@
         require_once(__DIR__ . "/../config/db/database.php");
     }
 
+    require_once(__DIR__ . "/../app/helper/AuthGuard.php");
+    require_admin('admin_rooms', false, $conn ?? null);
+
     require_once(__DIR__ . "/../app/repository/RoomRepository.php");
     $roomRepo = new RoomRepository($conn ?? null);
 

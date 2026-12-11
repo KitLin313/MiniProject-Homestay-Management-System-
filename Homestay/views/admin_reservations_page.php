@@ -6,6 +6,9 @@
         require_once(__DIR__ . "/../config/db/database.php");
     }
 
+    require_once(__DIR__ . "/../app/helper/AuthGuard.php");
+    require_admin('admin_reservations', false, $conn ?? null);
+
     require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
     $resRepo = new ReservationRepository($conn ?? null);
 

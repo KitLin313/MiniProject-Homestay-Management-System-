@@ -1,6 +1,8 @@
 <?php
 date_default_timezone_set('Asia/Kuala_Lumpur');
 require_once(__DIR__ . '/../config/db/database.php');
+require_once(__DIR__ . '/../app/helper/AuthGuard.php');
+require_admin('admin_payments', false, $conn ?? null);
 require_once(__DIR__ . '/../app/repository/PaymentRepository.php');
 
 $paymentRepo = new PaymentRepository($conn ?? null);

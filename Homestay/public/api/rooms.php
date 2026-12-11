@@ -124,6 +124,9 @@ try {
         exit;
     } 
     elseif ($method === 'POST' || $method === 'PUT' || $method === 'DELETE') {
+        require_once(__DIR__ . "/../../app/helper/AuthGuard.php");
+        require_admin('', true);
+
         $input = json_decode(file_get_contents('php://input'), true);
         if (!$input) {
             $input = $_POST;

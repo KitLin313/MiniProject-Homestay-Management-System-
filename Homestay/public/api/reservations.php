@@ -6,19 +6,11 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once(__DIR__ . "/../../config/db/database.php");
+require_once(__DIR__ . "/../../app/helper/AuthGuard.php");
 require_once(__DIR__ . "/../../app/repository/ReservationRepository.php");
 
-// Admin authorization check
-$sessionRole = strtolower(trim((string)($_SESSION['role'] ?? '')));
-if ($sessionRole !== 'admin') {
-    http_response_code(403);
-    echo json_encode([
-        'status' => 'error',
-        'success' => false,
-        'message' => 'Unauthorized: Admin privileges are required.'
-    ], JSON_PRETTY_PRINT);
-    exit;
-}
+// Admin authorization check (session + verified active admin profile in DB)
+require_admin('', true, $conn ?? null);
 
 $repo = new ReservationRepository($conn);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

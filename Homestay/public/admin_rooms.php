@@ -4,16 +4,8 @@ if (session_status() == PHP_SESSION_NONE) {
 }
 
 require_once(__DIR__ . "/../config/db/database.php");
-
-// Set role to admin for the admin room management console
-$_SESSION["role"] = "admin";
-if (empty($_SESSION["name"])) {
-    $_SESSION["name"] = "Admin Supervisor";
-}
-if (empty($_SESSION["email"])) {
-    $_SESSION["email"] = "admin@goldenhomestay.com";
-}
-$_SESSION["log_in"] = true;
+require_once(__DIR__ . "/../app/helper/AuthGuard.php");
+require_admin('admin_rooms', false, $conn ?? null);
 
 $currentPage = "admin_rooms";
 

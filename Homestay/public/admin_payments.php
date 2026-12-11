@@ -3,11 +3,9 @@ date_default_timezone_set('Asia/Kuala_Lumpur');
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-$_SESSION['role'] = 'admin';
-$_SESSION['log_in'] = true;
-$_SESSION['name'] = $_SESSION['name'] ?? 'Admin Supervisor';
-$_SESSION['email'] = $_SESSION['email'] ?? 'admin@goldenhomestay.com';
 require_once(__DIR__ . '/../config/db/database.php');
+require_once(__DIR__ . '/../app/helper/AuthGuard.php');
+require_admin('admin_payments', false, $conn ?? null);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['payment_id'], $_POST['decision'])) {
     $paymentId = trim((string)$_POST['payment_id']);
     $rawDecision = trim((string)$_POST['decision']);
