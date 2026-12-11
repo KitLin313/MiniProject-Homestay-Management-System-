@@ -41,7 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif ($action === 'reject') {
             $repository->rejectLeaveRequest($leaveId, $adminId);
             $_SESSION['admin_mc_flash'] = [
-                'type' => 'info',
+                'type' => 'error',
                 'title' => 'MC Rejected',
                 'message' => "MC-{$leaveId} request has been rejected. The staff member's roster remains unchanged."
             ];

@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['payment_id'], $_POST[
                         'message' => "Refund for {$paymentId} has been approved and recorded as VOID."
                     ]
                     : [
-                        'type' => 'info',
+                        'type' => 'error',
                         'title' => 'Refund Rejected',
                         'message' => "Refund request for {$paymentId} has been rejected. Payment status remains PAID."
                     ];

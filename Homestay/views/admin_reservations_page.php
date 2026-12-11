@@ -1177,11 +1177,11 @@
                     renderDashboardData(result.data);
                 }
                 await showAdminAlert({
-                    icon: isApprove ? 'success' : 'info',
+                    icon: isApprove ? 'success' : 'error',
                     title: isApprove ? 'Date Change Approved' : 'Date Change Rejected',
                     text: result.message || (isApprove ? 'Date change request has been approved.' : 'Date change request has been rejected.'),
                     confirmButtonText: 'OK',
-                    confirmButtonColor: isApprove ? '#16a34a' : '#4f46e5'
+                    confirmButtonColor: isApprove ? '#16a34a' : '#dc2626'
                 });
             } else {
                 buttons.forEach(b => { b.disabled = false; });
