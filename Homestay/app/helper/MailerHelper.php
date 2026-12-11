@@ -54,6 +54,38 @@ class MailerHelper {
     }
 
     /**
+     * Send a one-time temporary password email for a forgot-password request.
+     */
+    public static function sendForgotPasswordTempPassword(string $guestName, string $guestEmail, string $tempPassword): array {
+        $displayName = trim($guestName) !== '' ? trim($guestName) : 'Valued Guest';
+        $cleanEmail = trim($guestEmail);
+        $safeName = htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8');
+        $safeTemp = htmlspecialchars($tempPassword, ENT_QUOTES, 'UTF-8');
+
+        $html = "<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#222;\">"
+            . "<h2 style=\"color:#1b4332;\">Password Reset Request</h2>"
+            . "<p>Hi {$safeName},</p>"
+            . "<p>Use the one-time temporary password below to sign in to your Golden Homestay account. It expires in <strong>15 minutes</strong>:</p>"
+            . "<p style=\"font-size:20px;font-weight:bold;letter-spacing:1px;background:#f4f4f4;padding:12px 16px;border-radius:6px;display:inline-block;\">{$safeTemp}</p>"
+            . "<p>After signing in, please change your password to a new one. If you did not request this, you can ignore this email—your existing password has not been changed.</p>"
+            . "</div>";
+
+        $plain = "Hi {$displayName},\n\n"
+            . "Use this one-time temporary password to sign in to Golden Homestay (expires in 15 minutes):\n\n"
+            . "{$tempPassword}\n\n"
+            . "After signing in, please change your password. If you did not request this, ignore this email.\n";
+
+        return self::sendEmail(
+            $cleanEmail,
+            $displayName,
+            'Your Temporary Login Password | Golden Homestay',
+            $html,
+            $plain,
+            "Temporary password sent to {$cleanEmail}."
+        );
+    }
+
+    /**
      * Send an HTML/plain-text email via configured SMTP settings.
      */
     private static function sendEmail(

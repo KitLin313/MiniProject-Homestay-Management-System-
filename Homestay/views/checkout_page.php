@@ -19,6 +19,12 @@ if (!$isCheckoutAuthed || $checkoutRole !== 'customer') {
     exit;
 }
 
+$mustChangeTempPw = !empty($_SESSION['temp_password_login']);
+if ($mustChangeTempPw && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    http_response_code(403);
+    exit('Please change your temporary password in My Profile before making a reservation.');
+}
+
 $repo = new ReservationRepository($conn);
 $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'], '');
 $custId = $repo->getCustIdByUserId($userId);
@@ -870,6 +876,26 @@ function updateCheckoutDatesAndDuration() {
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof BookingCart !== 'undefined') {
         BookingCart.clear(true);
+    }
+});
+<?php endif; ?>
+<?php if (!empty($mustChangeTempPw)): ?>
+document.addEventListener('DOMContentLoaded', () => {
+    const redirectToProfile = () => {
+        window.location.href = '/Mini_Project/Homestay/public/profile.php';
+    };
+    if (window.Swal) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Password Change Required',
+            text: 'You signed in with a temporary password. Please set a new password in My Profile before making a reservation.',
+            confirmButtonText: 'Go to My Profile',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+        }).then(redirectToProfile);
+    } else {
+        alert('You signed in with a temporary password. Please set a new password in My Profile before making a reservation.');
+        redirectToProfile();
     }
 });
 <?php endif; ?>

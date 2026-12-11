@@ -143,6 +143,11 @@ include(__DIR__ . "/layouts/header.php");
                                 <i class="far fa-eye"></i>
                             </button>
                         </div>
+                        <div style="text-align: right; margin-top: 6px;">
+                            <button type="button" class="auth_text_link" id="btn_forgot_password" onclick="requestForgotPassword()" style="font-size: 13px;">
+                                Forgot Password?
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" id="btn_auth_submit" class="btn_auth_primary">
@@ -841,6 +846,7 @@ include(__DIR__ . "/layouts/header.php");
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/js/intlTelInputWithUtils.min.js"></script>
 <script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     const GOOGLE_CLIENT_ID = <?= json_encode($googleClientId) ?>;
     const AUTH_PAGE_REDIRECT = <?= json_encode($safeRedirect) ?>;
@@ -1062,6 +1068,20 @@ include(__DIR__ . "/layouts/header.php");
             });
         }
 
+        if (userData && userData.must_change_password && window.Swal) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Temporary Password Used',
+                text: 'You signed in with a temporary password. Enter your temporary password in the Current Password field (or leave it as prompted) to set a new password in My Profile.',
+                confirmButtonText: 'Go to My Profile',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            }).then(() => {
+                window.location.href = dest.url;
+            });
+            return;
+        }
+
         const redirectDelay = (userData && userData.profile_setup_required) ? 2000 : 1450;
         setTimeout(() => {
             window.location.href = dest.url;
@@ -1242,6 +1262,55 @@ include(__DIR__ . "/layouts/header.php");
             if (submitBtn) submitBtn.disabled = false;
             if (submitLabel) submitLabel.textContent = 'Sign In & Continue';
             showAuthError('Authentication request failed. Please retry.');
+        });
+    }
+
+    function requestForgotPassword() {
+        clearAuthAlerts();
+        const email = (document.getElementById('auth_email')?.value || '').trim();
+        if (!email) {
+            showAuthError('Please enter your email address above first, then click Forgot Password.');
+            document.getElementById('auth_email')?.focus();
+            return;
+        }
+
+        const btn = document.getElementById('btn_forgot_password');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+        }
+
+        fetch('/Mini_Project/Homestay/public/api/auth.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'forgot_password', email: email })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Forgot Password?';
+            }
+            if (data.status === 'success') {
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Temporary Password Sent',
+                        text: data.message || 'Temporary password sent to your email.'
+                    });
+                } else {
+                    alert(data.message || 'Temporary password sent to your email.');
+                }
+            } else {
+                showAuthError(data.message || 'Could not send temporary password.');
+            }
+        })
+        .catch(() => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Forgot Password?';
+            }
+            showAuthError('Failed to send forgot password request. Please retry.');
         });
     }
 

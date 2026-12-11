@@ -11,6 +11,7 @@ require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
 require_once(__DIR__ . "/../../app/helper/EnvHelper.php");
 require_once(__DIR__ . "/../../app/helper/MailerHelper.php");
+require_once(__DIR__ . "/../../app/helper/TempPasswordHelper.php");
 
 /**
  * Send a clean JSON response, discarding any stray warnings or HTML echoed during includes.
@@ -440,6 +441,50 @@ try {
     }
 
     // 3. Standard Login via Email & Password
+    if ($action === 'forgot_password') {
+        $email = trim((string)($input['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            sendAuthJson(['status' => 'error', 'message' => 'Please enter a valid email address.'], 400);
+        }
+
+        $stmt = $conn->prepare("SELECT user_id, name, email, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$user) {
+            sendAuthJson(['status' => 'error', 'message' => 'No account found with this email address.'], 404);
+        }
+
+        if ((int)$user['status'] !== 1) {
+            sendAuthJson(['status' => 'error', 'message' => 'This account has been deactivated or suspended.'], 403);
+        }
+
+        $tempPassword = generateSecureTemporaryPassword(12);
+        if (!TempPasswordHelper::store((string)$user['email'], $tempPassword, 900)) {
+            sendAuthJson(['status' => 'error', 'message' => 'Could not generate temporary password. Please try again.'], 500);
+        }
+
+        $mailResult = MailerHelper::sendForgotPasswordTempPassword(
+            (string)$user['name'],
+            (string)$user['email'],
+            $tempPassword
+        );
+
+        if (empty($mailResult['success'])) {
+            sendAuthJson([
+                'status' => 'error',
+                'message' => $mailResult['message'] ?? 'Failed to send temporary password email.'
+            ], 500);
+        }
+
+        sendAuthJson([
+            'status' => 'success',
+            'message' => "A temporary password has been sent to {$user['email']}. It expires in 15 minutes."
+        ]);
+    }
+
     if ($action === 'login') {
         $email = trim((string)($input['email'] ?? ''));
         $password = (string)($input['password'] ?? '');
@@ -474,6 +519,18 @@ try {
         }
 
         $passwordValid = verifyUserPassword($password, (string)($user['password'] ?? ''));
+        $usedTempPassword = false;
+
+        if (!$passwordValid) {
+            $usedTempPassword = TempPasswordHelper::verifyAndConsume((string)$user['email'], $password);
+            if ($usedTempPassword) {
+                $passwordValid = true;
+                $user['must_change_password'] = 1;
+                $_SESSION['temp_password_login'] = true;
+            }
+        } else {
+            unset($_SESSION['temp_password_login']);
+        }
 
         if (!$passwordValid) {
             http_response_code(401);
@@ -794,8 +851,9 @@ try {
         $currentPassword = (string)($input['current_password'] ?? '');
         $newPassword = (string)($input['new_password'] ?? '');
         $confirmPassword = (string)($input['confirm_password'] ?? '');
+        $isTempPasswordSession = !empty($_SESSION['temp_password_login']);
 
-        if ($currentPassword === '' || $newPassword === '' || $confirmPassword === '') {
+        if ((!$isTempPasswordSession && $currentPassword === '') || $newPassword === '' || $confirmPassword === '') {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'Please fill in all password fields.']);
             exit;
@@ -814,12 +872,13 @@ try {
         }
 
         $stored = (string)($row['password'] ?? '');
-        $currentValid = verifyUserPassword($currentPassword, $stored);
+        $currentValid = $isTempPasswordSession || verifyUserPassword($currentPassword, $stored);
         if (!$currentValid) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Current password is incorrect.']);
             exit;
         }
+        unset($_SESSION['temp_password_login']);
 
         if (!empty($row['must_change_password']) && verifyUserPassword($newPassword, $stored)) {
             http_response_code(400);
