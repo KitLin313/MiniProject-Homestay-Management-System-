@@ -210,6 +210,86 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
     }
 }
 
+// Handle Customer Maintenance Ticket Deletion (Only allowed while status is PENDING)
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_defect') {
+    $maintId = trim((string)($_POST['maintenance_id'] ?? ''));
+    if ($maintId === '') {
+        $actionMessage = "Missing maintenance ticket identifier.";
+        $actionMessageType = 'danger';
+        $actionAlertPopup = [
+            'type' => 'error',
+            'title' => 'Cannot Delete Ticket',
+            'message' => $actionMessage,
+        ];
+    } else {
+        $conn->begin_transaction();
+        try {
+            $stmtCheck = $conn->prepare("SELECT maintenance_id, title, status FROM maintenance WHERE maintenance_id = ? AND cust_id = ? LIMIT 1 FOR UPDATE");
+            if (!$stmtCheck) {
+                throw new Exception($conn->error);
+            }
+            $stmtCheck->bind_param("ss", $maintId, $custId);
+            $stmtCheck->execute();
+            $maintRow = $stmtCheck->get_result()->fetch_assoc();
+            $stmtCheck->close();
+
+            if (!$maintRow) {
+                $conn->rollback();
+                $actionMessage = "Maintenance ticket #{$maintId} was not found under your account.";
+                $actionMessageType = 'danger';
+                $actionAlertPopup = [
+                    'type' => 'error',
+                    'title' => 'Ticket Not Found',
+                    'message' => $actionMessage,
+                ];
+            } else {
+                $maintStatusNorm = strtoupper(trim((string)($maintRow['status'] ?? '')));
+                if ($maintStatusNorm !== 'PENDING') {
+                    $conn->rollback();
+                    $actionMessage = "Maintenance ticket #{$maintId} cannot be deleted because its status is already " . ucwords(strtolower($maintStatusNorm)) . ". Only Pending tickets can be deleted.";
+                    $actionMessageType = 'danger';
+                    $actionAlertPopup = [
+                        'type' => 'error',
+                        'title' => 'Cannot Delete Ticket',
+                        'message' => $actionMessage,
+                    ];
+                } else {
+                    $stmtDel = $conn->prepare("DELETE FROM maintenance WHERE maintenance_id = ? AND cust_id = ? AND UPPER(TRIM(status)) = 'PENDING' LIMIT 1");
+                    if (!$stmtDel) {
+                        throw new Exception($conn->error);
+                    }
+                    $stmtDel->bind_param("ss", $maintId, $custId);
+                    if (!$stmtDel->execute() || $stmtDel->affected_rows !== 1) {
+                        throw new Exception($stmtDel->error ?: 'Unable to delete pending ticket.');
+                    }
+                    $stmtDel->close();
+                    $conn->commit();
+
+                    $deletedTitle = trim((string)($maintRow['title'] ?? ''));
+                    $actionMessage = $deletedTitle !== ''
+                        ? "Pending maintenance ticket #{$maintId} (\"{$deletedTitle}\") has been deleted."
+                        : "Pending maintenance ticket #{$maintId} has been deleted.";
+                    $actionMessageType = 'success';
+                    $actionAlertPopup = [
+                        'type' => 'success',
+                        'title' => 'Maintenance Ticket Deleted',
+                        'message' => $actionMessage,
+                    ];
+                }
+            }
+        } catch (Exception $e) {
+            $conn->rollback();
+            $actionMessage = "Could not delete maintenance ticket: " . $e->getMessage();
+            $actionMessageType = 'danger';
+            $actionAlertPopup = [
+                'type' => 'error',
+                'title' => 'Delete Failed',
+                'message' => $actionMessage,
+            ];
+        }
+    }
+}
+
 // Fetch all reservations for this customer, displaying them until the check-out date has passed (check_out_date >= today)
 $todayRow = $conn->query("SELECT CURDATE() AS today_date");
 $todayDate = ($todayRow && ($rToday = $todayRow->fetch_assoc())) ? trim((string)$rToday['today_date']) : date('Y-m-d');
@@ -866,6 +946,20 @@ include(__DIR__ . "/layouts/header.php");
                                     <span><i class="fas fa-clock"></i> Reported: <?= date('d M Y', strtotime($ticket['reported_date'])) ?></span>
                                     <span><strong>Room:</strong> <?= htmlspecialchars($ticket['room_name'] ?? 'Room ' . $ticket['room_id']) ?></span>
                                 </div>
+                                <?php if ($tStatusNorm === 'PENDING'): ?>
+                                    <div class="ticket-actions-bar">
+                                        <span class="ticket-pending-hint">#<?= htmlspecialchars($ticket['maintenance_id']) ?> &bull; Pending review</span>
+                                        <form method="POST" action="/Mini_Project/Homestay/public/resident.php" class="js-delete-ticket-form"
+                                              data-ticket-id="<?= htmlspecialchars($ticket['maintenance_id'], ENT_QUOTES) ?>"
+                                              data-ticket-title="<?= htmlspecialchars($ticket['title'], ENT_QUOTES) ?>">
+                                            <input type="hidden" name="action" value="delete_defect">
+                                            <input type="hidden" name="maintenance_id" value="<?= htmlspecialchars($ticket['maintenance_id'], ENT_QUOTES) ?>">
+                                            <button type="submit" class="btn-outline-danger-custom ticket-delete-btn">
+                                                <i class="fas fa-trash-can"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                         <div id="ticketFilterEmpty" class="ticket-empty-filter" style="display: none;"></div>
@@ -1098,7 +1192,7 @@ include(__DIR__ . "/layouts/header.php");
                             <option value="Low">Low</option>
                             <option value="Medium" selected>Medium</option>
                             <option value="High">High</option>
-                            <option value="Urgent">Urgent (Safety)</option>
+                            <option value="Urgent">Urgent</option>
                         </select>
                     </div>
                 </div>
@@ -1168,6 +1262,11 @@ function showResidentAlert(options) {
     if (window.Swal) {
         return Swal.fire(options);
     }
+    if (options && options.showCancelButton) {
+        return Promise.resolve({
+            isConfirmed: window.confirm(`${(options && options.title) || 'Confirm'}\n${(options && options.text) || ''}`)
+        });
+    }
     window.alert(`${(options && options.title) || 'Notice'}\n${(options && options.text) || ''}`);
     return Promise.resolve({ isConfirmed: true });
 }
@@ -1215,6 +1314,38 @@ if (residentActionPopup && residentActionPopup.message) {
         confirmButtonColor: popupColorMap[popupIcon] || '#4f46e5'
     });
 }
+
+document.querySelectorAll('.js-delete-ticket-form').forEach(form => {
+    form.addEventListener('submit', async event => {
+        if (form.dataset.confirmed === '1') {
+            return;
+        }
+        event.preventDefault();
+        const ticketId = form.dataset.ticketId || '';
+        const ticketTitle = form.dataset.ticketTitle || 'this ticket';
+
+        const confirmResult = await showResidentAlert({
+            icon: 'warning',
+            title: 'Delete Maintenance Ticket?',
+            text: `Delete pending ticket #${ticketId} ("${ticketTitle}")? This action cannot be undone.`,
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            reverseButtons: true
+        });
+
+        if (!confirmResult || !confirmResult.isConfirmed) {
+            return;
+        }
+
+        form.dataset.confirmed = '1';
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        form.submit();
+    });
+});
 
 function formatLocalYmdDate(dateObj) {
     const y = dateObj.getFullYear();
