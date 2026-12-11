@@ -935,9 +935,16 @@ include(__DIR__ . "/layouts/header.php");
         if (panel) panel.style.display = 'none';
     }
 
-    function resolvePostLoginDestination(userRole) {
+    function resolvePostLoginDestination(userRole, userData = null) {
         const normalizedRole = String(userRole || 'customer').toLowerCase();
         const urlParams = new URLSearchParams(window.location.search);
+
+        if (normalizedRole === 'customer' && userData && userData.profile_setup_required) {
+            return {
+                label: 'My Profile',
+                url: '/Mini_Project/Homestay/public/profile.php?setup_required=1'
+            };
+        }
 
         if (normalizedRole === 'customer') {
             try {
@@ -1034,9 +1041,15 @@ include(__DIR__ . "/layouts/header.php");
             userLabel.textContent = `${userData.name} (${roleText})`;
         }
 
-        const dest = resolvePostLoginDestination(window.USER_ROLE);
+        const dest = resolvePostLoginDestination(window.USER_ROLE, userData);
         if (redirectLabel) {
-            redirectLabel.textContent = `Access granted. Redirecting to ${dest.label}...`;
+            if (window.USER_ROLE === 'customer' && userData && userData.profile_setup_required) {
+                redirectLabel.textContent = userData.missing_phone && userData.must_change_password
+                    ? 'Temporary password emailed. Redirecting to My Profile to set phone & password...'
+                    : 'Redirecting to My Profile to complete required booking setup...';
+            } else {
+                redirectLabel.textContent = `Access granted. Redirecting to ${dest.label}...`;
+            }
         }
 
         if (progressBar) {
@@ -1048,9 +1061,10 @@ include(__DIR__ . "/layouts/header.php");
             });
         }
 
+        const redirectDelay = (userData && userData.profile_setup_required) ? 2000 : 1450;
         setTimeout(() => {
             window.location.href = dest.url;
-        }, 1450);
+        }, redirectDelay);
     }
 
     function showRegisterSuccessPopup(regUser) {

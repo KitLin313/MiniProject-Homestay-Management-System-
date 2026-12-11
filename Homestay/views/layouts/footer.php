@@ -38,7 +38,7 @@
 
 <?php include(__DIR__ . "/cart_drawer.php"); ?>
 
-<script src="/Mini_Project/Homestay/public/assest/js/cart.js?v=2"></script>
+<script src="/Mini_Project/Homestay/public/assest/js/cart.js?v=3"></script>
 
 <?php include(__DIR__ . "/auth_modal.php"); ?>
 

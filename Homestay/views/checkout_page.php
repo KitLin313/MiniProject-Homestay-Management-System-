@@ -131,10 +131,10 @@ if (empty($selectedRooms)) {
 $serviceTax = round($subtotal * 0.06, 2);
 $grandTotal = round($subtotal + $serviceTax, 2);
 
-$guestName = $customer['name'] ?? ($_SESSION['name'] ?? 'Alex Tan Wei Sheng');
-$guestEmail = $customer['email'] ?? ($_SESSION['email'] ?? 'alex.tan@gmail.com');
-$guestPhone = $customer['phone_num'] ?? '+60 12-987 6543';
-$guestAddress = $customer['address'] ?? '12 Jalan Universiti 3, Taman Mewah, 43000 Kajang, Selangor';
+$guestName = $customer['name'] ?? ($_SESSION['name'] ?? 'Guest');
+$guestEmail = $customer['email'] ?? ($_SESSION['email'] ?? '');
+$guestPhone = trim((string)($customer['phone_num'] ?? '')) !== '' ? $customer['phone_num'] : 'Not set';
+$guestAddress = $customer['address'] ?? 'Golden Homestay Guest, Malaysia';
 
 include(__DIR__ . "/layouts/head.php");
 include(__DIR__ . "/layouts/header.php");

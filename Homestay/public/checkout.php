@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once(__DIR__ . "/../config/db/database.php");
+require_once(__DIR__ . "/../app/helper/SchemaHelper.php");
 
 $isCheckoutPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $isLoggedIn = !empty($_SESSION["log_in"]) && $_SESSION["log_in"] === true;
@@ -25,6 +26,18 @@ if (!$isLoggedIn || empty($_SESSION["user_id"])) {
     $queryString = $_SERVER['QUERY_STRING'] ?? '';
     $redirectUrl = '/Mini_Project/Homestay/public/login.php?target=checkout' . ($queryString ? '&' . $queryString : '');
     header("Location: " . $redirectUrl);
+    exit;
+}
+
+// Ensure customer has updated both phone number and temporary password before booking
+$normalizedCheckoutUserId = SchemaHelper::normalizeUserId($_SESSION['user_id'], '');
+$checkoutSetupStatus = ($conn instanceof mysqli)
+    ? SchemaHelper::getReservationSetupStatus($conn, $normalizedCheckoutUserId)
+    : ['ready' => true];
+if (empty($checkoutSetupStatus['ready'])) {
+    unset($_SESSION['checkout_access']);
+    $_SESSION['profile_setup_notice'] = $checkoutSetupStatus;
+    header("Location: /Mini_Project/Homestay/public/profile.php?setup_required=1");
     exit;
 }
 

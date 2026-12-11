@@ -1004,6 +1004,9 @@
             });
             return;
         }
+        if (typeof window.ensureCustomerBookingReady === 'function' && !window.ensureCustomerBookingReady()) {
+            return;
+        }
         window.location.href = `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(roomId)}&check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}&nights=${encodeURIComponent(nights)}`;
     }
 

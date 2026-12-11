@@ -1000,6 +1000,10 @@
             });
             return;
         }
+        if (typeof window.ensureCustomerBookingReady === 'function' && !window.ensureCustomerBookingReady()) {
+            closeModal('Room_reserve_modal');
+            return;
+        }
         showToast('Proceeding directly to payment checkout...', 'info');
         setTimeout(() => {
             window.location.href = `/Mini_Project/Homestay/public/checkout.php?room_id=${encodeURIComponent(state.roomId)}&code=${encodeURIComponent(state.suiteCode)}&name=${encodeURIComponent(state.name)}&price=${state.rate}&check_in=${state.checkIn}&check_out=${state.checkOut}&nights=${state.nights}`;

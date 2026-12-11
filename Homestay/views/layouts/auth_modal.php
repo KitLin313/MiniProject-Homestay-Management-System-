@@ -4,11 +4,61 @@
         ? strtolower(trim((string)($_SESSION["role"] ?? "customer")))
         : "guest";
     $canMakeReservation = !$isUserLoggedIn || $currentRole === "customer";
+
+    $customerSetupStatus = [
+        'ready' => true,
+        'missing_phone' => false,
+        'must_change_password' => false,
+        'title' => '',
+        'message' => ''
+    ];
+    if ($isUserLoggedIn && $currentRole === "customer" && !empty($_SESSION["user_id"])) {
+        require_once(__DIR__ . "/../../config/db/database.php");
+        require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
+        $setupUserId = SchemaHelper::normalizeUserId($_SESSION["user_id"], '');
+        if (isset($conn) && $conn instanceof mysqli && $setupUserId !== '') {
+            $customerSetupStatus = SchemaHelper::getReservationSetupStatus($conn, $setupUserId);
+        }
+    }
+    $pagesWithSwalLoaded = ['checkout', 'resident', 'admin_reservations', 'admin_payments', 'admin_mc', 'profile'];
+    $needsSwalInFooter = empty($customerSetupStatus['ready']) && !in_array((string)($currentPage ?? ''), $pagesWithSwalLoaded, true);
 ?>
+<?php if ($needsSwalInFooter): ?>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
+<?php endif; ?>
 <script>
     window.IS_LOGGED_IN = <?= json_encode($isUserLoggedIn) ?>;
     window.USER_ROLE = <?= json_encode($currentRole) ?>;
     window.CAN_MAKE_RESERVATION = <?= json_encode($canMakeReservation) ?>;
+    window.CUSTOMER_SETUP_STATUS = <?= json_encode($customerSetupStatus) ?>;
+
+    window.ensureCustomerBookingReady = function () {
+        const st = window.CUSTOMER_SETUP_STATUS || { ready: true };
+        if (!window.IS_LOGGED_IN || String(window.USER_ROLE || '').toLowerCase() !== 'customer' || st.ready) {
+            return true;
+        }
+        const profileUrl = '/Mini_Project/Homestay/public/profile.php?setup_required=1';
+        if (window.Swal) {
+            Swal.fire({
+                icon: 'warning',
+                title: st.title || 'Complete Account Setup First',
+                text: st.message || 'Before making a reservation, please update your phone number and change your temporary password in My Profile.',
+                showCancelButton: true,
+                confirmButtonText: 'Go to My Profile',
+                cancelButtonText: 'Later',
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#64748b',
+                reverseButtons: true
+            }).then(result => {
+                if (result && result.isConfirmed) {
+                    window.location.href = profileUrl;
+                }
+            });
+        } else if (window.confirm(`${st.title || 'Complete Account Setup First'}\n\n${st.message || 'Please update your phone number and temporary password in My Profile before booking.'}\n\nOpen My Profile now?`)) {
+            window.location.href = profileUrl;
+        }
+        return false;
+    };
 
     /**
      * Redirect guests to the dedicated Sign In page instead of opening a pop-up modal.
@@ -51,6 +101,9 @@
 
             if (String(window.USER_ROLE || '').toLowerCase() !== 'customer') return;
             if (!action || !action.nextAction) return;
+            if ((action.nextAction === 'reserve_modal' || action.nextAction === 'cart_checkout') && !window.ensureCustomerBookingReady()) {
+                return;
+            }
 
             if (action.nextAction === 'reserve_modal' && typeof openReserveModal === 'function') {
                 openReserveModal(action.roomId, action.code, action.name, action.price);

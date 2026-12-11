@@ -61,6 +61,19 @@ try {
         exit;
     }
 
+    $setupStatus = SchemaHelper::getReservationSetupStatus($conn, $userId);
+    if (empty($setupStatus['ready'])) {
+        http_response_code(403);
+        echo json_encode([
+            'success' => false,
+            'code' => 'PROFILE_INCOMPLETE',
+            'title' => $setupStatus['title'],
+            'message' => $setupStatus['message'],
+            'redirect_url' => '/Mini_Project/Homestay/public/profile.php?setup_required=1'
+        ]);
+        exit;
+    }
+
     $custId = $repo->getCustIdByUserId($userId);
 
     $rawRooms = $input['room_ids'] ?? ($input['room_id'] ?? null);

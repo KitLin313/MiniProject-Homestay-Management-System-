@@ -92,7 +92,7 @@ class ReservationRepository {
         }
 
         $stmtCust = $this->conn->prepare("
-            SELECT c.cust_id, u.role, u.status
+            SELECT c.cust_id, u.role, u.status, u.phone_num, u.must_change_password
             FROM customer c
             JOIN users u ON u.user_id = c.user_id
             WHERE c.cust_id = ?
@@ -114,6 +114,18 @@ class ReservationRepository {
         }
         if (empty($custRow['status'])) {
             return ['success' => false, 'message' => 'Customer account is inactive and cannot make reservations.'];
+        }
+
+        $setupStatus = SchemaHelper::evaluateReservationSetup(
+            $custRow['phone_num'] ?? null,
+            $custRow['must_change_password'] ?? 0
+        );
+        if (empty($setupStatus['ready'])) {
+            return [
+                'success' => false,
+                'code' => 'PROFILE_INCOMPLETE',
+                'message' => $setupStatus['message']
+            ];
         }
 
         $rooms = is_array($roomIds) ? $roomIds : [$roomIds];

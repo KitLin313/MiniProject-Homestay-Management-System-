@@ -326,4 +326,89 @@ class SchemaHelper {
             . '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="currentColor" fill-opacity="0.2"/>'
             . '</svg>';
     }
+
+    /**
+     * Evaluate whether a customer has completed both phone number and password changes required before booking.
+     *
+     * @return array{ready: bool, missing_phone: bool, must_change_password: bool, title: string, message: string}
+     */
+    public static function evaluateReservationSetup(?string $phoneNum, $mustChangePassword): array {
+        $missingPhone = trim((string)$phoneNum) === '';
+        $needsPwChange = (bool)(int)$mustChangePassword;
+
+        if ($missingPhone && $needsPwChange) {
+            return [
+                'ready' => false,
+                'missing_phone' => true,
+                'must_change_password' => true,
+                'title' => 'Complete Account Setup First',
+                'message' => 'Before making a reservation, please update your Contact Phone Number and change your temporary password (sent to your email) in My Profile.'
+            ];
+        }
+        if ($missingPhone) {
+            return [
+                'ready' => false,
+                'missing_phone' => true,
+                'must_change_password' => false,
+                'title' => 'Phone Number Required',
+                'message' => 'Before making a reservation, please add your Contact Phone Number in My Profile.'
+            ];
+        }
+        if ($needsPwChange) {
+            return [
+                'ready' => false,
+                'missing_phone' => false,
+                'must_change_password' => true,
+                'title' => 'Password Update Required',
+                'message' => 'Before making a reservation, please change your temporary password (sent to your email) in My Profile.'
+            ];
+        }
+
+        return [
+            'ready' => true,
+            'missing_phone' => false,
+            'must_change_password' => false,
+            'title' => '',
+            'message' => ''
+        ];
+    }
+
+    /**
+     * Load a user's live reservation setup readiness (phone_num & must_change_password) from the database.
+     *
+     * @return array{ready: bool, missing_phone: bool, must_change_password: bool, title: string, message: string}
+     */
+    public static function getReservationSetupStatus(mysqli $conn, string $userId): array {
+        $uid = trim($userId);
+        if ($uid === '') {
+            return [
+                'ready' => false,
+                'missing_phone' => true,
+                'must_change_password' => false,
+                'title' => 'Account Verification Required',
+                'message' => 'Please sign in again before making a reservation.'
+            ];
+        }
+
+        $stmt = $conn->prepare("SELECT phone_num, must_change_password FROM users WHERE user_id = ? LIMIT 1");
+        if (!$stmt) {
+            return self::evaluateReservationSetup('', 0);
+        }
+        $stmt->bind_param("s", $uid);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$row) {
+            return [
+                'ready' => false,
+                'missing_phone' => true,
+                'must_change_password' => false,
+                'title' => 'Account Not Found',
+                'message' => 'Your user profile could not be verified. Please sign in again.'
+            ];
+        }
+
+        return self::evaluateReservationSetup($row['phone_num'] ?? null, $row['must_change_password'] ?? 0);
+    }
 }

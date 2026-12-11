@@ -10,7 +10,7 @@ $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
 $role = strtolower(trim((string)($_SESSION['role'] ?? 'customer')));
 
 // Fetch user row
-$stmtUser = $conn->prepare("SELECT user_id, role, name, email, phone_num FROM users WHERE user_id = ? LIMIT 1");
+$stmtUser = $conn->prepare("SELECT user_id, role, name, email, phone_num, must_change_password FROM users WHERE user_id = ? LIMIT 1");
 $stmtUser->bind_param("s", $userId);
 $stmtUser->execute();
 $userRow = $stmtUser->get_result()->fetch_assoc();
@@ -19,6 +19,10 @@ $stmtUser->close();
 $userName = $userRow['name'] ?? ($_SESSION['name'] ?? 'Guest');
 $userEmail = $userRow['email'] ?? ($_SESSION['email'] ?? '');
 $userPhone = $userRow['phone_num'] ?? '';
+$mustChangePassword = !empty($userRow['must_change_password']);
+$setupStatus = SchemaHelper::evaluateReservationSetup($userPhone, $mustChangePassword);
+$setupRedirectNotice = $_SESSION['profile_setup_notice'] ?? null;
+unset($_SESSION['profile_setup_notice']);
 
 // Initials for avatar
 $nameParts = array_values(array_filter(explode(" ", trim($userName))));
@@ -85,6 +89,52 @@ include(__DIR__ . "/layouts/header.php");
              RIGHT COLUMN: Personal Details, Update Password, Delete Account
              =============================================================== -->
         <section>
+            <?php if (!$setupStatus['ready']): ?>
+            <div class="profile_card" id="profile_setup_checklist" style="background: linear-gradient(135deg, #fffbeb 0%, #fef9c3 100%); border: 1.5px solid #f59e0b;">
+                <div class="profile_card_header" style="margin-bottom: 8px;">
+                    <h2 class="profile_card_title" style="color: #92400e;">
+                        <i class="fas fa-shield-halved" style="color: #d97706;"></i>
+                        <span id="setup_checklist_heading">Complete Account Setup Before Booking</span>
+                    </h2>
+                    <span class="profile_card_tag" id="setup_checklist_tag" style="background: #f59e0b; color: #0f172a;">Action Required</span>
+                </div>
+                <p id="setup_checklist_desc" style="margin: 0 0 14px; font-size: 0.88rem; color: #78350f; line-height: 1.5;">
+                    Before making a homestay reservation, please complete both required updates below:
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                    <div id="setup_step_phone" style="background: #ffffff; border: 1px solid <?= $setupStatus['missing_phone'] ? '#fcd34d' : '#86efac' ?>; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="font-size: 0.84rem; font-weight: 700; color: #0f172a;">
+                            <i class="fas fa-phone" style="color: #2563eb; margin-right: 6px;"></i>1. Contact Phone Number
+                        </div>
+                        <span id="setup_step_phone_badge" style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 9999px; <?= $setupStatus['missing_phone'] ? 'background: #fef3c7; color: #92400e;' : 'background: #dcfce7; color: #166534;' ?>">
+                            <?= $setupStatus['missing_phone'] ? 'Required' : 'Completed' ?>
+                        </span>
+                    </div>
+                    <div id="setup_step_pw" style="background: #ffffff; border: 1px solid <?= $setupStatus['must_change_password'] ? '#fcd34d' : '#86efac' ?>; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="font-size: 0.84rem; font-weight: 700; color: #0f172a;">
+                            <i class="fas fa-key" style="color: #d97706; margin-right: 6px;"></i>2. Change Temp Password
+                        </div>
+                        <span id="setup_step_pw_badge" style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 9999px; <?= $setupStatus['must_change_password'] ? 'background: #fef3c7; color: #92400e;' : 'background: #dcfce7; color: #166534;' ?>">
+                            <?= $setupStatus['must_change_password'] ? 'Required' : 'Completed' ?>
+                        </span>
+                    </div>
+                </div>
+                <?php if ($setupStatus['must_change_password']): ?>
+                <div id="setup_resend_row" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: #78350f;">
+                    <span>Check <strong><?= htmlspecialchars($userEmail) ?></strong> for your temporary password and enter it in <em>Current Password</em> below.</span>
+                    <button type="button" id="btn_resend_temp_pw" class="btn_profile_secondary" style="padding: 6px 12px; font-size: 0.78rem;" onclick="resendTempPasswordEmail(this)">
+                        <i class="fas fa-envelope"></i> Resend Temp Password
+                    </button>
+                </div>
+                <?php endif; ?>
+                <div id="setup_complete_actions" style="display: none; margin-top: 10px;">
+                    <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn_profile_primary" style="display: inline-flex; text-decoration: none;">
+                        <i class="fas fa-bed"></i> Browse Suites &amp; Book Now
+                    </a>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <!-- Card 1: Personal Details -->
             <div class="profile_card">
                 <div class="profile_card_header">
@@ -173,6 +223,13 @@ include(__DIR__ . "/layouts/header.php");
                 </p>
 
                 <div id="profile_password_feedback" class="profile_feedback" role="status"></div>
+
+                <?php if ($setupStatus['must_change_password']): ?>
+                <div id="temp_pw_hint_banner" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #1e40af; margin-bottom: 14px;">
+                    <i class="fas fa-envelope-open-text" style="margin-right: 6px;"></i>
+                    Enter the temporary password sent to <strong><?= htmlspecialchars($userEmail) ?></strong> as your <strong>Current Password</strong> below to activate your personal password.
+                </div>
+                <?php endif; ?>
 
                 <form id="profile_password_form" onsubmit="submitPasswordUpdate(event)" novalidate>
                     <div class="profile_field_group">
@@ -278,10 +335,14 @@ include(__DIR__ . "/layouts/header.php");
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/js/intlTelInputWithUtils.min.js"></script>
 <script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=2"></script>
 <script>
 let profilePhoneInput = null;
+let wasBookingReadyInitially = <?= json_encode((bool)$setupStatus['ready']) ?>;
+const setupRedirectNotice = <?= json_encode($setupRedirectNotice, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+
 document.addEventListener('DOMContentLoaded', () => {
     const profPhoneEl = document.getElementById('prof_phone');
     if (profPhoneEl && window.HomestayPhoneInput) {
@@ -290,7 +351,134 @@ document.addEventListener('DOMContentLoaded', () => {
             hintEl: document.getElementById('prof_phone_hint')
         });
     }
+
+    if (setupRedirectNotice && setupRedirectNotice.message && window.Swal) {
+        Swal.fire({
+            icon: 'warning',
+            title: setupRedirectNotice.title || 'Complete Account Setup First',
+            text: setupRedirectNotice.message,
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#4f46e5'
+        });
+    }
 });
+
+function updateBookingSetupChecklist(bookingSetup) {
+    if (!bookingSetup) return;
+    const prevReady = window.CUSTOMER_SETUP_STATUS ? Boolean(window.CUSTOMER_SETUP_STATUS.ready) : wasBookingReadyInitially;
+    window.CUSTOMER_SETUP_STATUS = Object.assign({}, window.CUSTOMER_SETUP_STATUS || {}, bookingSetup);
+
+    const phoneStep = document.getElementById('setup_step_phone');
+    const phoneBadge = document.getElementById('setup_step_phone_badge');
+    const pwStep = document.getElementById('setup_step_pw');
+    const pwBadge = document.getElementById('setup_step_pw_badge');
+    const resendRow = document.getElementById('setup_resend_row');
+    const tempHint = document.getElementById('temp_pw_hint_banner');
+
+    if (phoneStep && phoneBadge) {
+        const miss = Boolean(bookingSetup.missing_phone);
+        phoneStep.style.borderColor = miss ? '#fcd34d' : '#86efac';
+        phoneBadge.style.background = miss ? '#fef3c7' : '#dcfce7';
+        phoneBadge.style.color = miss ? '#92400e' : '#166534';
+        phoneBadge.textContent = miss ? 'Required' : 'Completed';
+    }
+    if (pwStep && pwBadge) {
+        const needPw = Boolean(bookingSetup.must_change_password);
+        pwStep.style.borderColor = needPw ? '#fcd34d' : '#86efac';
+        pwBadge.style.background = needPw ? '#fef3c7' : '#dcfce7';
+        pwBadge.style.color = needPw ? '#92400e' : '#166534';
+        pwBadge.textContent = needPw ? 'Required' : 'Completed';
+        if (!needPw && resendRow) resendRow.style.display = 'none';
+        if (!needPw && tempHint) tempHint.style.display = 'none';
+    }
+
+    if (bookingSetup.ready) {
+        const card = document.getElementById('profile_setup_checklist');
+        const heading = document.getElementById('setup_checklist_heading');
+        const tag = document.getElementById('setup_checklist_tag');
+        const desc = document.getElementById('setup_checklist_desc');
+        const completeActions = document.getElementById('setup_complete_actions');
+        if (card) {
+            card.style.background = 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)';
+            card.style.borderColor = '#22c55e';
+        }
+        if (heading) {
+            heading.textContent = 'Account Setup Complete!';
+            heading.style.color = '#166534';
+        }
+        if (tag) {
+            tag.textContent = 'Ready to Book';
+            tag.style.background = '#16a34a';
+            tag.style.color = '#ffffff';
+        }
+        if (desc) {
+            desc.textContent = 'Both your contact phone number and personal password are saved. You can now reserve suites.';
+            desc.style.color = '#166534';
+        }
+        if (completeActions) completeActions.style.display = 'block';
+
+        if (!prevReady && window.Swal) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Account Setup Complete!',
+                text: 'Your contact phone number and personal password are saved. You can now proceed to book rooms.',
+                showCancelButton: true,
+                confirmButtonText: 'Browse Suites',
+                cancelButtonText: 'Stay Here',
+                confirmButtonColor: '#16a34a',
+                cancelButtonColor: '#64748b',
+                reverseButtons: true
+            }).then(res => {
+                if (res && res.isConfirmed) {
+                    window.location.href = '/Mini_Project/Homestay/public/index.php?page=rooms';
+                }
+            });
+        }
+        wasBookingReadyInitially = true;
+    }
+}
+
+function resendTempPasswordEmail(btnEl) {
+    if (btnEl) btnEl.disabled = true;
+    fetch('/Mini_Project/Homestay/public/api/auth.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resend_temp_password' })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (btnEl) btnEl.disabled = false;
+        if (data.status === 'success') {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Temporary Password Sent',
+                    text: data.message || 'Check your inbox for the temporary password.',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#16a34a'
+                });
+            } else {
+                setProfileFeedback('profile_password_feedback', true, data.message);
+            }
+        } else {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Unable to Send Email',
+                    text: data.message || 'Failed to resend temporary password.',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#dc2626'
+                });
+            } else {
+                setProfileFeedback('profile_password_feedback', false, data.message || 'Failed to resend temporary password.');
+            }
+        }
+    })
+    .catch(() => {
+        if (btnEl) btnEl.disabled = false;
+        setProfileFeedback('profile_password_feedback', false, 'Server error while sending temporary password email.');
+    });
+}
 
 function setProfileFeedback(elId, isSuccess, message) {
     const el = document.getElementById(elId);
@@ -364,6 +552,9 @@ function submitProfileUpdate(event) {
             if (avatarCircle) avatarCircle.textContent = initials;
             document.querySelectorAll('.header .profile_name').forEach(el => { el.textContent = name; });
             document.querySelectorAll('.header .profile_avatar').forEach(el => { el.textContent = initials; });
+            if (data.booking_setup) {
+                updateBookingSetupChecklist(data.booking_setup);
+            }
         } else {
             setProfileFeedback('profile_details_feedback', false, data.message || 'Could not update profile.');
         }
@@ -412,6 +603,9 @@ function submitPasswordUpdate(event) {
         if (data.status === 'success') {
             setProfileFeedback('profile_password_feedback', true, data.message || 'Password updated.');
             document.getElementById('profile_password_form')?.reset();
+            if (data.booking_setup) {
+                updateBookingSetupChecklist(data.booking_setup);
+            }
         } else {
             setProfileFeedback('profile_password_feedback', false, data.message || 'Could not update password.');
         }

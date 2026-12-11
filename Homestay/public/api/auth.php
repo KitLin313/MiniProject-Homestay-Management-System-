@@ -10,6 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once(__DIR__ . "/../../config/db/database.php");
 require_once(__DIR__ . "/../../app/helper/SchemaHelper.php");
 require_once(__DIR__ . "/../../app/helper/EnvHelper.php");
+require_once(__DIR__ . "/../../app/helper/MailerHelper.php");
 
 /**
  * Send a clean JSON response, discarding any stray warnings or HTML echoed during includes.
@@ -48,7 +49,7 @@ function getAuthRoleLabel(string $normalizedRole): string {
 /**
  * Helper to establish authenticated session state for a user row.
  */
-function establishUserSession(array $user, ?string $authProvider = null): array {
+function establishUserSession(array $user, ?string $authProvider = null, ?array $setupStatus = null): array {
     $normalizedRole = strtolower(trim((string)($user['role'] ?? 'customer')));
     $userId = trim((string)$user['user_id']);
 
@@ -63,14 +64,62 @@ function establishUserSession(array $user, ?string $authProvider = null): array 
         unset($_SESSION['auth_provider']);
     }
 
+    $ready = true;
+    $missingPhone = false;
+    $mustChangePw = false;
+    if ($normalizedRole === 'customer' && $setupStatus !== null) {
+        $ready = !empty($setupStatus['ready']);
+        $missingPhone = !empty($setupStatus['missing_phone']);
+        $mustChangePw = !empty($setupStatus['must_change_password']);
+    }
+
     return [
         'user_id' => $userId,
         'name' => (string)$user['name'],
         'email' => (string)$user['email'],
         'role' => $normalizedRole,
         'role_label' => getAuthRoleLabel($normalizedRole),
-        'auth_provider' => $authProvider
+        'auth_provider' => $authProvider,
+        'profile_setup_required' => !$ready,
+        'missing_phone' => $missingPhone,
+        'must_change_password' => $mustChangePw
     ];
+}
+
+/**
+ * Generate a cryptographically random temporary password that satisfies validatePasswordStrength().
+ */
+function generateSecureTemporaryPassword(int $length = 14): string {
+    $length = max(12, min(20, $length));
+    $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    $lower = 'abcdefghijkmnopqrstuvwxyz';
+    $digits = '23456789';
+    $symbols = '!@#$%&*?';
+    $all = $upper . $lower . $digits . $symbols;
+
+    $chars = [
+        $upper[random_int(0, strlen($upper) - 1)],
+        $upper[random_int(0, strlen($upper) - 1)],
+        $lower[random_int(0, strlen($lower) - 1)],
+        $lower[random_int(0, strlen($lower) - 1)],
+        $digits[random_int(0, strlen($digits) - 1)],
+        $digits[random_int(0, strlen($digits) - 1)],
+        $symbols[random_int(0, strlen($symbols) - 1)],
+        $symbols[random_int(0, strlen($symbols) - 1)],
+    ];
+
+    while (count($chars) < $length) {
+        $chars[] = $all[random_int(0, strlen($all) - 1)];
+    }
+
+    for ($i = count($chars) - 1; $i > 0; $i--) {
+        $j = random_int(0, $i);
+        $tmp = $chars[$i];
+        $chars[$i] = $chars[$j];
+        $chars[$j] = $tmp;
+    }
+
+    return implode('', $chars);
 }
 
 /**
@@ -234,8 +283,8 @@ function verifyGoogleIdToken(string $idToken, string $expectedClientId): array {
 /**
  * Sign in an existing user or auto-provision a new Customer account from verified Google claims.
  */
-function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name = '', string $phoneNum = '+60 12-345 6789'): array {
-    $stmt = $conn->prepare("SELECT user_id, name, email, role, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name = '', ?string $phoneNum = null): array {
+    $stmt = $conn->prepare("SELECT user_id, name, email, role, phone_num, must_change_password, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
@@ -245,12 +294,18 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
         if ((int)$user['status'] !== 1) {
             throw new RuntimeException('This account has been deactivated or suspended.', 403);
         }
-        if (strtolower(trim((string)$user['role'])) === 'customer') {
+        $isCustomer = strtolower(trim((string)$user['role'])) === 'customer';
+        if ($isCustomer) {
             ensureCustomerRecord($conn, trim((string)$user['user_id']));
         }
-        $sessionUser = establishUserSession($user, 'google');
+        $setupStatus = $isCustomer
+            ? SchemaHelper::evaluateReservationSetup($user['phone_num'] ?? null, $user['must_change_password'] ?? 0)
+            : null;
+        $sessionUser = establishUserSession($user, 'google', $setupStatus);
         return [
             'status' => 'success',
+            'is_new_user' => false,
+            'temp_password_email_sent' => false,
             'message' => 'Signed in with Google!',
             'user' => $sessionUser
         ];
@@ -264,18 +319,26 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
     if ($name === '') {
         $name = 'Google Guest';
     }
-    $phoneValidation = SchemaHelper::validateAndFormatPhone($phoneNum);
-    $normalizedPhone = !empty($phoneValidation['valid']) ? $phoneValidation['formatted'] : '+60 12-345 6789';
 
-    $generatedPassword = password_hash('Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1', PASSWORD_BCRYPT);
+    $normalizedPhone = null;
+    if ($phoneNum !== null && trim($phoneNum) !== '') {
+        $phoneValidation = SchemaHelper::validateAndFormatPhone($phoneNum);
+        if (!empty($phoneValidation['valid'])) {
+            $normalizedPhone = $phoneValidation['formatted'];
+        }
+    }
+
+    $tempPassword = generateSecureTemporaryPassword(14);
+    $generatedPasswordHash = password_hash($tempPassword, PASSWORD_BCRYPT);
+    $mustChangePassword = 1;
     $role = 'Customer';
     $status = 1;
 
     $conn->begin_transaction();
     try {
         $newUserId = SchemaHelper::generateNextId($conn, 'users', 'user_id', 'U', 3);
-        $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        $insUser->bind_param("ssssssi", $newUserId, $role, $name, $email, $normalizedPhone, $generatedPassword, $status);
+        $insUser = $conn->prepare("INSERT INTO users (user_id, role, name, email, phone_num, password, must_change_password, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $insUser->bind_param("ssssssii", $newUserId, $role, $name, $email, $normalizedPhone, $generatedPasswordHash, $mustChangePassword, $status);
         if (!$insUser->execute()) {
             throw new Exception($insUser->error);
         }
@@ -292,16 +355,25 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
 
         $conn->commit();
 
+        $mailResult = MailerHelper::sendGoogleAccountTempPassword($name, $email, $tempPassword);
+        $emailSent = !empty($mailResult['success']);
+
+        $setupStatus = SchemaHelper::evaluateReservationSetup($normalizedPhone, $mustChangePassword);
         $sessionUser = establishUserSession([
             'user_id' => $newUserId,
             'name' => $name,
             'email' => $email,
             'role' => $role
-        ], 'google');
+        ], 'google', $setupStatus);
 
         return [
             'status' => 'success',
-            'message' => 'Account created and signed in with Google!',
+            'is_new_user' => true,
+            'temp_password_email_sent' => $emailSent,
+            'email_message' => (string)($mailResult['message'] ?? ''),
+            'message' => $emailSent
+                ? "Account created! A temporary password has been sent to {$email}. Please update your phone number and password before making a reservation."
+                : 'Account created and signed in with Google. Please complete your phone number and password setup in My Profile.',
             'user' => $sessionUser
         ];
     } catch (Exception $e) {
@@ -373,7 +445,7 @@ try {
             exit;
         }
 
-        $stmt = $conn->prepare("SELECT user_id, name, email, password, role, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+        $stmt = $conn->prepare("SELECT user_id, name, email, password, phone_num, must_change_password, role, status FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
         $stmt->bind_param("s", $email);
         $stmt->execute();
         $user = $stmt->get_result()->fetch_assoc();
@@ -400,7 +472,10 @@ try {
             exit;
         }
 
-        $sessionUser = establishUserSession($user);
+        $setupStatus = strtolower(trim((string)$user['role'])) === 'customer'
+            ? SchemaHelper::evaluateReservationSetup($user['phone_num'] ?? null, $user['must_change_password'] ?? 0)
+            : null;
+        $sessionUser = establishUserSession($user, null, $setupStatus);
         echo json_encode([
             'status' => 'success',
             'message' => "Welcome back, {$user['name']}!",
@@ -547,7 +622,8 @@ try {
 
         $email = trim((string)($input['email'] ?? ''));
         $name = trim((string)($input['name'] ?? ''));
-        $phoneNum = trim((string)($input['phone_num'] ?? '+60 12-345 6789'));
+        $rawPhoneNum = trim((string)($input['phone_num'] ?? ''));
+        $phoneNum = $rawPhoneNum !== '' ? $rawPhoneNum : null;
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 50) {
             http_response_code(400);
@@ -637,6 +713,10 @@ try {
             $_SESSION['name'] = $name;
             $_SESSION['email'] = $email;
 
+            $bookingSetup = strtolower((string)($_SESSION['role'] ?? 'customer')) === 'customer'
+                ? SchemaHelper::getReservationSetupStatus($conn, $userId)
+                : ['ready' => true, 'missing_phone' => false, 'must_change_password' => false];
+
             echo json_encode([
                 'status' => 'success',
                 'message' => 'Profile details saved successfully.',
@@ -645,7 +725,8 @@ try {
                     'name' => $name,
                     'email' => $email,
                     'phone_num' => $normalizedPhone
-                ]
+                ],
+                'booking_setup' => $bookingSetup
             ]);
         } catch (Exception $profEx) {
             $conn->rollback();
@@ -673,7 +754,7 @@ try {
             exit;
         }
 
-        $stmt = $conn->prepare("SELECT password FROM users WHERE user_id = ? LIMIT 1");
+        $stmt = $conn->prepare("SELECT password, must_change_password FROM users WHERE user_id = ? LIMIT 1");
         $stmt->bind_param("s", $userId);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
@@ -693,6 +774,12 @@ try {
             exit;
         }
 
+        if (!empty($row['must_change_password']) && (password_verify($newPassword, $stored) || hash_equals($stored, $newPassword))) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Please choose a new password different from your temporary password.']);
+            exit;
+        }
+
         $pwError = validatePasswordStrength($newPassword);
         if ($pwError !== null) {
             http_response_code(400);
@@ -707,17 +794,84 @@ try {
         }
 
         $hashedNewPassword = password_hash($newPassword, PASSWORD_BCRYPT);
-        $upd = $conn->prepare("UPDATE users SET password = ? WHERE user_id = ?");
+        $upd = $conn->prepare("UPDATE users SET password = ?, must_change_password = 0 WHERE user_id = ?");
         $upd->bind_param("ss", $hashedNewPassword, $userId);
         if (!$upd->execute()) {
             throw new Exception($upd->error);
         }
         $upd->close();
 
+        $bookingSetup = strtolower((string)($_SESSION['role'] ?? 'customer')) === 'customer'
+            ? SchemaHelper::getReservationSetupStatus($conn, $userId)
+            : ['ready' => true, 'missing_phone' => false, 'must_change_password' => false];
+
         echo json_encode([
             'status' => 'success',
-            'message' => 'Password updated and hashed securely via bcrypt.'
+            'message' => 'Password updated and hashed securely via bcrypt.',
+            'booking_setup' => $bookingSetup
         ]);
+        exit;
+    }
+
+    // 7b. Resend Temporary Password (Only when must_change_password = 1)
+    if ($action === 'resend_temp_password') {
+        if (empty($_SESSION['log_in']) || empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'message' => 'Authentication required.']);
+            exit;
+        }
+
+        $userId = trim((string)$_SESSION['user_id']);
+        $stmt = $conn->prepare("SELECT name, email, must_change_password, status FROM users WHERE user_id = ? LIMIT 1");
+        $stmt->bind_param("s", $userId);
+        $stmt->execute();
+        $userRow = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$userRow || (int)$userRow['status'] !== 1) {
+            http_response_code(404);
+            echo json_encode(['status' => 'error', 'message' => 'Active user account not found.']);
+            exit;
+        }
+
+        if (empty($userRow['must_change_password'])) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Your password has already been customized.']);
+            exit;
+        }
+
+        $tempPassword = generateSecureTemporaryPassword(14);
+        $hashedTemp = password_hash($tempPassword, PASSWORD_BCRYPT);
+
+        $conn->begin_transaction();
+        try {
+            $upd = $conn->prepare("UPDATE users SET password = ?, must_change_password = 1 WHERE user_id = ?");
+            $upd->bind_param("ss", $hashedTemp, $userId);
+            if (!$upd->execute()) {
+                throw new Exception($upd->error);
+            }
+            $upd->close();
+
+            $mailResult = MailerHelper::sendGoogleAccountTempPassword((string)$userRow['name'], (string)$userRow['email'], $tempPassword);
+            if (empty($mailResult['success'])) {
+                $conn->rollback();
+                http_response_code(502);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => $mailResult['message'] ?? 'Unable to send temporary password email. Please check mail settings.'
+                ]);
+                exit;
+            }
+
+            $conn->commit();
+            echo json_encode([
+                'status' => 'success',
+                'message' => "A new temporary password has been sent to {$userRow['email']}."
+            ]);
+        } catch (Exception $resendEx) {
+            $conn->rollback();
+            throw $resendEx;
+        }
         exit;
     }
 

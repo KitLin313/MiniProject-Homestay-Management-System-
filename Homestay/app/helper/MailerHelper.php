@@ -22,6 +22,48 @@ class MailerHelper {
             return ['success' => false, 'skipped' => true, 'message' => 'Booking was not successful.'];
         }
 
+        $displayName = trim($guestName) !== '' ? trim($guestName) : 'Valued Guest';
+        $ref = (string)($bookingResult['booking_reference'] ?? ($bookingResult['reservation_id'] ?? 'GHS-BOOKING'));
+        $cleanEmail = trim($guestEmail);
+
+        return self::sendEmail(
+            $cleanEmail,
+            $displayName,
+            "Reservation Confirmed - {$ref} | Golden Homestay",
+            self::buildReservationHtml($displayName, $bookingResult),
+            self::buildReservationPlainText($displayName, $bookingResult),
+            "Confirmation email sent to {$cleanEmail}."
+        );
+    }
+
+    /**
+     * Send a temporary password email to a customer provisioned via Google Sign-In.
+     */
+    public static function sendGoogleAccountTempPassword(string $guestName, string $guestEmail, string $tempPassword): array {
+        $displayName = trim($guestName) !== '' ? trim($guestName) : 'Valued Guest';
+        $cleanEmail = trim($guestEmail);
+
+        return self::sendEmail(
+            $cleanEmail,
+            $displayName,
+            'Your Temporary Password & Account Setup | Golden Homestay',
+            self::buildTempPasswordHtml($displayName, $cleanEmail, $tempPassword),
+            self::buildTempPasswordPlainText($displayName, $cleanEmail, $tempPassword),
+            "Temporary password sent to {$cleanEmail}."
+        );
+    }
+
+    /**
+     * Send an HTML/plain-text email via configured SMTP settings.
+     */
+    private static function sendEmail(
+        string $guestEmail,
+        string $displayName,
+        string $subject,
+        string $htmlBody,
+        string $altBody,
+        string $successMessage
+    ): array {
         $cleanEmail = trim($guestEmail);
         if ($cleanEmail === '' || !filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
             return ['success' => false, 'skipped' => true, 'message' => 'Customer email address is missing or invalid.'];
@@ -39,9 +81,6 @@ class MailerHelper {
             ];
         }
 
-        $displayName = trim($guestName) !== '' ? trim($guestName) : 'Valued Guest';
-        $ref = (string)($bookingResult['booking_reference'] ?? ($bookingResult['reservation_id'] ?? 'GHS-BOOKING'));
-
         $mail = new PHPMailer(true);
 
         try {
@@ -58,16 +97,16 @@ class MailerHelper {
             $mail->addAddress($cleanEmail, $displayName);
 
             $mail->isHTML(true);
-            $mail->Subject = "Reservation Confirmed - {$ref} | Golden Homestay";
-            $mail->Body    = self::buildReservationHtml($displayName, $bookingResult);
-            $mail->AltBody = self::buildReservationPlainText($displayName, $bookingResult);
+            $mail->Subject = $subject;
+            $mail->Body    = $htmlBody;
+            $mail->AltBody = $altBody;
 
             $mail->send();
 
             return [
                 'success' => true,
                 'skipped' => false,
-                'message' => "Confirmation email sent to {$cleanEmail}."
+                'message' => $successMessage
             ];
         } catch (Exception $e) {
             error_log('MailerHelper failed: ' . $mail->ErrorInfo);
@@ -236,6 +275,61 @@ HTML;
             . "Payment Method: {$paymentMethod}\n"
             . "Total Paid: RM {$grandTotal}\n\n"
             . "Reminder: Please return your room key by 1:00 PM on your check-out date.\n";
+    }
+
+    private static function buildTempPasswordHtml(string $guestName, string $guestEmail, string $tempPassword): string {
+        $name = self::esc($guestName);
+        $email = self::esc($guestEmail);
+        $pw = self::esc($tempPassword);
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0; padding:24px; background-color:#f8fafc; font-family:Arial, Helvetica, sans-serif; color:#0f172a;">
+    <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+        <div style="background:#1e1b4b; padding:24px; text-align:center; color:#ffffff;">
+            <div style="font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.9;">Golden Homestay</div>
+            <h1 style="margin:8px 0 0 0; font-size:22px;">Temporary Account Password</h1>
+        </div>
+        <div style="padding:24px;">
+            <p style="margin:0 0 12px 0; font-size:15px;">Hi <strong>{$name}</strong>,</p>
+            <p style="margin:0 0 18px 0; font-size:14px; color:#475569; line-height:1.6;">
+                Your Golden Homestay customer account (<strong>{$email}</strong>) has been created via Google Sign-In. We generated a temporary password for your account:
+            </p>
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:16px; text-align:center; margin-bottom:20px;">
+                <div style="font-size:12px; color:#64748b; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">Your Temporary Password</div>
+                <div style="font-family:'Courier New', Courier, monospace; font-size:20px; font-weight:bold; color:#0f172a; letter-spacing:1px;">{$pw}</div>
+            </div>
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px 16px; font-size:13px; color:#92400e; line-height:1.6; margin-bottom:16px;">
+                <strong>Required Before Making a Reservation:</strong>
+                <ol style="margin:8px 0 0 18px; padding:0;">
+                    <li>Open <strong>My Profile</strong> in your Golden Homestay account.</li>
+                    <li>Add your <strong>Contact Phone Number</strong> (left empty during Google Sign-In).</li>
+                    <li>Go to <strong>Update Password</strong>, enter the temporary password above as your <strong>Current Password</strong>, and set your own password.</li>
+                </ol>
+            </div>
+            <p style="margin:0; font-size:12.5px; color:#64748b; line-height:1.5;">
+                For your security, do not share this temporary password with anyone and update it before booking a suite.
+            </p>
+        </div>
+        <div style="background:#f1f5f9; padding:14px 24px; text-align:center; font-size:12px; color:#64748b;">
+            Golden Homestay Management &bull; Account Security Notice
+        </div>
+    </div>
+</body>
+</html>
+HTML;
+    }
+
+    private static function buildTempPasswordPlainText(string $guestName, string $guestEmail, string $tempPassword): string {
+        return "Hi {$guestName},\n\n"
+            . "Your Golden Homestay customer account ({$guestEmail}) has been created via Google Sign-In.\n\n"
+            . "Temporary Password: {$tempPassword}\n\n"
+            . "Before making a reservation, please visit My Profile to:\n"
+            . "1. Add your Contact Phone Number (left empty during Google Sign-In).\n"
+            . "2. Change your temporary password using the temporary password above as your Current Password.\n\n"
+            . "For your security, please do not share this temporary password.\n";
     }
 
     private static function esc(string $value): string {

@@ -408,6 +408,10 @@
             });
             return;
         }
+        if (typeof window.ensureCustomerBookingReady === 'function' && !window.ensureCustomerBookingReady()) {
+            closeCartDrawer();
+            return;
+        }
         showToast(`Proceeding to multi-room family checkout for ${BookingCart.items.length} suites...`, 'info');
 
         const roomIds = BookingCart.items.map(i => deriveRoomId(i));
