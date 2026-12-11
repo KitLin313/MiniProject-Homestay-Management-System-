@@ -21,7 +21,13 @@ class PaymentRepository {
                 JOIN reservation r ON r.reservation_id = p.reservation_id
                 JOIN customer c ON c.cust_id = r.cust_id
                 JOIN users u ON u.user_id = c.user_id
-                ORDER BY CASE p.status WHEN 'VOID' THEN 0 WHEN 'PAID' THEN 1 ELSE 2 END,
+                ORDER BY CASE UPPER(TRIM(p.status))
+                             WHEN 'IN PROGRESS' THEN 0
+                             WHEN 'VOID' THEN 1
+                             WHEN 'PAID' THEN 2
+                             ELSE 3
+                         END,
+                         CASE WHEN UPPER(TRIM(p.status)) = 'IN PROGRESS' AND UPPER(TRIM(r.status)) = 'CANCEL' THEN 0 ELSE 1 END,
                          p.payment_datetime DESC, p.payment_id DESC";
         $result = $this->conn->query($sql);
         $payments = [];

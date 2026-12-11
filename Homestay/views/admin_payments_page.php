@@ -325,7 +325,6 @@ include(__DIR__ . '/layouts/header.php');
             <select id="paymentStatus">
                 <option value="all">All Statuses</option>
                 <option value="REFUND_REVIEW">Refund Review</option>
-                <option value="IN PROGRESS">In Progress</option>
                 <option value="PAID">Paid</option>
                 <option value="VOID">Void</option>
             </select>
@@ -1916,8 +1915,10 @@ include(__DIR__ . '/layouts/header.php');
         if (initialSearch) {
             search.value = initialSearch;
         }
-        if (['ALL', 'REFUND_REVIEW', 'IN PROGRESS', 'PAID', 'VOID'].includes(initialStatus)) {
+        if (['ALL', 'REFUND_REVIEW', 'PAID', 'VOID'].includes(initialStatus)) {
             status.value = initialStatus === 'ALL' ? 'all' : initialStatus;
+        } else if (initialStatus === 'IN PROGRESS') {
+            status.value = 'REFUND_REVIEW';
         }
         if (/^\d{4}-(0[1-9]|1[0-2])$/.test(initialMonth)) {
             setLedgerMonth(initialMonth);
@@ -1926,7 +1927,7 @@ include(__DIR__ . '/layouts/header.php');
             if (/^\d{4}-\d{2}-\d{2}$/.test(initialTo)) dateTo.value = initialTo;
             syncMonthDropdownFromDates();
             applyLedgerFilters();
-        } else if (initialSearch || initialStatus === 'REFUND_REVIEW') {
+        } else if (initialSearch || status.value === 'REFUND_REVIEW') {
             applyLedgerFilters();
         } else {
             setLedgerMonth(salesMatrix.current_year_month);
