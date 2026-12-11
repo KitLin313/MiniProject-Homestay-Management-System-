@@ -118,6 +118,23 @@ $selectedShortLabel = $monthShort[$selectedMonth] . ' ' . $selectedYear;
 $prevMonthShortLabel = $monthShort[$prevMonthNum] . ' ' . $prevMonthYear;
 $yoyShortLabel = $monthShort[$selectedMonth] . ' ' . $yoyYear;
 
+$paymentsAlertPayload = null;
+if (!empty($paymentsNotice)) {
+    if (is_array($paymentsNotice)) {
+        $paymentsAlertPayload = [
+            'type' => (string)($paymentsNotice['type'] ?? 'info'),
+            'title' => (string)($paymentsNotice['title'] ?? 'Refund Review'),
+            'message' => (string)($paymentsNotice['message'] ?? ''),
+        ];
+    } else {
+        $paymentsAlertPayload = [
+            'type' => 'success',
+            'title' => 'Refund Review',
+            'message' => (string)$paymentsNotice,
+        ];
+    }
+}
+
 $escapePayment = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
@@ -130,7 +147,6 @@ include(__DIR__ . '/layouts/header.php');
             <p>Review refund requests, filter transactions by payment record date, and compare monthly revenue YoY or month-over-month.</p>
         </div>
     </header>
-    <?php if (!empty($paymentsNotice)): ?><div class="payments-notice" role="status"><?= $escapePayment($paymentsNotice) ?></div><?php endif; ?>
     <section class="admin-stats-ribbon">
         <div class="admin-stats-grid payments-stats-grid">
             <article class="stat-widget"><span class="stat-icon icon-success"><i class="fa-solid fa-chart-line"></i></span>
@@ -377,9 +393,9 @@ include(__DIR__ . '/layouts/header.php');
                             <td data-label="Method"><?= $escapePayment($payment['payment_method']) ?></td>
                             <td data-label="Amount" class="payments-amount">RM <?= number_format((float)$payment['grand_total'], 2) ?></td>
                             <td data-label="Status / Action"><span class="payments-status status-<?= $escapePayment(strtolower(str_replace(' ', '-', $status))) ?>"><?= $escapePayment($status) ?></span>
-                                <?php if ($canReview): ?><div class="payments-actions">
-                                        <form method="post"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><button name="decision" value="approve" class="payments-approve">Approve refund</button></form>
-                                        <form method="post"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><button name="decision" value="reject" class="payments-reject">Reject</button></form>
+                                <?php if ($canReview): ?><div class="payments-actions" data-payment-id="<?= $escapePayment($payment['payment_id']) ?>" data-booking-ref="<?= $escapePayment('GHS-2026-' . $payment['reservation_id']) ?>" data-customer-name="<?= $escapePayment($payment['customer_name']) ?>" data-amount="RM <?= $escapePayment(number_format((float)$payment['grand_total'], 2)) ?>">
+                                        <form method="post" class="js-refund-decision-form" data-decision="approve"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><input type="hidden" name="decision" value="approve"><button type="submit" class="payments-approve">Approve refund</button></form>
+                                        <form method="post" class="js-refund-decision-form" data-decision="reject"><input type="hidden" name="payment_id" value="<?= $escapePayment($payment['payment_id']) ?>"><input type="hidden" name="decision" value="reject"><button type="submit" class="payments-reject">Reject</button></form>
                                     </div><?php elseif ($status === 'VOID'): ?><small>Refund approved</small><?php endif; ?></td>
                         </tr>
                     <?php endforeach; ?>
@@ -1267,6 +1283,7 @@ include(__DIR__ . '/layouts/header.php');
     }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script>
     (() => {
         const salesMatrix = <?= json_encode($salesMatrix, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -1916,6 +1933,82 @@ include(__DIR__ . '/layouts/header.php');
         }
 
         updateReport();
+
+        function showPaymentReviewAlert(options) {
+            if (window.Swal) {
+                return Swal.fire(options);
+            }
+            if (options && options.showCancelButton) {
+                return Promise.resolve({
+                    isConfirmed: window.confirm(`${options.title || 'Confirm'}\n${options.text || ''}`)
+                });
+            }
+            window.alert(`${(options && options.title) || 'Notice'}\n${(options && options.text) || ''}`);
+            return Promise.resolve({ isConfirmed: true });
+        }
+
+        document.querySelectorAll('.js-refund-decision-form').forEach(form => {
+            form.addEventListener('submit', async event => {
+                if (form.dataset.confirmed === '1') {
+                    return;
+                }
+                event.preventDefault();
+
+                const isApprove = form.dataset.decision === 'approve';
+                const wrap = form.closest('.payments-actions');
+                const paymentId = wrap ? (wrap.dataset.paymentId || '') : '';
+                const bookingRef = wrap ? (wrap.dataset.bookingRef || '') : '';
+                const customerName = wrap ? (wrap.dataset.customerName || '') : '';
+                const amountText = wrap ? (wrap.dataset.amount || '') : '';
+                const contextParts = [bookingRef, customerName, amountText].filter(Boolean);
+                const contextSuffix = contextParts.length > 0 ? ` (${contextParts.join(' • ')})` : '';
+
+                const confirmResult = await showPaymentReviewAlert({
+                    icon: isApprove ? 'question' : 'warning',
+                    title: isApprove ? 'Approve Refund Request?' : 'Reject Refund Request?',
+                    text: isApprove
+                        ? `Approve refund for ${paymentId}${contextSuffix}? The payment will be recorded as VOID.`
+                        : `Reject refund request for ${paymentId}${contextSuffix}? The payment status will remain PAID.`,
+                    showCancelButton: true,
+                    confirmButtonText: isApprove ? 'Yes, Approve Refund' : 'Yes, Reject',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: isApprove ? '#16a34a' : '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    reverseButtons: true
+                });
+
+                if (!confirmResult || !confirmResult.isConfirmed) {
+                    return;
+                }
+
+                form.dataset.confirmed = '1';
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+                form.submit();
+            });
+        });
+
+        const paymentsAlertPayload = <?= json_encode($paymentsAlertPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        if (paymentsAlertPayload && paymentsAlertPayload.message) {
+            const alertIcon = ['success', 'info', 'warning', 'error'].includes(paymentsAlertPayload.type)
+                ? paymentsAlertPayload.type
+                : 'info';
+            const confirmColorMap = {
+                success: '#16a34a',
+                info: '#4f46e5',
+                warning: '#d97706',
+                error: '#dc2626'
+            };
+            showPaymentReviewAlert({
+                icon: alertIcon,
+                title: paymentsAlertPayload.title || 'Refund Review',
+                text: paymentsAlertPayload.message,
+                confirmButtonText: 'OK',
+                confirmButtonColor: confirmColorMap[alertIcon] || '#4f46e5'
+            });
+        }
     })();
 </script>
 <?php include(__DIR__ . '/layouts/footer.php'); ?>

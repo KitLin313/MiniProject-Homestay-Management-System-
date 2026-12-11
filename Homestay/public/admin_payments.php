@@ -10,17 +10,46 @@ $_SESSION['email'] = $_SESSION['email'] ?? 'admin@goldenhomestay.com';
 require_once(__DIR__ . '/../config/db/database.php');
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['payment_id'], $_POST['decision'])) {
     $paymentId = trim((string)$_POST['payment_id']);
-    $decision = $_POST['decision'] === 'approve' ? 'VOID' : ($_POST['decision'] === 'reject' ? 'PAID' : '');
+    $rawDecision = trim((string)$_POST['decision']);
+    $decision = $rawDecision === 'approve' ? 'VOID' : ($rawDecision === 'reject' ? 'PAID' : '');
     if ($paymentId !== '' && $decision !== '') {
         $stmt = $conn->prepare("UPDATE payments SET status = ? WHERE payment_id = ? AND status = 'IN PROGRESS'");
         if ($stmt) {
             $stmt->bind_param('ss', $decision, $paymentId);
             $stmt->execute();
-            $_SESSION['payments_notice'] = $stmt->affected_rows === 1
-                ? ($decision === 'VOID' ? 'Refund approved and recorded.' : 'Refund request rejected; payment remains paid.')
-                : 'That refund request has already been reviewed.';
+            if ($stmt->affected_rows === 1) {
+                $_SESSION['payments_notice'] = $decision === 'VOID'
+                    ? [
+                        'type' => 'success',
+                        'title' => 'Refund Approved',
+                        'message' => "Refund for {$paymentId} has been approved and recorded as VOID."
+                    ]
+                    : [
+                        'type' => 'info',
+                        'title' => 'Refund Rejected',
+                        'message' => "Refund request for {$paymentId} has been rejected. Payment status remains PAID."
+                    ];
+            } else {
+                $_SESSION['payments_notice'] = [
+                    'type' => 'warning',
+                    'title' => 'Already Reviewed',
+                    'message' => "Refund request for {$paymentId} has already been reviewed."
+                ];
+            }
             $stmt->close();
+        } else {
+            $_SESSION['payments_notice'] = [
+                'type' => 'error',
+                'title' => 'Update Failed',
+                'message' => 'Unable to process the refund decision. Please try again.'
+            ];
         }
+    } else {
+        $_SESSION['payments_notice'] = [
+            'type' => 'error',
+            'title' => 'Invalid Request',
+            'message' => 'Invalid payment identifier or refund decision.'
+        ];
     }
     header('Location: /Mini_Project/Homestay/public/admin_payments.php');
     exit;
