@@ -829,7 +829,7 @@ include(__DIR__ . "/layouts/header.php");
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/js/intlTelInputWithUtils.min.js"></script>
-<script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=1"></script>
+<script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=2"></script>
 <script>
     const GOOGLE_CLIENT_ID = <?= json_encode($googleClientId) ?>;
     const AUTH_PAGE_REDIRECT = <?= json_encode($safeRedirect) ?>;
