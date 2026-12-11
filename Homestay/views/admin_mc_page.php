@@ -6,6 +6,22 @@ $formatMcDate = static function ($date): string {
     $timestamp = strtotime((string)$date);
     return $timestamp ? date('d M Y', $timestamp) : (string)$date;
 };
+$mcAlertPayload = null;
+if (!empty($flash)) {
+    if (is_array($flash)) {
+        $mcAlertPayload = [
+            'type' => (string)($flash['type'] ?? 'info'),
+            'title' => (string)($flash['title'] ?? 'MC Review'),
+            'message' => (string)($flash['message'] ?? ''),
+        ];
+    } else {
+        $mcAlertPayload = [
+            'type' => 'info',
+            'title' => 'MC Review',
+            'message' => (string)$flash,
+        ];
+    }
+}
 include(__DIR__ . '/layouts/head.php');
 include(__DIR__ . '/layouts/header.php');
 ?>
@@ -14,9 +30,6 @@ include(__DIR__ . '/layouts/header.php');
         <div><p class="mc-eyebrow">ADMIN CONSOLE</p><h1><i class="fa-solid fa-notes-medical"></i> MC Approvals &amp; Replacement</h1><p>Review supporting documents and assign available staff to affected shifts.</p></div>
     </section>
 
-    <?php if ($flash): ?>
-        <div class="mc-alert mc-alert-<?= $escapeMc($flash['type'] ?? 'success') ?>" role="status"><?= $escapeMc($flash['message'] ?? '') ?></div>
-    <?php endif; ?>
     <?php if ($mcError): ?>
         <div class="mc-alert mc-alert-error" role="alert"><?= $escapeMc($mcError) ?></div>
     <?php endif; ?>
@@ -143,7 +156,11 @@ include(__DIR__ . '/layouts/header.php');
 <?php foreach ($mcRequests as $request): ?>
     <?php if ($request['review_status'] !== 'PENDING') continue; ?>
     <dialog class="mc-dialog" id="mc-review-<?= $escapeMc($request['leave_id']) ?>">
-        <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php">
+        <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php" class="js-mc-approve-form"
+            data-leave-id="<?= $escapeMc($request['leave_id']) ?>"
+            data-staff-name="<?= $escapeMc($request['staff_name']) ?>"
+            data-start-date="<?= $escapeMc($formatMcDate($request['start_date'])) ?>"
+            data-end-date="<?= $escapeMc($formatMcDate($request['end_date'])) ?>">
             <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>"><input type="hidden" name="leave_id" value="<?= $escapeMc($request['leave_id']) ?>"><input type="hidden" name="action" value="approve">
             <header><div><h2><i class="fa-solid fa-user-clock"></i> Approve MC &amp; Assign Replacement</h2><p><?= $escapeMc($request['staff_name']) ?> · <?= $escapeMc($formatMcDate($request['start_date'])) ?> to <?= $escapeMc($formatMcDate($request['end_date'])) ?></p></div><button type="button" class="mc-dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button></header>
             <div class="mc-dialog-body">
@@ -168,30 +185,138 @@ include(__DIR__ . '/layouts/header.php');
     </dialog>
 <?php endforeach; ?>
 
-<dialog class="mc-dialog mc-reject-dialog" id="mc-reject-dialog">
-    <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php">
-        <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>">
-        <input type="hidden" name="leave_id" id="mc-reject-leave-id" value="">
-        <input type="hidden" name="action" value="reject">
-        <header>
-            <div><h2><i class="fa-solid fa-circle-exclamation"></i> Reject MC Request</h2><p id="mc-reject-request-summary"></p></div>
-            <button type="button" class="mc-dialog-close" onclick="this.closest('dialog').close()" aria-label="Close">&times;</button>
-        </header>
-        <div class="mc-dialog-body">
-            <div class="mc-no-shifts">Are you sure you want to reject this request? The staff member’s roster will not be changed.</div>
-        </div>
-        <footer>
-            <button type="button" class="mc-cancel-button" onclick="this.closest('dialog').close()">Cancel</button>
-            <button type="submit" class="mc-reject-confirm-button"><i class="fa-solid fa-xmark"></i> Reject Request</button>
-        </footer>
-    </form>
-</dialog>
+<form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php" id="mc-reject-form" hidden>
+    <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>">
+    <input type="hidden" name="leave_id" id="mc-reject-leave-id" value="">
+    <input type="hidden" name="action" value="reject">
+</form>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script>
-function openMcRejectDialog(button) {
-    document.getElementById('mc-reject-leave-id').value = button.dataset.leaveId || '';
-    document.getElementById('mc-reject-request-summary').textContent = `${button.dataset.staffName || 'Staff member'} · ${button.dataset.startDate || ''} to ${button.dataset.endDate || ''}`;
-    document.getElementById('mc-reject-dialog').showModal();
+function showMcAlert(options) {
+    if (window.Swal) {
+        return Swal.fire(options);
+    }
+    if (options && options.showCancelButton) {
+        return Promise.resolve({
+            isConfirmed: window.confirm(`${options.title || 'Confirm'}\n${options.text || ''}`)
+        });
+    }
+    window.alert(`${(options && options.title) || 'Notice'}\n${(options && options.text) || ''}`);
+    return Promise.resolve({ isConfirmed: true });
+}
+
+async function openMcRejectDialog(button) {
+    const leaveId = button.dataset.leaveId || '';
+    const staffName = button.dataset.staffName || 'Staff member';
+    const startDate = button.dataset.startDate || '';
+    const endDate = button.dataset.endDate || '';
+    const dateRange = startDate && endDate
+        ? (startDate === endDate ? startDate : `${startDate} to ${endDate}`)
+        : '';
+    const summary = dateRange ? `MC-${leaveId} (${staffName} • ${dateRange})` : `MC-${leaveId} (${staffName})`;
+
+    const confirmResult = await showMcAlert({
+        icon: 'warning',
+        title: 'Reject MC Request?',
+        text: `Reject ${summary}? The staff member’s roster will not be changed.`,
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Reject',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true
+    });
+
+    if (!confirmResult || !confirmResult.isConfirmed) {
+        return;
+    }
+
+    const form = document.getElementById('mc-reject-form');
+    const leaveInput = document.getElementById('mc-reject-leave-id');
+    if (form && leaveInput) {
+        leaveInput.value = leaveId;
+        button.disabled = true;
+        form.submit();
+    }
+}
+
+document.querySelectorAll('.js-mc-approve-form').forEach(form => {
+    form.addEventListener('submit', async event => {
+        if (form.dataset.confirmed === '1') {
+            return;
+        }
+        event.preventDefault();
+        if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+            return;
+        }
+
+        const dialog = form.closest('dialog');
+        const leaveId = form.dataset.leaveId || '';
+        const staffName = form.dataset.staffName || 'Staff member';
+        const startDate = form.dataset.startDate || '';
+        const endDate = form.dataset.endDate || '';
+        const dateRange = startDate && endDate
+            ? (startDate === endDate ? startDate : `${startDate} to ${endDate}`)
+            : '';
+        const shiftCount = form.querySelectorAll('select[name^="replacement_staff"]').length;
+        const summary = dateRange ? `MC-${leaveId} (${staffName} • ${dateRange})` : `MC-${leaveId} (${staffName})`;
+        const shiftNote = shiftCount > 0
+            ? `Approve ${summary} and assign ${shiftCount} affected shift${shiftCount === 1 ? '' : 's'} to the selected replacement${shiftCount === 1 ? '' : 's'}?`
+            : `Approve ${summary}? No timetable shifts fall within these leave dates.`;
+
+        // Close native <dialog> before opening SweetAlert so it doesn't stay above Swal in the top layer
+        const wasOpen = Boolean(dialog && dialog.open);
+        if (wasOpen) {
+            dialog.close();
+        }
+
+        const confirmResult = await showMcAlert({
+            icon: 'question',
+            title: 'Approve MC Request?',
+            text: shiftNote,
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Approve MC',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#16a34a',
+            cancelButtonColor: '#64748b',
+            reverseButtons: true
+        });
+
+        if (!confirmResult || !confirmResult.isConfirmed) {
+            if (wasOpen && dialog && !dialog.open) {
+                dialog.showModal();
+            }
+            return;
+        }
+
+        form.dataset.confirmed = '1';
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+        form.submit();
+    });
+});
+
+const mcAlertPayload = <?= json_encode($mcAlertPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+if (mcAlertPayload && mcAlertPayload.message) {
+    const alertIcon = ['success', 'info', 'warning', 'error'].includes(mcAlertPayload.type)
+        ? mcAlertPayload.type
+        : 'info';
+    const confirmColorMap = {
+        success: '#16a34a',
+        info: '#4f46e5',
+        warning: '#d97706',
+        error: '#dc2626'
+    };
+    showMcAlert({
+        icon: alertIcon,
+        title: mcAlertPayload.title || 'MC Review',
+        text: mcAlertPayload.message,
+        confirmButtonText: 'OK',
+        confirmButtonColor: confirmColorMap[alertIcon] || '#4f46e5'
+    });
 }
 
 const mcFilterForm = document.getElementById('mcFilterForm');

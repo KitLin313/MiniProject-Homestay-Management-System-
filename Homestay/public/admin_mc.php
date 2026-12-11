@@ -31,10 +31,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $replacementBySchedule = $_POST['replacement_staff'] ?? [];
             if (!is_array($replacementBySchedule)) $replacementBySchedule = [];
             $repository->approveLeaveRequestWithReplacements($leaveId, $adminId, $replacementBySchedule);
-            $_SESSION['admin_mc_flash'] = ['type' => 'success', 'message' => 'MC approved and affected shifts assigned to the selected replacements.'];
+            $_SESSION['admin_mc_flash'] = [
+                'type' => 'success',
+                'title' => 'MC Approved',
+                'message' => !empty($replacementBySchedule)
+                    ? "MC-{$leaveId} has been approved and affected shifts assigned to the selected replacements."
+                    : "MC-{$leaveId} has been approved."
+            ];
         } elseif ($action === 'reject') {
             $repository->rejectLeaveRequest($leaveId, $adminId);
-            $_SESSION['admin_mc_flash'] = ['type' => 'success', 'message' => 'MC request rejected.'];
+            $_SESSION['admin_mc_flash'] = [
+                'type' => 'info',
+                'title' => 'MC Rejected',
+                'message' => "MC-{$leaveId} request has been rejected. The staff member's roster remains unchanged."
+            ];
         } else {
             throw new InvalidArgumentException('Choose a valid review action.');
         }
@@ -43,7 +53,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $message = $e instanceof mysqli_sql_exception
             ? 'The MC request could not be updated. Please try again.'
             : ($e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'The MC request could not be updated. Please try again.');
-        $_SESSION['admin_mc_flash'] = ['type' => 'error', 'message' => $message];
+        $_SESSION['admin_mc_flash'] = [
+            'type' => 'error',
+            'title' => 'MC Review Failed',
+            'message' => $message
+        ];
     }
     header('Location: /Mini_Project/Homestay/public/admin_mc.php');
     exit;
