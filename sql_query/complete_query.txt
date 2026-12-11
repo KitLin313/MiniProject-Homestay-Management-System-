@@ -485,16 +485,16 @@ INSERT INTO `staff_scheduling` (`staff_id`, `schedule_id`, `duty_zone`) VALUES
 
 -- Step 10: Leave Request (10 rows: 5 Complete/Approved + 5 Pending)
 INSERT INTO `leave_request` (`leave_id`, `staff_id`, `admin_id`, `file_support`, `submitted_date`, `start_date`, `end_date`, `reason`, `status`, `replacement_assignments`) VALUES
-('L001', 'S001', 'A001', 'uploads/leave_docs/mc_amirul_01.pdf', '2026-11-20', '2026-11-25', '2026-11-26', 'MC - Fever and flu recovery', 1, NULL),
-('L002', 'S002', 'A001', 'uploads/leave_docs/mc_meiling_02.pdf', '2026-11-24', '2026-11-28', '2026-11-29', 'MC - Dental surgery', 1, NULL),
-('L003', 'S003', 'A002', 'uploads/leave_docs/mc_rajesh_03.pdf', '2026-12-01', '2026-12-03', '2026-12-04', 'MC - Sprained ankle', 1, NULL),
-('L004', 'S004', 'A002', 'uploads/leave_docs/mc_farah_04.pdf', '2026-12-03', '2026-12-05', '2026-12-06', 'MC - Migraine rest', 1, NULL),
-('L005', 'S005', 'A001', 'uploads/leave_docs/mc_jason_05.pdf', '2026-12-05', '2026-12-07', '2026-12-08', 'MC - Food poisoning', 1, NULL),
-('L006', 'S006', NULL, 'uploads/leave_docs/mc_hafiz_06.pdf', '2026-12-10', '2026-12-12', '2026-12-13', 'MC - Pending clinic verification', 0, NULL),
-('L007', 'S007', NULL, 'uploads/leave_docs/mc_priya_07.pdf', '2026-12-10', '2026-12-14', '2026-12-15', 'MC - Pending medical checkup', 0, NULL),
-('L008', 'S008', NULL, 'uploads/leave_docs/mc_kelvin_08.pdf', '2026-12-11', '2026-12-16', '2026-12-17', 'MC - Pending specialist appointment', 0, NULL),
-('L009', 'S009', NULL, 'uploads/leave_docs/mc_aisyah_09.pdf', '2026-12-11', '2026-12-18', '2026-12-19', 'MC - Pending outpatient rest', 0, NULL),
-('L010', 'S010', NULL, 'uploads/leave_docs/mc_syafiqah_10.pdf', '2026-12-11', '2026-12-20', '2026-12-21', 'MC - Pending follow-up review', 0, NULL);
+('L001', 'S001', 'A001', 'private/leave_docs/MC_1.png', '2026-11-20', '2026-11-25', '2026-11-26', 'MC - Fever and flu recovery', 1, NULL),
+('L002', 'S002', 'A001', 'private/leave_docs/MC_2.jpg', '2026-11-24', '2026-11-28', '2026-11-29', 'MC - Dental surgery', 1, NULL),
+('L003', 'S003', 'A002', 'private/leave_docs/MC_3.jpg', '2026-12-01', '2026-12-03', '2026-12-04', 'MC - Sprained ankle', 1, NULL),
+('L004', 'S004', 'A002', 'private/leave_docs/MC_4.png', '2026-12-03', '2026-12-05', '2026-12-06', 'MC - Migraine rest', 1, NULL),
+('L005', 'S005', 'A001', 'private/leave_docs/MC_5.jpg', '2026-12-05', '2026-12-07', '2026-12-08', 'MC - Food poisoning', 1, NULL),
+('L006', 'S006', NULL, 'private/leave_docs/MC_6.jpg', '2026-12-10', '2026-12-12', '2026-12-13', 'MC - Pending clinic verification', 0, NULL),
+('L007', 'S007', NULL, 'private/leave_docs/MC_7.jpg', '2026-12-10', '2026-12-14', '2026-12-15', 'MC - Pending medical checkup', 0, NULL),
+('L008', 'S008', NULL, 'private/leave_docs/MC_8.png', '2026-12-11', '2026-12-16', '2026-12-17', 'MC - Pending specialist appointment', 0, NULL),
+('L009', 'S009', NULL, 'private/leave_docs/MC_9.jpg', '2026-12-11', '2026-12-18', '2026-12-19', 'MC - Pending outpatient rest', 0, NULL),
+('L010', 'S010', NULL, 'private/leave_docs/MC_10.jpg', '2026-12-11', '2026-12-20', '2026-12-21', 'MC - Pending follow-up review', 0, NULL);
 
 -- Step 11: Reservation (34 rows: 10 Past, 10 Normal, 4+1 Cancelled, 9 Historical)
 INSERT INTO `reservation` (`reservation_id`, `cust_id`, `reserve_date`, `status`) VALUES
