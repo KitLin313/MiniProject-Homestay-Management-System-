@@ -14,6 +14,7 @@ $customer = $repo->getCustomerDetails($custId);
 
 $actionMessage = null;
 $actionMessageType = 'success';
+$actionAlertPopup = null;
 $ticketSuccessPopup = null;
 
 /**
@@ -57,33 +58,68 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
     if ($resId === '' || $newCheckIn === '' || $newCheckOut === '') {
         $actionMessage = "Please select a reservation, proposed check-in date, and proposed check-out date.";
         $actionMessageType = 'danger';
+        $actionAlertPopup = [
+            'type' => 'error',
+            'title' => 'Date Change Request Failed',
+            'message' => $actionMessage,
+        ];
     } elseif ($reason === '') {
         $actionMessage = "Please enter a reason for requesting a date change.";
         $actionMessageType = 'danger';
+        $actionAlertPopup = [
+            'type' => 'error',
+            'title' => 'Date Change Request Failed',
+            'message' => $actionMessage,
+        ];
     } else {
         $cinDt = DateTime::createFromFormat('Y-m-d', $newCheckIn);
         $coutDt = DateTime::createFromFormat('Y-m-d', $newCheckOut);
         if (!$cinDt || $cinDt->format('Y-m-d') !== $newCheckIn || !$coutDt || $coutDt->format('Y-m-d') !== $newCheckOut) {
             $actionMessage = "Invalid proposed check-in or check-out date format.";
             $actionMessageType = 'danger';
+            $actionAlertPopup = [
+                'type' => 'error',
+                'title' => 'Date Change Request Failed',
+                'message' => $actionMessage,
+            ];
         } elseif ($newCheckOut <= $newCheckIn) {
             $actionMessage = "Proposed check-out date must be after the proposed check-in date.";
             $actionMessageType = 'danger';
+            $actionAlertPopup = [
+                'type' => 'error',
+                'title' => 'Date Change Request Failed',
+                'message' => $actionMessage,
+            ];
         } else {
             $newDuration = (int)$cinDt->diff($coutDt)->days;
             if ($newDuration < 1 || $newDuration > 99) {
                 $actionMessage = "Stay duration must be between 1 and 99 nights.";
                 $actionMessageType = 'danger';
+                $actionAlertPopup = [
+                    'type' => 'error',
+                    'title' => 'Date Change Request Failed',
+                    'message' => $actionMessage,
+                ];
             } else {
                 $dcrResult = $repo->requestDateChange($resId, $custId, $newCheckIn, $newDuration, $reason);
                 if (!empty($dcrResult['success'])) {
                     $reqIdLabel = $dcrResult['request_id'] ?? '';
                     $nightLabel = $newDuration === 1 ? '1 night' : "{$newDuration} nights";
-                    $actionMessage = "Date change request ({$reqIdLabel}) submitted for Admin approval ({$newCheckIn} to {$newCheckOut}, {$nightLabel}). Your existing booking dates remain active while under review.";
+                    $actionMessage = "Date change request ({$reqIdLabel}) has been sent for Admin approval ({$newCheckIn} to {$newCheckOut}, {$nightLabel}). Your existing booking dates remain active while under review.";
                     $actionMessageType = 'success';
+                    $actionAlertPopup = [
+                        'type' => 'success',
+                        'title' => 'Date Change Request Sent',
+                        'message' => $actionMessage,
+                    ];
                 } else {
                     $actionMessage = $dcrResult['message'] ?? "Failed to submit date change request. Please try again.";
                     $actionMessageType = 'danger';
+                    $actionAlertPopup = [
+                        'type' => 'error',
+                        'title' => 'Date Change Request Failed',
+                        'message' => $actionMessage,
+                    ];
                 }
             }
         }
@@ -96,14 +132,29 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
     if ($resId === '') {
         $actionMessage = "Missing reservation identifier for cancellation.";
         $actionMessageType = 'danger';
+        $actionAlertPopup = [
+            'type' => 'error',
+            'title' => 'Cancellation Failed',
+            'message' => $actionMessage,
+        ];
     } else {
         $cancelResult = $repo->cancelReservation($resId, $custId, false);
         if (!empty($cancelResult['success'])) {
             $actionMessage = $cancelResult['message'];
             $actionMessageType = 'success';
+            $actionAlertPopup = [
+                'type' => 'success',
+                'title' => 'Cancellation Request Sent',
+                'message' => $actionMessage,
+            ];
         } else {
             $actionMessage = $cancelResult['message'] ?? "Failed to cancel reservation. Please try again.";
             $actionMessageType = 'danger';
+            $actionAlertPopup = [
+                'type' => 'error',
+                'title' => 'Cancellation Failed',
+                'message' => $actionMessage,
+            ];
         }
     }
 }
@@ -1032,6 +1083,26 @@ function showCheckInLockedAlert(actionType, bookingRef = '', checkInLabel = '') 
             : `You cannot cancel this booking${refSuffix} because the check-in date${dateNote} has already arrived or passed.`,
         confirmButtonText: 'OK',
         confirmButtonColor: '#4f46e5'
+    });
+}
+
+const residentActionPopup = <?= json_encode($actionAlertPopup, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+if (residentActionPopup && residentActionPopup.message) {
+    const popupIcon = ['success', 'info', 'warning', 'error'].includes(residentActionPopup.type)
+        ? residentActionPopup.type
+        : 'info';
+    const popupColorMap = {
+        success: '#16a34a',
+        info: '#4f46e5',
+        warning: '#d97706',
+        error: '#dc2626'
+    };
+    showResidentAlert({
+        icon: popupIcon,
+        title: residentActionPopup.title || 'Request Update',
+        text: residentActionPopup.message,
+        confirmButtonText: 'OK',
+        confirmButtonColor: popupColorMap[popupIcon] || '#4f46e5'
     });
 }
 
