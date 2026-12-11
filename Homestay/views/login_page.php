@@ -282,7 +282,7 @@ include(__DIR__ . "/layouts/header.php");
                 Welcome back, <strong id="login_success_user_label">Guest</strong>!
             </p>
             <p class="auth_success_sub" id="login_success_redirect_label">
-                Access granted. Redirecting to Guest Portal...
+                Access granted. Redirecting to the homepage...
             </p>
             <div class="auth_success_progress_track">
                 <div id="auth_success_progress_bar" class="auth_success_progress_bar"></div>
@@ -999,7 +999,7 @@ include(__DIR__ . "/layouts/header.php");
             return { label: 'Admin Console', url: '/Mini_Project/Homestay/public/admin_timetable.php' };
         }
         if (AUTH_PAGE_TARGET === 'resident' && normalizedRole === 'customer') {
-            return { label: 'Guest Portal', url: '/Mini_Project/Homestay/public/resident.php' };
+            return { label: 'Homepage', url: '/Mini_Project/Homestay/public/index.php' };
         }
         if (AUTH_PAGE_TARGET === 'profile' && normalizedRole === 'customer') {
             return { label: 'My Profile', url: '/Mini_Project/Homestay/public/profile.php' };
@@ -1018,7 +1018,7 @@ include(__DIR__ . "/layouts/header.php");
         if (normalizedRole === 'staff') {
             return { label: 'Staff Board', url: '/Mini_Project/Homestay/public/staff.php' };
         }
-        return { label: 'Guest Portal', url: '/Mini_Project/Homestay/public/resident.php' };
+        return { label: 'Homepage', url: '/Mini_Project/Homestay/public/index.php' };
     }
 
     function showLoginSuccessUI(userData) {

@@ -21,7 +21,7 @@ if ($isLoggedIn) {
         header("Location: /Mini_Project/Homestay/public/staff.php");
         exit;
     }
-    header("Location: /Mini_Project/Homestay/public/resident.php");
+    header("Location: /Mini_Project/Homestay/public/index.php");
     exit;
 }
 
