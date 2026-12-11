@@ -1671,6 +1671,13 @@
     font-weight: 600;
 }
 
+.ticket-cancel-locked-hint {
+    font-size: 0.72rem;
+    color: #b91c1c;
+    font-weight: 600;
+    text-align: right;
+}
+
 .ticket-delete-btn {
     padding: 4px 10px;
     font-size: 0.74rem;

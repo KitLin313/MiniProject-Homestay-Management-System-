@@ -55,14 +55,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $mcError = null;
 $mcRequests = [];
+$todayInKualaLumpur = (new DateTimeImmutable('today', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m-d');
 try {
     $mcRequests = $repository->getLeaveRequests();
     foreach ($mcRequests as &$request) {
+        $request['is_past_leave'] = $request['review_status'] === 'PENDING'
+            && (string)$request['start_date'] < $todayInKualaLumpur;
         $request['affected_shifts'] = $request['review_status'] === 'PENDING'
             ? $repository->getAffectedShifts((string)$request['leave_id'])
             : [];
         foreach ($request['affected_shifts'] as &$shift) {
-            $shift['available_staff'] = $repository->getAvailableReplacementStaff((string)$shift['schedule_id'], (string)$request['staff_id']);
+            $shift['available_staff'] = empty($request['is_past_leave'])
+                ? $repository->getAvailableReplacementStaff((string)$shift['schedule_id'], (string)$request['staff_id'])
+                : [];
         }
         unset($shift);
     }

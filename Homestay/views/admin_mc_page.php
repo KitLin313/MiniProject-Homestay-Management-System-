@@ -42,7 +42,7 @@ include(__DIR__ . '/layouts/header.php');
 
     <section class="mc-panel">
         <div class="mc-panel-heading">
-            <div><h2><i class="fa-solid fa-file-medical"></i> Medical Certificate Requests</h2><p>Approving a request reassigns all scheduled shifts that fall within the approved leave dates.</p></div>
+            <div><h2><i class="fa-solid fa-file-medical"></i> Medical Certificate Requests</h2><p>Approving a request reassigns shifts during the leave dates. Requests starting in the past cannot be approved.</p></div>
             <span class="mc-count-badge"><?= $pendingCount ?> Pending Approval<?= $pendingCount === 1 ? '' : 's' ?></span>
         </div>
 
@@ -73,7 +73,7 @@ include(__DIR__ . '/layouts/header.php');
                         <tr data-mc-status="<?= $escapeMc(strtolower($request['review_status'])) ?>">
                             <td data-label="MC Ref"><strong><?= $escapeMc('MC-' . $request['leave_id']) ?></strong><small>Submitted <?= $escapeMc($formatMcDate($request['submitted_date'])) ?></small></td>
                             <td data-label="Staff Member"><strong><?= $escapeMc($request['staff_name']) ?></strong><small><?= $escapeMc($request['position'] ?: 'Staff member') ?></small></td>
-                            <td data-label="Leave Dates"><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?></td>
+                            <td data-label="Leave Dates"><?= $escapeMc($formatMcDate($request['start_date'])) ?><br>to <?= $escapeMc($formatMcDate($request['end_date'])) ?><?php if (!empty($request['is_past_leave'])): ?><small class="mc-past-leave-note">Past dates — approval unavailable</small><?php endif; ?></td>
                             <td class="mc-reason-cell" data-label="Reason"><?= $escapeMc($request['reason'] ?: 'No reason provided') ?></td>
                             <td data-label="Document"><?php if (!empty($request['file_support'])): ?><a class="mc-document-link" href="/Mini_Project/Homestay/public/admin_leave_document.php?leave_id=<?= rawurlencode($request['leave_id']) ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines"></i> View document</a><?php else: ?><span class="mc-muted">No document</span><?php endif; ?></td>
                             <td data-label="Affected Shifts">
@@ -89,7 +89,11 @@ include(__DIR__ . '/layouts/header.php');
                             <td data-label="Review">
                                 <?php if ($request['review_status'] === 'PENDING'): ?>
                                     <div class="mc-actions">
-                                        <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <?php if (empty($request['is_past_leave'])): ?>
+                                            <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <?php else: ?>
+                                            <span class="mc-past-leave-note">Past dates — approval unavailable</span>
+                                        <?php endif; ?>
                                         <button type="button" class="mc-reject-button" aria-label="Reject MC request" title="Reject MC request"
                                             data-leave-id="<?= $escapeMc($request['leave_id']) ?>"
                                             data-staff-name="<?= $escapeMc($request['staff_name']) ?>"
@@ -137,7 +141,11 @@ include(__DIR__ . '/layouts/header.php');
                             <div class="mc-mobile-field"><span>Review</span>
                                 <?php if ($isPending): ?>
                                     <div class="mc-actions">
-                                        <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <?php if (empty($request['is_past_leave'])): ?>
+                                            <button type="button" class="mc-approve-button" onclick="document.getElementById('mc-review-<?= $escapeMc($request['leave_id']) ?>').showModal()"><i class="fa-solid fa-check"></i> Approve &amp; Assign</button>
+                                        <?php else: ?>
+                                            <span class="mc-past-leave-note">Past dates — approval unavailable</span>
+                                        <?php endif; ?>
                                         <button type="button" class="mc-reject-button" aria-label="Reject MC request" title="Reject MC request" data-leave-id="<?= $escapeMc($request['leave_id']) ?>" data-staff-name="<?= $escapeMc($request['staff_name']) ?>" data-start-date="<?= $escapeMc($formatMcDate($request['start_date'])) ?>" data-end-date="<?= $escapeMc($formatMcDate($request['end_date'])) ?>" onclick="openMcRejectDialog(this)"><i class="fa-solid fa-xmark"></i></button>
                                     </div>
                                 <?php else: ?>
@@ -154,7 +162,7 @@ include(__DIR__ . '/layouts/header.php');
 </main>
 
 <?php foreach ($mcRequests as $request): ?>
-    <?php if ($request['review_status'] !== 'PENDING') continue; ?>
+    <?php if ($request['review_status'] !== 'PENDING' || !empty($request['is_past_leave'])) continue; ?>
     <dialog class="mc-dialog" id="mc-review-<?= $escapeMc($request['leave_id']) ?>">
         <form method="POST" action="/Mini_Project/Homestay/public/admin_mc.php">
             <input type="hidden" name="csrf_token" value="<?= $escapeMc($csrfToken) ?>"><input type="hidden" name="leave_id" value="<?= $escapeMc($request['leave_id']) ?>"><input type="hidden" name="action" value="approve">

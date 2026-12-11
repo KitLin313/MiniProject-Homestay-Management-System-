@@ -201,6 +201,12 @@
     font-size: .72rem;
 }
 
+.mc-past-leave-note {
+    color: #b91c1c;
+    font-size: .72rem;
+    font-weight: 700;
+}
+
 .mc-actions {
     display: flex;
     align-items: center;

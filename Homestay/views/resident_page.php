@@ -224,7 +224,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
     } else {
         $conn->begin_transaction();
         try {
-            $stmtCheck = $conn->prepare("SELECT maintenance_id, title, status FROM maintenance WHERE maintenance_id = ? AND cust_id = ? LIMIT 1 FOR UPDATE");
+            $stmtCheck = $conn->prepare("SELECT maintenance_id, title, status, room_id, reported_date FROM maintenance WHERE maintenance_id = ? AND cust_id = ? LIMIT 1 FOR UPDATE");
             if (!$stmtCheck) {
                 throw new Exception($conn->error);
             }
@@ -254,27 +254,58 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
                         'message' => $actionMessage,
                     ];
                 } else {
-                    $stmtDel = $conn->prepare("DELETE FROM maintenance WHERE maintenance_id = ? AND cust_id = ? AND UPPER(TRIM(status)) = 'PENDING' LIMIT 1");
-                    if (!$stmtDel) {
+                    $ticketRoomId = trim((string)($maintRow['room_id'] ?? ''));
+                    $stmtActiveStay = $conn->prepare("SELECT r.reservation_id
+                        FROM room_reservation rr
+                        JOIN reservation r ON r.reservation_id = rr.reservation_id
+                        WHERE r.cust_id = ?
+                          AND r.status != 'CANCEL'
+                          AND rr.room_id = ?
+                          AND rr.check_in_date <= DATE(?)
+                          AND rr.check_out_date >= DATE(?)
+                          AND rr.check_out_date > CURDATE()
+                        LIMIT 1 FOR UPDATE");
+                    if (!$stmtActiveStay) {
                         throw new Exception($conn->error);
                     }
-                    $stmtDel->bind_param("ss", $maintId, $custId);
-                    if (!$stmtDel->execute() || $stmtDel->affected_rows !== 1) {
-                        throw new Exception($stmtDel->error ?: 'Unable to delete pending ticket.');
-                    }
-                    $stmtDel->close();
-                    $conn->commit();
+                    $reportedAt = (string)($maintRow['reported_date'] ?? '');
+                    $stmtActiveStay->bind_param('ssss', $custId, $ticketRoomId, $reportedAt, $reportedAt);
+                    $stmtActiveStay->execute();
+                    $activeStay = $stmtActiveStay->get_result()->fetch_assoc();
+                    $stmtActiveStay->close();
 
-                    $deletedTitle = trim((string)($maintRow['title'] ?? ''));
-                    $actionMessage = $deletedTitle !== ''
-                        ? "Pending maintenance ticket #{$maintId} (\"{$deletedTitle}\") has been deleted."
-                        : "Pending maintenance ticket #{$maintId} has been deleted.";
-                    $actionMessageType = 'success';
-                    $actionAlertPopup = [
-                        'type' => 'success',
-                        'title' => 'Maintenance Ticket Deleted',
-                        'message' => $actionMessage,
-                    ];
+                    if (!$activeStay) {
+                        $conn->rollback();
+                        $actionMessage = "Maintenance ticket #{$maintId} can only be cancelled before its room's scheduled check-out date. Contact management if you need help after check-out.";
+                        $actionMessageType = 'danger';
+                        $actionAlertPopup = [
+                            'type' => 'error',
+                            'title' => 'Cancellation Unavailable',
+                            'message' => $actionMessage,
+                        ];
+                    } else {
+                        $stmtDel = $conn->prepare("DELETE FROM maintenance WHERE maintenance_id = ? AND cust_id = ? AND UPPER(TRIM(status)) = 'PENDING' LIMIT 1");
+                        if (!$stmtDel) {
+                            throw new Exception($conn->error);
+                        }
+                        $stmtDel->bind_param("ss", $maintId, $custId);
+                        if (!$stmtDel->execute() || $stmtDel->affected_rows !== 1) {
+                            throw new Exception($stmtDel->error ?: 'Unable to delete pending ticket.');
+                        }
+                        $stmtDel->close();
+                        $conn->commit();
+
+                        $deletedTitle = trim((string)($maintRow['title'] ?? ''));
+                        $actionMessage = $deletedTitle !== ''
+                            ? "Pending maintenance ticket #{$maintId} (\"{$deletedTitle}\") has been deleted."
+                            : "Pending maintenance ticket #{$maintId} has been deleted.";
+                        $actionMessageType = 'success';
+                        $actionAlertPopup = [
+                            'type' => 'success',
+                            'title' => 'Maintenance Ticket Deleted',
+                            'message' => $actionMessage,
+                        ];
+                    }
                 }
             }
         } catch (Exception $e) {
@@ -394,7 +425,18 @@ $paymentHistory = $repo->getPaymentHistoryByCustomer($custId);
 
 // Fetch maintenance tickets
 $tickets = [];
-$stmtTickets = $conn->prepare("SELECT m.maintenance_id, m.room_id, m.reported_date, m.completed_date, m.title, m.description, m.type, m.status, r.room_name 
+$stmtTickets = $conn->prepare("SELECT m.maintenance_id, m.room_id, m.reported_date, m.completed_date, m.title, m.description, m.type, m.status, r.room_name,
+                                      EXISTS (
+                                          SELECT 1
+                                          FROM room_reservation rr
+                                          JOIN reservation active_reservation ON active_reservation.reservation_id = rr.reservation_id
+                                          WHERE active_reservation.cust_id = m.cust_id
+                                            AND active_reservation.status != 'CANCEL'
+                                            AND rr.room_id = m.room_id
+                                            AND rr.check_in_date <= DATE(m.reported_date)
+                                            AND rr.check_out_date >= DATE(m.reported_date)
+                                            AND rr.check_out_date > CURDATE()
+                                      ) AS can_cancel
                                FROM maintenance m 
                                LEFT JOIN room r ON m.room_id = r.room_id 
                                WHERE m.cust_id = ? 
@@ -949,6 +991,7 @@ include(__DIR__ . "/layouts/header.php");
                                 <?php if ($tStatusNorm === 'PENDING'): ?>
                                     <div class="ticket-actions-bar">
                                         <span class="ticket-pending-hint">#<?= htmlspecialchars($ticket['maintenance_id']) ?> &bull; Pending review</span>
+                                        <?php if ((int)($ticket['can_cancel'] ?? 0) === 1): ?>
                                         <form method="POST" action="/Mini_Project/Homestay/public/resident.php" class="js-delete-ticket-form"
                                               data-ticket-id="<?= htmlspecialchars($ticket['maintenance_id'], ENT_QUOTES) ?>"
                                               data-ticket-title="<?= htmlspecialchars($ticket['title'], ENT_QUOTES) ?>">
@@ -958,6 +1001,9 @@ include(__DIR__ . "/layouts/header.php");
                                                 <i class="fas fa-trash-can"></i> Delete
                                             </button>
                                         </form>
+                                        <?php else: ?>
+                                            <span class="ticket-cancel-locked-hint">Cancellation closes on the check-out date</span>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </div>

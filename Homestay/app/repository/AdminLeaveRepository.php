@@ -130,6 +130,11 @@ class AdminLeaveRepository {
             $requestStmt->close();
             if (!$request) throw new RuntimeException('This leave request was already reviewed. Refresh the page.');
 
+            $todayInKualaLumpur = (new DateTimeImmutable('today', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m-d');
+            if ((string)$request['start_date'] < $todayInKualaLumpur) {
+                throw new InvalidArgumentException('Past leave requests cannot be approved because their shifts have already passed. Reject the request or review it before the leave start date.');
+            }
+
             $shifts = $this->getAffectedShifts($leaveId, true);
             $shiftIds = array_map(static fn($shift) => (string)$shift['schedule_id'], $shifts);
             $selectedIds = array_map('strval', array_keys($replacementBySchedule));
