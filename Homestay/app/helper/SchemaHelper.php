@@ -85,13 +85,9 @@ class SchemaHelper {
     }
 
     /**
-     * Normalize payment method to Data Dictionary values: Card | DuitNow QR.
+     * Normalize payment method to the supported Card method.
      */
     public static function normalizePaymentMethod(?string $method): string {
-        $norm = strtolower(trim((string)$method));
-        if (strpos($norm, 'qr') !== false || strpos($norm, 'duitnow') !== false) {
-            return 'DuitNow QR';
-        }
         return 'Card';
     }
 

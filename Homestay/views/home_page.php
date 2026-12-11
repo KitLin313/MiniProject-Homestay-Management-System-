@@ -28,7 +28,6 @@
             'paid_count' => 0,
             'methods' => [
                 'Card' => ['count' => 0, 'total' => 0.0],
-                'DuitNow QR' => ['count' => 0, 'total' => 0.0],
             ],
             'recent_paid' => [],
         ];
@@ -79,7 +78,6 @@
         $currentMonthPaidCount = (int)($currentMonthSummary['paid_count'] ?? 0);
         $methodSummary = $currentMonthSummary['methods'] ?? [
             'Card' => ['count' => 0, 'total' => 0.0],
-            'DuitNow QR' => ['count' => 0, 'total' => 0.0],
         ];
         $recentPayments = $currentMonthSummary['recent_paid'] ?? [];
         $totalPendingProcesses = $pendingMcCount + $pendingDcrCount + $pendingVoidCount;
@@ -745,7 +743,7 @@
                     <div class="step_badge_num step_badge_2"><i class="fas fa-credit-card"></i></div>
                     <h3 class="step_title">2. Instant Secure Payment</h3>
                     <p class="step_desc">
-                        Pay securely using Credit/Debit Card or DuitNow QR. Calculated dynamically with transparent 6% SST and zero hidden deposit.
+                        Pay securely using Credit or Debit Card. Calculated dynamically with transparent 6% SST and zero hidden deposit.
                     </p>
                 </div>
 

@@ -64,8 +64,28 @@ function receiptEscape($value): string {
 
 $paidAt = strtotime((string)$payment['payment_datetime']);
 $formattedDate = $paidAt ? date('d M Y, h:i A', $paidAt) : (string)$payment['payment_datetime'];
-$receiptContent = '<table class="header"><tr>
-        <td><h1>' . receiptEscape($receiptTitle) . '</h1><span class="muted">Golden Homestay</span></td>
+
+$pdfLogoPath = __DIR__ . '/assest/images/icon/receipt_logo.jpg';
+$pdfLogoSrc = is_file($pdfLogoPath)
+    ? 'data:image/jpeg;base64,' . base64_encode((string)file_get_contents($pdfLogoPath))
+    : '';
+$webLogoSrc = '/Mini_Project/Homestay/public/assest/images/icon/brand_logo.png?v=1';
+
+$buildReceiptContent = static function (string $logoSrc) use (
+    $receiptTitle,
+    $receiptStatus,
+    $dateLabel,
+    $formattedDate,
+    $isVoid,
+    $payment,
+    $amountLabel,
+    $receiptNote
+): string {
+    $brandCell = $logoSrc !== ''
+        ? '<td class="brand-logo-cell"><img src="' . receiptEscape($logoSrc) . '" width="42" height="42" alt="Golden Homestay"></td>'
+        : '';
+    return '<table class="header"><tr>
+        <td><table class="brand-lockup"><tr>' . $brandCell . '<td><h1>' . receiptEscape($receiptTitle) . '</h1><span class="muted">Golden Homestay</span></td></tr></table></td>
         <td class="status">' . receiptEscape($receiptStatus) . '<br><span class="muted">' . receiptEscape($dateLabel) . ': ' . receiptEscape($formattedDate) . '</span></td>
     </tr></table>
     <table class="details">
@@ -80,12 +100,17 @@ $receiptContent = '<table class="header"><tr>
         <tr class="total"><td>' . receiptEscape($amountLabel) . '</td><td>RM ' . number_format((float)$payment['grand_total'], 2) . '</td></tr>
     </table>
     <p class="note">' . receiptEscape($receiptNote) . '</p>';
+};
 
 $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
     @page { margin: 42px; }
     body { color: #0f172a; font-family: DejaVu Sans, sans-serif; font-size: 12px; }
     .header { width: 100%; border-bottom: 2px solid ' . $receiptColor . '; padding-bottom: 18px; margin-bottom: 24px; }
     .header td { vertical-align: top; }
+    .brand-lockup { border-collapse: collapse; }
+    .brand-lockup td { vertical-align: middle; padding: 0; }
+    .brand-logo-cell { padding-right: 12px !important; width: 42px; }
+    .brand-logo-cell img { display: block; width: 42px; height: 42px; }
     h1 { margin: 0 0 5px; font-size: 24px; }
     .muted { color: #64748b; }
     .status { color: ' . $receiptColor . '; font-weight: bold; text-align: right; }
@@ -96,7 +121,7 @@ $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
     .total td { border-top: 2px solid #cbd5e1; border-bottom: 0; padding-top: 16px; font-size: 16px; }
     .total td:last-child { color: ' . $receiptColor . '; }
     .note { margin-top: 28px; color: #64748b; }
-</style></head><body>' . $receiptContent . '</body></html>';
+</style></head><body>' . $buildReceiptContent($pdfLogoSrc) . '</body></html>';
 
 $safePaymentId = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$payment['payment_id']);
 if (($_GET['download'] ?? '') !== '1') {
@@ -110,6 +135,10 @@ if (($_GET['download'] ?? '') !== '1') {
         .receipt { padding: 40px; border: 1px solid #e2e8f0; border-radius: 12px; background: white; }
         .header { width: 100%; border-bottom: 2px solid ' . $receiptColor . '; padding-bottom: 18px; margin-bottom: 24px; }
         .header td { vertical-align: top; }
+        .brand-lockup { border-collapse: collapse; }
+        .brand-lockup td { vertical-align: middle; padding: 0; }
+        .brand-logo-cell { padding-right: 12px !important; width: 42px; }
+        .brand-logo-cell img { display: block; width: 42px; height: 42px; object-fit: contain; }
         h1 { margin: 0 0 5px; font-size: 24px; }
         .muted { color: #64748b; }
         .status { color: ' . $receiptColor . '; font-weight: 700; text-align: right; }
@@ -121,7 +150,7 @@ if (($_GET['download'] ?? '') !== '1') {
         .total td:last-child { color: ' . $receiptColor . '; }
         .note { margin-top: 28px; color: #64748b; }
         @media (max-width: 520px) { .receipt { padding: 22px; } }
-    </style></head><body><main class="page"><div class="actions"><a class="download" href="' . receiptEscape($downloadUrl) . '">' . receiptEscape($downloadLabel) . '</a></div><section class="receipt">' . $receiptContent . '</section></main></body></html>';
+    </style></head><body><main class="page"><div class="actions"><a class="download" href="' . receiptEscape($downloadUrl) . '">' . receiptEscape($downloadLabel) . '</a></div><section class="receipt">' . $buildReceiptContent($webLogoSrc) . '</section></main></body></html>';
     exit;
 }
 

@@ -101,6 +101,13 @@ class MailerHelper {
             $mail->Body    = $htmlBody;
             $mail->AltBody = $altBody;
 
+            if (strpos($htmlBody, 'cid:ghs_brand_logo') !== false) {
+                $brandLogoPath = __DIR__ . '/../../public/assest/images/icon/brand_logo.png';
+                if (is_file($brandLogoPath)) {
+                    $mail->addEmbeddedImage($brandLogoPath, 'ghs_brand_logo', 'brand_logo.png', 'base64', 'image/png');
+                }
+            }
+
             $mail->send();
 
             return [
@@ -184,6 +191,8 @@ class MailerHelper {
             $roomsHtml = '<li>Confirmed Homestay Suite</li>';
         }
 
+        $brandHeader = self::buildBrandHeaderHtml();
+
         return <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -191,7 +200,7 @@ class MailerHelper {
 <body style="margin:0; padding:24px; background-color:#f8fafc; font-family:Arial, Helvetica, sans-serif; color:#0f172a;">
     <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
         <div style="background:#4f46e5; padding:24px; text-align:center; color:#ffffff;">
-            <div style="font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.9;">Golden Homestay</div>
+            {$brandHeader}
             <h1 style="margin:8px 0 0 0; font-size:22px;">Reservation Confirmed!</h1>
         </div>
         <div style="padding:24px;">
@@ -281,6 +290,7 @@ HTML;
         $name = self::esc($guestName);
         $email = self::esc($guestEmail);
         $pw = self::esc($tempPassword);
+        $brandHeader = self::buildBrandHeaderHtml();
 
         return <<<HTML
 <!DOCTYPE html>
@@ -289,7 +299,7 @@ HTML;
 <body style="margin:0; padding:24px; background-color:#f8fafc; font-family:Arial, Helvetica, sans-serif; color:#0f172a;">
     <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
         <div style="background:#1e1b4b; padding:24px; text-align:center; color:#ffffff;">
-            <div style="font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.9;">Golden Homestay</div>
+            {$brandHeader}
             <h1 style="margin:8px 0 0 0; font-size:22px;">Temporary Account Password</h1>
         </div>
         <div style="padding:24px;">
@@ -330,6 +340,17 @@ HTML;
             . "1. Add your Contact Phone Number (left empty during Google Sign-In).\n"
             . "2. Change your temporary password using the temporary password above as your Current Password.\n\n"
             . "For your security, please do not share this temporary password.\n";
+    }
+
+    private static function buildBrandHeaderHtml(): string {
+        $logoPath = __DIR__ . '/../../public/assest/images/icon/brand_logo.png';
+        if (!is_file($logoPath)) {
+            return '<div style="font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.9;">Golden Homestay</div>';
+        }
+        return '<div style="margin-bottom:8px;">'
+            . '<img src="cid:ghs_brand_logo" alt="Golden Homestay" width="44" height="44" style="display:inline-block; width:44px; height:44px; vertical-align:middle;">'
+            . '</div>'
+            . '<div style="font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.95;">Golden Homestay</div>';
     }
 
     private static function esc(string $value): string {

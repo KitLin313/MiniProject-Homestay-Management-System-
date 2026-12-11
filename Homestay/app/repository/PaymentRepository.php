@@ -60,7 +60,6 @@ class PaymentRepository {
             'in_progress_count' => 0,
             'methods' => [
                 'Card' => ['count' => 0, 'total' => 0.0],
-                'DuitNow QR' => ['count' => 0, 'total' => 0.0],
             ],
             'recent_paid' => [],
         ];
@@ -91,14 +90,8 @@ class PaymentRepository {
                     if ($st === 'PAID') {
                         $summary['paid_count'] += $cnt;
                         $summary['paid_total'] += $amt;
-                        if ($method === '') {
-                            $method = 'Card';
-                        }
-                        if (!isset($summary['methods'][$method])) {
-                            $summary['methods'][$method] = ['count' => 0, 'total' => 0.0];
-                        }
-                        $summary['methods'][$method]['count'] += $cnt;
-                        $summary['methods'][$method]['total'] += $amt;
+                        $summary['methods']['Card']['count'] += $cnt;
+                        $summary['methods']['Card']['total'] += $amt;
                     } elseif ($st === 'VOID') {
                         $summary['void_count'] += $cnt;
                         $summary['void_total'] += $amt;
