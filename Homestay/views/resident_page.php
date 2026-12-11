@@ -1063,20 +1063,20 @@ include(__DIR__ . "/layouts/header.php");
                     <div class="form-row-2">
                         <div class="form-group-custom">
                             <label class="form-label-custom" for="dcr_new_checkin">New Proposed Check-In Date</label>
-                            <input type="date" name="new_checkin_date" id="dcr_new_checkin" class="form-control-custom" value="<?= htmlspecialchars($defaultNewCheckIn) ?>" min="<?= date('Y-m-d') ?>" onchange="syncDateChangeCheckout(true)" required>
+                            <input type="date" name="new_checkin_date" id="dcr_new_checkin" class="form-control-custom" value="<?= htmlspecialchars($defaultNewCheckIn) ?>" min="<?= date('Y-m-d') ?>" onchange="syncDateChangeCheckout()" oninput="syncDateChangeCheckout()" required>
                         </div>
 
                         <div class="form-group-custom">
-                            <label class="form-label-custom" for="dcr_new_checkout">New Proposed Check-Out Date</label>
-                            <input type="date" name="new_checkout_date" id="dcr_new_checkout" class="form-control-custom" value="<?= htmlspecialchars($defaultNewCheckOut) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" onchange="syncDateChangeCheckout(false)" required>
+                            <label class="form-label-custom" for="dcr_new_checkout">New Proposed Check-Out Date <small style="font-weight: 500; color: #64748b;">(Auto-calculated)</small></label>
+                            <input type="date" name="new_checkout_date" id="dcr_new_checkout" class="form-control-custom" value="<?= htmlspecialchars($defaultNewCheckOut) ?>" min="<?= htmlspecialchars($defaultNewCheckOut) ?>" max="<?= htmlspecialchars($defaultNewCheckOut) ?>" readonly tabindex="-1" style="background: #f1f5f9; color: #334155; cursor: not-allowed;" required>
                         </div>
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; color: #475569; margin-bottom: 14px;">
-                        <span><i class="fas fa-moon" style="color: #4f46e5; margin-right: 4px;"></i> Calculated Stay Duration:</span>
-                        <strong id="dcr_calculated_nights_badge" style="color: #0f172a;"><?= $defaultNewNights ?> Night<?= $defaultNewNights > 1 ? 's' : '' ?></strong>
+                        <span><i class="fas fa-moon" style="color: #4f46e5; margin-right: 4px;"></i> Fixed Stay Duration:</span>
+                        <strong id="dcr_calculated_nights_badge" style="color: #0f172a;"><?= $defaultNewNights ?> Night<?= $defaultNewNights > 1 ? 's' : '' ?> (Fixed to Original Booking)</strong>
                     </div>
-                    <small style="display: block; color: #64748b; font-size: 0.75rem; margin-top: -8px; margin-bottom: 14px;">Subject to room availability on the requested dates.</small>
+                    <small style="display: block; color: #64748b; font-size: 0.75rem; margin-top: -8px; margin-bottom: 14px;">Date changes preserve your original stay duration. Subject to room availability on the requested dates.</small>
 
                     <div class="form-group-custom">
                         <label class="form-label-custom">Reason for Rescheduling</label>
@@ -1361,36 +1361,37 @@ function parseYmdDate(str) {
     return isNaN(d.getTime()) ? null : d;
 }
 
-function syncDateChangeCheckout(adjustIfInvalid = true) {
+let activeDateChangeDuration = <?= (int)($modalDefaultDateChangeRes ? max(1, (int)$modalDefaultDateChangeRes['duration']) : 1) ?>;
+
+function syncDateChangeCheckout() {
     const cinEl = document.getElementById('dcr_new_checkin');
     const coutEl = document.getElementById('dcr_new_checkout');
     const badgeEl = document.getElementById('dcr_calculated_nights_badge');
     if (!cinEl || !coutEl) return;
 
+    const nights = Math.max(1, Number(activeDateChangeDuration || 1));
+    const nightLabel = `${nights} Night${nights > 1 ? 's' : ''}`;
     const d1 = parseYmdDate(cinEl.value);
-    if (!d1) return;
-
-    const minCout = new Date(d1);
-    minCout.setDate(minCout.getDate() + 1);
-    const minCoutStr = formatLocalYmdDate(minCout);
-    coutEl.min = minCoutStr;
-
-    let d2 = parseYmdDate(coutEl.value);
-    if (!d2 || (adjustIfInvalid && d2 <= d1)) {
-        coutEl.value = minCoutStr;
-        d2 = minCout;
+    if (!d1) {
+        coutEl.value = '';
+        if (badgeEl) {
+            badgeEl.textContent = `${nightLabel} (Fixed to Original Booking)`;
+            badgeEl.style.color = '#0f172a';
+        }
+        return;
     }
 
+    const targetCout = new Date(d1);
+    targetCout.setDate(targetCout.getDate() + nights);
+    const targetCoutStr = formatLocalYmdDate(targetCout);
+    coutEl.min = targetCoutStr;
+    coutEl.max = targetCoutStr;
+    coutEl.value = targetCoutStr;
     coutEl.setCustomValidity('');
-    const nights = Math.round((d2.getTime() - d1.getTime()) / (1000 * 3600 * 24));
+
     if (badgeEl) {
-        if (nights >= 1) {
-            badgeEl.textContent = `${nights} Night${nights > 1 ? 's' : ''}`;
-            badgeEl.style.color = '#0f172a';
-        } else {
-            badgeEl.textContent = 'Select Check-Out after Check-In';
-            badgeEl.style.color = '#dc2626';
-        }
+        badgeEl.textContent = `${nightLabel} (Fixed to Original Booking)`;
+        badgeEl.style.color = '#0f172a';
     }
 }
 
@@ -1725,9 +1726,12 @@ function openDateChangeModal(resData = null) {
     const coutEl = document.getElementById('dcr_new_checkout');
     const retryNoticeEl = document.getElementById('dcr_retry_notice');
 
+    const targetDuration = Math.max(1, Number(targetData.duration || 1));
+    activeDateChangeDuration = targetDuration;
+
     if (resIdInput) resIdInput.value = targetData.reservation_id || '';
     if (curCinEl) curCinEl.textContent = targetData.check_in_label || '';
-    if (curDurEl) curDurEl.textContent = `${targetData.duration || 1} Nights (Ends ${targetData.check_out_label || ''})`;
+    if (curDurEl) curDurEl.textContent = `${targetDuration} Night${targetDuration > 1 ? 's' : ''} (Ends ${targetData.check_out_label || ''})`;
     if (refEl) refEl.textContent = targetData.booking_reference || '';
 
     if (retryNoticeEl) {
@@ -1750,15 +1754,7 @@ function openDateChangeModal(resData = null) {
         }
     }
 
-    if (cinEl && coutEl && cinEl.value) {
-        const d1 = parseYmdDate(cinEl.value);
-        if (d1) {
-            const targetCout = new Date(d1);
-            targetCout.setDate(targetCout.getDate() + Math.max(1, Number(targetData.duration || 3)));
-            coutEl.value = formatLocalYmdDate(targetCout);
-        }
-    }
-    syncDateChangeCheckout(true);
+    syncDateChangeCheckout();
     openModal('dateChangeModal');
 }
 
@@ -1819,9 +1815,8 @@ document.addEventListener('keydown', function(e) {
     if (!reasonInput) return;
 
     if (coutInput) {
-        coutInput.addEventListener('input', function() {
-            syncDateChangeCheckout(false);
-        });
+        coutInput.addEventListener('input', syncDateChangeCheckout);
+        coutInput.addEventListener('change', syncDateChangeCheckout);
     }
 
     reasonInput.addEventListener('input', function() {
@@ -1829,7 +1824,9 @@ document.addEventListener('keydown', function(e) {
     });
 
     dateChangeForm.addEventListener('submit', function(e) {
+        syncDateChangeCheckout();
         if (cinInput && coutInput) {
+            const expectedNights = Math.max(1, Number(activeDateChangeDuration || 1));
             const d1 = parseYmdDate(cinInput.value);
             const d2 = parseYmdDate(coutInput.value);
             if (!d1 || !d2 || d2 <= d1) {
@@ -1840,11 +1837,11 @@ document.addEventListener('keydown', function(e) {
                 return;
             }
             const nights = Math.round((d2.getTime() - d1.getTime()) / (1000 * 3600 * 24));
-            if (nights > 99) {
+            if (nights !== expectedNights) {
                 e.preventDefault();
-                coutInput.setCustomValidity('Stay duration cannot exceed 99 nights.');
+                coutInput.setCustomValidity(`Date changes must match your original ${expectedNights}-night stay.`);
                 coutInput.reportValidity();
-                coutInput.focus();
+                cinInput.focus();
                 return;
             }
             coutInput.setCustomValidity('');
@@ -1863,7 +1860,7 @@ document.addEventListener('keydown', function(e) {
         reasonInput.value = trimmedReason;
     });
 
-    syncDateChangeCheckout(true);
+    syncDateChangeCheckout();
 })();
 
 function initCardPagination({ itemSelector, perPage = 3, sectionId, infoId, controlsId, showRange = false }) {

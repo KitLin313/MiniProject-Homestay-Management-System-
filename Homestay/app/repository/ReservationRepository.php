@@ -866,6 +866,16 @@ class ReservationRepository {
             $currentCheckOut = $reservedRooms[0]['check_out_date'];
             $currentDuration = (int)$reservedRooms[0]['duration'];
 
+            if ($newDurationInt !== $currentDuration) {
+                $this->conn->rollback();
+                $expectedNightLabel = $currentDuration === 1 ? '1 night' : "{$currentDuration} nights";
+                $requestedNightLabel = $newDurationInt === 1 ? '1 night' : "{$newDurationInt} nights";
+                return [
+                    'success' => false,
+                    'message' => "Date change requests must match your original booked duration of {$expectedNightLabel} (you requested {$requestedNightLabel})."
+                ];
+            }
+
             // 3. Check availability across ALL rooms in the reservation
             foreach ($reservedRooms as $rr) {
                 $avail = $this->isRoomAvailable($rr['room_id'], $checkInFormatted, $checkOutFormatted, $reservationId);
@@ -1162,6 +1172,12 @@ class ReservationRepository {
             $reqCheckIn = $req['requested_check_in'];
             $reqCheckOut = $req['requested_check_out'];
             $reqDuration = (int)$req['requested_duration'];
+            $origDuration = (int)$req['current_duration'];
+
+            if ($origDuration > 0 && $reqDuration !== $origDuration) {
+                $this->conn->rollback();
+                return ['success' => false, 'message' => "Cannot approve: requested duration ({$reqDuration}) does not match original booked duration ({$origDuration})."];
+            }
 
             // Re-check room availability for all rooms of this reservation
             $stmtRooms = $this->conn->prepare("SELECT room_id FROM room_reservation WHERE reservation_id = ?");
