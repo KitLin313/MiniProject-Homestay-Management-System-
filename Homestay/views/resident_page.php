@@ -219,7 +219,7 @@ $reservations = array_values(array_filter($allReservations, function ($res) use 
     return $checkOut !== '' && $checkOut >= $todayDate;
 }));
 
-$isReservationCheckInPassed = static function (array $resItem) use ($todayDate): bool {
+$getEarliestCheckInDate = static function (array $resItem): ?string {
     $earliest = trim((string)($resItem['check_in_date'] ?? ''));
     foreach (($resItem['rooms'] ?? []) as $rm) {
         $rmCi = trim((string)($rm['check_in_date'] ?? ''));
@@ -227,29 +227,87 @@ $isReservationCheckInPassed = static function (array $resItem) use ($todayDate):
             $earliest = $rmCi;
         }
     }
-    return $earliest === '' || $earliest <= $todayDate;
+    return $earliest !== '' ? $earliest : null;
 };
 
-$activeReservation = null;
+$isReservationCheckInPassed = static function (array $resItem) use ($todayDate, $getEarliestCheckInDate): bool {
+    $earliest = $getEarliestCheckInDate($resItem);
+    return $earliest === null || $earliest <= $todayDate;
+};
+
+$resEligibilityMap = [];
+$anyCanDateChange = false;
+$anyCanCancel = false;
+$modalDefaultDateChangeRes = null;
+$modalDefaultCancelRes = null;
 $firstNonCancelled = null;
+$firstCanModifyRes = null;
+
 foreach ($reservations as $resItem) {
+    $resIdKey = (string)$resItem['reservation_id'];
     $st = strtoupper(trim((string)($resItem['reservation_status'] ?? 'CONFIRM')));
+    $paySt = strtoupper(trim((string)($resItem['payment_status'] ?? '')));
+    $earliestCi = $getEarliestCheckInDate($resItem);
+    $ciLabel = date('d M Y', strtotime($resItem['check_in_date']));
+
+    $dcrElig = $repo->evaluateDateChangeEligibility(
+        $resItem['date_change_stats'] ?? [],
+        $st,
+        $earliestCi,
+        $todayDate,
+        (string)$resItem['booking_reference'],
+        $ciLabel
+    );
+    $cancelElig = $repo->evaluateCancellationEligibility(
+        $st,
+        $paySt,
+        $earliestCi,
+        false,
+        $todayDate,
+        (string)$resItem['booking_reference'],
+        $ciLabel
+    );
+    $resEligibilityMap[$resIdKey] = [
+        'date_change' => $dcrElig,
+        'cancel' => $cancelElig,
+        'checkin_passed' => ($earliestCi === null || $earliestCi <= $todayDate),
+    ];
+
+    if (!empty($dcrElig['allowed'])) {
+        $anyCanDateChange = true;
+        if ($modalDefaultDateChangeRes === null) {
+            $modalDefaultDateChangeRes = $resItem;
+        }
+    }
+    if (!empty($cancelElig['allowed'])) {
+        $anyCanCancel = true;
+        if ($modalDefaultCancelRes === null) {
+            $modalDefaultCancelRes = $resItem;
+        }
+    }
     if ($st !== 'CANCEL') {
         if ($firstNonCancelled === null) {
             $firstNonCancelled = $resItem;
         }
-        if (!$isReservationCheckInPassed($resItem)) {
-            $activeReservation = $resItem;
-            break;
+        if ($firstCanModifyRes === null && (!empty($dcrElig['allowed']) || !empty($cancelElig['allowed']))) {
+            $firstCanModifyRes = $resItem;
         }
     }
 }
-if ($activeReservation === null) {
-    $activeReservation = $firstNonCancelled ?? ($reservations[0] ?? null);
+
+$activeReservation = $modalDefaultDateChangeRes ?? $firstCanModifyRes ?? $firstNonCancelled ?? ($reservations[0] ?? null);
+if ($modalDefaultDateChangeRes === null) {
+    $modalDefaultDateChangeRes = $activeReservation;
 }
+if ($modalDefaultCancelRes === null) {
+    $modalDefaultCancelRes = $activeReservation;
+}
+$activeDateChangeEligibility = $activeReservation
+    ? ($resEligibilityMap[(string)$activeReservation['reservation_id']]['date_change'] ?? ['allowed' => false, 'code' => 'NONE', 'title' => 'Date Change Not Allowed', 'message' => 'No active reservation available.'])
+    : ['allowed' => false, 'code' => 'NONE', 'title' => 'No Active Reservation', 'message' => 'You currently have no active reservation to reschedule.'];
 $activeIsCancelled = !$activeReservation || strtoupper(trim((string)($activeReservation['reservation_status'] ?? 'CONFIRM'))) === 'CANCEL';
 $activeCheckInPassed = !$activeReservation || $isReservationCheckInPassed($activeReservation);
-$activeCanModify = !$activeIsCancelled && !$activeCheckInPassed;
+$activeCanModify = $anyCanDateChange || $anyCanCancel;
 
 // Fetch payment transactions
 $paymentHistory = $repo->getPaymentHistoryByCustomer($custId);
@@ -298,16 +356,12 @@ include(__DIR__ . "/layouts/header.php");
                     <i class="fas fa-wrench" style="color: #94a3b8;"></i> Report Defect
                 </button>
             <?php endif; ?>
-            <?php if ($activeReservation && !$activeIsCancelled && $activeCheckInPassed): ?>
-                <button type="button" class="btn-primary-checkout res-btn-checkin-locked" style="width: auto; padding: 8px 18px; font-size: 0.9rem;" title="Date change is not allowed on or after the check-in date" onclick="showCheckInLockedAlert('date_change', <?= htmlspecialchars(json_encode($activeReservation['booking_reference']), ENT_QUOTES) ?>, <?= htmlspecialchars(json_encode(date('d M Y', strtotime($activeReservation['check_in_date']))), ENT_QUOTES) ?>)">
+            <?php if ($activeReservation && empty($activeDateChangeEligibility['allowed'])): ?>
+                <button type="button" class="btn-primary-checkout res-btn-checkin-locked" style="width: auto; padding: 8px 18px; font-size: 0.9rem;" title="<?= htmlspecialchars($activeDateChangeEligibility['title'], ENT_QUOTES) ?>" onclick="showActionLockedAlert(<?= htmlspecialchars(json_encode($activeDateChangeEligibility), ENT_QUOTES) ?>)">
                     <i class="fas fa-calendar-days"></i> Request Date Change
                 </button>
-            <?php elseif (!$activeCanModify):
-                $disabledRescheduleTitle = $activeReservation
-                    ? 'Cancelled reservations cannot be rescheduled'
-                    : 'No active or upcoming reservation';
-            ?>
-                <button type="button" class="btn-primary-checkout" style="width: auto; padding: 8px 18px; font-size: 0.9rem; opacity: 0.55; cursor: not-allowed;" disabled title="<?= htmlspecialchars($disabledRescheduleTitle, ENT_QUOTES) ?>">
+            <?php elseif (!$activeReservation): ?>
+                <button type="button" class="btn-primary-checkout" style="width: auto; padding: 8px 18px; font-size: 0.9rem; opacity: 0.55; cursor: not-allowed;" disabled title="No active or upcoming reservation">
                     <i class="fas fa-calendar-days"></i> Request Date Change
                 </button>
             <?php else: ?>
@@ -382,7 +436,11 @@ include(__DIR__ . "/layouts/header.php");
                         ? 'Family Group Stay (' . count($resItem['rooms']) . ' Suites Reserved)'
                         : ($resItem['rooms'][0]['room_name'] ?? 'Active Homestay Reservation');
 
-                    $isPayVoid = strtoupper(trim((string)($resItem['payment_status'] ?? ''))) === 'VOID' || $resStatusNorm === 'CANCEL';
+                    $resEligEntry = $resEligibilityMap[(string)$resItem['reservation_id']] ?? [];
+                    $dateChangeElig = $resEligEntry['date_change'] ?? ['allowed' => false, 'code' => 'NONE', 'is_final_retry' => false, 'title' => 'Date Change Not Allowed', 'message' => ''];
+                    $cancelElig = $resEligEntry['cancel'] ?? ['allowed' => false, 'code' => 'NONE', 'title' => 'Cancellation Not Allowed', 'message' => ''];
+                    $payStatusNormCard = strtoupper(trim((string)($resItem['payment_status'] ?? '')));
+                    $isPayVoid = $payStatusNormCard === 'VOID';
                     $checkInLabel = date('d M Y', strtotime($resItem['check_in_date']));
                     $checkOutLabel = date('d M Y', strtotime($resItem['check_out_date']));
                     $durationNights = (int)$resItem['duration'];
@@ -410,9 +468,17 @@ include(__DIR__ . "/layouts/header.php");
                         } else {
                             $dcrCardClass = 'is-rejected';
                             $dcrCardIcon = 'fa-circle-xmark';
-                            $dcrCardText = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
+                            if (!empty($dateChangeElig['is_final_retry'])) {
+                                $dcrCardText = 'Date Change Rejected (' . $latestDcr['request_id'] . ') · 1 Final Retry Left';
+                                $dcrNote = 'You have 1 final retry remaining to submit a new date change request.';
+                            } elseif (($dateChangeElig['code'] ?? '') === 'LIMIT_REACHED') {
+                                $dcrCardText = 'Date Change Rejected (' . $latestDcr['request_id'] . ') · Retry Limit Reached';
+                                $dcrNote = 'Maximum date change requests (1 retry after rejection) reached for this booking.';
+                            } else {
+                                $dcrCardText = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
+                                $dcrNote = 'Your original confirmed check-in and check-out dates remain active.';
+                            }
                             $dcrTitle = 'Date Change Rejected (' . $latestDcr['request_id'] . ')';
-                            $dcrNote = 'Your original confirmed check-in and check-out dates remain active.';
                         }
                         $dcrReqNights = (int)$latestDcr['requested_duration'];
                         $dcrDetail = [
@@ -434,8 +500,8 @@ include(__DIR__ . "/layouts/header.php");
                         ];
                     }
 
-                    $hasCheckInPassed = $isReservationCheckInPassed($resItem);
-                    $canModifyThis = ($resStatusNorm !== 'CANCEL' && !$hasCheckInPassed);
+                    $hasCheckInPassed = !empty($resEligEntry['checkin_passed']);
+                    $canModifyThis = !empty($dateChangeElig['allowed']) || !empty($cancelElig['allowed']);
 
                     $cardPayload = [
                         'reservation_id' => $resItem['reservation_id'],
@@ -447,6 +513,8 @@ include(__DIR__ . "/layouts/header.php");
                         'duration' => $durationNights,
                         'grand_total_label' => 'RM ' . number_format((float)$resItem['grand_total'], 2),
                         'can_modify' => $canModifyThis,
+                        'date_change_eligibility' => $dateChangeElig,
+                        'cancel_eligibility' => $cancelElig,
                     ];
 
                     $detailPayload = [
@@ -462,11 +530,14 @@ include(__DIR__ . "/layouts/header.php");
                         'taxes_label' => 'RM ' . number_format((float)$resItem['taxes'], 2),
                         'grand_total_label' => 'RM ' . number_format((float)$resItem['grand_total'], 2),
                         'is_pay_void' => $isPayVoid,
+                        'payment_status' => $payStatusNormCard,
                         'payment_method' => (string)$resItem['payment_method'],
                         'rooms' => $roomsDetail,
                         'date_change_request' => $dcrDetail,
                         'can_modify' => $canModifyThis,
                         'has_checkin_passed' => $hasCheckInPassed,
+                        'date_change_eligibility' => $dateChangeElig,
+                        'cancel_eligibility' => $cancelElig,
                         'card_payload' => $cardPayload,
                     ];
                 ?>
@@ -532,7 +603,26 @@ include(__DIR__ . "/layouts/header.php");
                         </div>
                     </div>
 
-                    <?php if ($latestDcr): ?>
+                    <?php if ($resStatusNorm === 'CANCEL'):
+                        if ($payStatusNormCard === 'VOID') {
+                            $refundPillClass = 'is-approved';
+                            $refundPillIcon = 'fa-circle-check';
+                            $refundPillText = 'Cancelled · Refund Approved (VOID)';
+                        } elseif ($payStatusNormCard === 'IN PROGRESS') {
+                            $refundPillClass = 'is-pending';
+                            $refundPillIcon = 'fa-hourglass-half';
+                            $refundPillText = 'Cancelled · Refund Pending Admin Review';
+                        } else {
+                            $refundPillClass = 'is-rejected';
+                            $refundPillIcon = 'fa-circle-xmark';
+                            $refundPillText = 'Cancelled · Refund Rejected by Admin';
+                        }
+                    ?>
+                        <div class="res-card-dcr-pill <?= $refundPillClass ?>">
+                            <i class="fas <?= $refundPillIcon ?>"></i>
+                            <span><?= htmlspecialchars($refundPillText) ?></span>
+                        </div>
+                    <?php elseif ($latestDcr): ?>
                         <div class="res-card-dcr-pill <?= $dcrCardClass ?>">
                             <i class="fas <?= $dcrCardIcon ?>"></i>
                             <span><?= htmlspecialchars($dcrCardText) ?></span>
@@ -552,23 +642,32 @@ include(__DIR__ . "/layouts/header.php");
                         </button>
                         <div class="res-card-action-pair">
                             <?php if ($resStatusNorm === 'CANCEL'): ?>
-                                <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn-secondary-custom res-card-action-link res-card-action-link-full">
+                                <a href="/Mini_Project/Homestay/public/index.php?page=rooms" class="btn-secondary-custom res-card-action-link">
                                     <i class="fas fa-bed"></i> Book New Suite
                                 </a>
-                            <?php elseif ($hasCheckInPassed): ?>
-                                <button type="button" class="btn-secondary-custom res-card-action-btn res-btn-checkin-locked" title="Date change is not allowed on or after the check-in date" onclick="showCheckInLockedAlert('date_change', <?= htmlspecialchars(json_encode($resItem['booking_reference']), ENT_QUOTES) ?>, <?= htmlspecialchars(json_encode($checkInLabel), ENT_QUOTES) ?>)">
-                                    <i class="fas fa-calendar-pen"></i> Change Dates
-                                </button>
-                                <button type="button" class="btn-outline-danger-custom res-card-action-btn res-btn-checkin-locked" title="Cancellation is not allowed on or after the check-in date" onclick="showCheckInLockedAlert('cancel', <?= htmlspecialchars(json_encode($resItem['booking_reference']), ENT_QUOTES) ?>, <?= htmlspecialchars(json_encode($checkInLabel), ENT_QUOTES) ?>)">
+                                <button type="button" class="btn-outline-danger-custom res-card-action-btn res-btn-checkin-locked" title="<?= htmlspecialchars($cancelElig['title'], ENT_QUOTES) ?>" onclick="showActionLockedAlert(<?= htmlspecialchars(json_encode($cancelElig), ENT_QUOTES) ?>)">
                                     <i class="fas fa-ban"></i> Cancel
                                 </button>
                             <?php else: ?>
-                                <button type="button" class="btn-secondary-custom res-card-action-btn" onclick="openDateChangeModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
-                                    <i class="fas fa-calendar-pen"></i> Change Dates
-                                </button>
-                                <button type="button" class="btn-outline-danger-custom res-card-action-btn" onclick="openCancelBookingModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
-                                    <i class="fas fa-ban"></i> Cancel
-                                </button>
+                                <?php if (!empty($dateChangeElig['allowed'])): ?>
+                                    <button type="button" class="btn-secondary-custom res-card-action-btn" onclick="openDateChangeModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
+                                        <i class="fas fa-calendar-pen"></i> Change Dates
+                                    </button>
+                                <?php else: ?>
+                                    <button type="button" class="btn-secondary-custom res-card-action-btn res-btn-checkin-locked" title="<?= htmlspecialchars($dateChangeElig['title'], ENT_QUOTES) ?>" onclick="showActionLockedAlert(<?= htmlspecialchars(json_encode($dateChangeElig), ENT_QUOTES) ?>)">
+                                        <i class="fas fa-calendar-pen"></i> Change Dates
+                                    </button>
+                                <?php endif; ?>
+
+                                <?php if (!empty($cancelElig['allowed'])): ?>
+                                    <button type="button" class="btn-outline-danger-custom res-card-action-btn" onclick="openCancelBookingModal(<?= htmlspecialchars(json_encode($cardPayload), ENT_QUOTES) ?>)">
+                                        <i class="fas fa-ban"></i> Cancel
+                                    </button>
+                                <?php else: ?>
+                                    <button type="button" class="btn-outline-danger-custom res-card-action-btn res-btn-checkin-locked" title="<?= htmlspecialchars($cancelElig['title'], ENT_QUOTES) ?>" onclick="showActionLockedAlert(<?= htmlspecialchars(json_encode($cancelElig), ENT_QUOTES) ?>)">
+                                        <i class="fas fa-ban"></i> Cancel
+                                    </button>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -841,29 +940,31 @@ include(__DIR__ . "/layouts/header.php");
             <button type="button" class="modal-close-btn" onclick="closeModal('dateChangeModal')">&times;</button>
         </div>
         <div class="modal-body-custom">
-            <?php if ($activeCanModify):
+            <?php if ($anyCanDateChange && $modalDefaultDateChangeRes):
                 $defaultNewCheckIn = date('Y-m-d', strtotime('+7 days'));
-                $defaultNewNights = max(1, (int)$activeReservation['duration']);
+                $defaultNewNights = max(1, (int)$modalDefaultDateChangeRes['duration']);
                 $defaultNewCheckOut = date('Y-m-d', strtotime($defaultNewCheckIn . " +{$defaultNewNights} days"));
             ?>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 0.85rem; margin-bottom: 16px;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                         <span style="color: #64748b;">Current Check-In:</span>
-                        <strong id="dcr_modal_current_checkin" style="color: #0f172a;"><?= date('d M Y', strtotime($activeReservation['check_in_date'])) ?></strong>
+                        <strong id="dcr_modal_current_checkin" style="color: #0f172a;"><?= date('d M Y', strtotime($modalDefaultDateChangeRes['check_in_date'])) ?></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                         <span style="color: #64748b;">Current Duration:</span>
-                        <strong id="dcr_modal_current_duration" style="color: #0f172a;"><?= (int)$activeReservation['duration'] ?> Nights (Ends <?= date('d M Y', strtotime($activeReservation['check_out_date'])) ?>)</strong>
+                        <strong id="dcr_modal_current_duration" style="color: #0f172a;"><?= (int)$modalDefaultDateChangeRes['duration'] ?> Nights (Ends <?= date('d M Y', strtotime($modalDefaultDateChangeRes['check_out_date'])) ?>)</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: #64748b;">Booking Reference:</span>
-                        <strong id="dcr_modal_booking_ref" style="color: #4f46e5;"><?= htmlspecialchars($activeReservation['booking_reference']) ?></strong>
+                        <strong id="dcr_modal_booking_ref" style="color: #4f46e5;"><?= htmlspecialchars($modalDefaultDateChangeRes['booking_reference']) ?></strong>
                     </div>
                 </div>
 
+                <div id="dcr_retry_notice" style="display: none; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; font-size: 0.8rem; color: #991b1b; margin-bottom: 14px;"></div>
+
                 <form method="POST" action="/Mini_Project/Homestay/public/resident.php">
                     <input type="hidden" name="action" value="request_date_change">
-                    <input type="hidden" name="reservation_id" id="dcr_modal_reservation_id" value="<?= htmlspecialchars($activeReservation['reservation_id']) ?>">
+                    <input type="hidden" name="reservation_id" id="dcr_modal_reservation_id" value="<?= htmlspecialchars($modalDefaultDateChangeRes['reservation_id']) ?>">
 
                     <div class="form-row-2">
                         <div class="form-group-custom">
@@ -914,19 +1015,19 @@ include(__DIR__ . "/layouts/header.php");
             <button type="button" class="modal-close-btn" onclick="closeModal('cancelBookingModal')">&times;</button>
         </div>
         <div class="modal-body-custom">
-            <?php if ($activeCanModify): ?>
+            <?php if ($anyCanCancel && $modalDefaultCancelRes): ?>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 0.85rem; margin-bottom: 16px;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                         <span style="color: #64748b;">Booking Reference:</span>
-                        <strong id="cancel_modal_booking_ref" style="color: #4f46e5;"><?= htmlspecialchars($activeReservation['booking_reference']) ?></strong>
+                        <strong id="cancel_modal_booking_ref" style="color: #4f46e5;"><?= htmlspecialchars($modalDefaultCancelRes['booking_reference']) ?></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                         <span style="color: #64748b;">Stay Dates:</span>
-                        <strong id="cancel_modal_stay_dates" style="color: #0f172a;"><?= date('d M Y', strtotime($activeReservation['check_in_date'])) ?> &ndash; <?= date('d M Y', strtotime($activeReservation['check_out_date'])) ?> (<?= (int)$activeReservation['duration'] ?> Nights)</strong>
+                        <strong id="cancel_modal_stay_dates" style="color: #0f172a;"><?= date('d M Y', strtotime($modalDefaultCancelRes['check_in_date'])) ?> &ndash; <?= date('d M Y', strtotime($modalDefaultCancelRes['check_out_date'])) ?> (<?= (int)$modalDefaultCancelRes['duration'] ?> Nights)</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: #64748b;">Amount Paid:</span>
-                        <strong id="cancel_modal_amount" style="color: #0f172a;">RM <?= number_format($activeReservation['grand_total'], 2) ?></strong>
+                        <strong id="cancel_modal_amount" style="color: #0f172a;">RM <?= number_format($modalDefaultCancelRes['grand_total'], 2) ?></strong>
                     </div>
                 </div>
 
@@ -936,7 +1037,7 @@ include(__DIR__ . "/layouts/header.php");
 
                 <form method="POST" action="/Mini_Project/Homestay/public/resident.php">
                     <input type="hidden" name="action" value="cancel_reservation">
-                    <input type="hidden" name="reservation_id" id="cancel_modal_reservation_id" value="<?= htmlspecialchars($activeReservation['reservation_id']) ?>">
+                    <input type="hidden" name="reservation_id" id="cancel_modal_reservation_id" value="<?= htmlspecialchars($modalDefaultCancelRes['reservation_id']) ?>">
 
                     <div style="display: flex; gap: 10px;">
                         <button type="button" class="btn-secondary-custom" style="flex: 1; justify-content: center;" onclick="closeModal('cancelBookingModal')">Keep Booking</button>
@@ -1071,18 +1172,27 @@ function showResidentAlert(options) {
     return Promise.resolve({ isConfirmed: true });
 }
 
+function showActionLockedAlert(lockInfo) {
+    if (!lockInfo) return Promise.resolve({ isConfirmed: false });
+    return showResidentAlert({
+        icon: lockInfo.icon || 'warning',
+        title: lockInfo.title || 'Action Not Allowed',
+        text: lockInfo.message || lockInfo.text || 'This action is no longer permitted for this booking.',
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#4f46e5'
+    });
+}
+
 function showCheckInLockedAlert(actionType, bookingRef = '', checkInLabel = '') {
     const isDateChange = actionType === 'date_change';
     const refSuffix = bookingRef ? ` for ${bookingRef}` : '';
     const dateNote = checkInLabel ? ` (Check-in: ${checkInLabel})` : '';
-    return showResidentAlert({
+    return showActionLockedAlert({
         icon: 'warning',
         title: isDateChange ? 'Date Change Not Allowed' : 'Cancellation Not Allowed',
-        text: isDateChange
+        message: isDateChange
             ? `You cannot request a date change${refSuffix} because the check-in date${dateNote} has already arrived or passed.`
-            : `You cannot cancel this booking${refSuffix} because the check-in date${dateNote} has already arrived or passed.`,
-        confirmButtonText: 'OK',
-        confirmButtonColor: '#4f46e5'
+            : `You cannot cancel this booking${refSuffix} because the check-in date${dateNote} has already arrived or passed.`
     });
 }
 
@@ -1153,7 +1263,7 @@ function syncDateChangeCheckout(adjustIfInvalid = true) {
     }
 }
 
-const defaultActiveResData = <?= json_encode($activeCanModify ? [
+const defaultActiveResData = <?= json_encode($activeReservation ? [
     'reservation_id' => $activeReservation['reservation_id'],
     'booking_reference' => $activeReservation['booking_reference'],
     'check_in_date' => $activeReservation['check_in_date'],
@@ -1162,7 +1272,9 @@ const defaultActiveResData = <?= json_encode($activeCanModify ? [
     'check_out_label' => date('d M Y', strtotime($activeReservation['check_out_date'])),
     'duration' => (int)$activeReservation['duration'],
     'grand_total_label' => 'RM ' . number_format((float)$activeReservation['grand_total'], 2),
-    'can_modify' => true,
+    'can_modify' => $anyCanDateChange || $anyCanCancel,
+    'date_change_eligibility' => $resEligibilityMap[(string)$activeReservation['reservation_id']]['date_change'] ?? null,
+    'cancel_eligibility' => $resEligibilityMap[(string)$activeReservation['reservation_id']]['cancel'] ?? null,
 ] : null) ?>;
 
 function openReservationDetailsModal(detailData) {
@@ -1297,18 +1409,27 @@ function openReservationDetailsModal(detailData) {
     if (noticeEl) {
         noticeEl.replaceChildren();
         if (resStatus === 'CANCEL') {
+            const payStNorm = String(detailData.payment_status || '').toUpperCase();
             noticeEl.style.cssText = 'background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; margin-bottom: 16px;';
             const nHead = document.createElement('div');
             nHead.style.cssText = 'font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 2px;';
             const nIcon = document.createElement('i');
             nIcon.className = 'fas fa-ban';
             const nTitle = document.createElement('span');
-            nTitle.textContent = 'Reservation Cancelled';
+            nTitle.textContent = payStNorm === 'VOID'
+                ? 'Reservation Cancelled · Refund Approved (VOID)'
+                : (payStNorm === 'IN PROGRESS'
+                    ? 'Reservation Cancelled · Refund Pending Review'
+                    : 'Reservation Cancelled · Refund Rejected by Admin');
             nHead.append(nIcon, nTitle);
 
             const nDesc = document.createElement('div');
             nDesc.style.cssText = 'font-size: 0.8rem; opacity: 0.92;';
-            nDesc.textContent = 'This booking has been cancelled. Any paid transaction is pending admin refund review, and reserved room dates have been released.';
+            nDesc.textContent = payStNorm === 'VOID'
+                ? 'This booking has been cancelled and its refund has been approved by Admin. Re-cancellation is not permitted.'
+                : (payStNorm === 'IN PROGRESS'
+                    ? 'This booking has been cancelled and your paid transaction is awaiting Admin refund review. Re-cancellation is not permitted.'
+                    : 'This booking has been cancelled and its refund request was rejected by Admin. Re-cancellation is not permitted.');
             noticeEl.append(nHead, nDesc);
         } else {
             noticeEl.style.cssText = 'background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 0.83rem; color: #92400e; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;';
@@ -1361,6 +1482,9 @@ function openReservationDetailsModal(detailData) {
 
     if (actionsEl) {
         actionsEl.replaceChildren();
+        const dcrElig = detailData.date_change_eligibility || null;
+        const cancelElig = detailData.cancel_eligibility || null;
+
         if (resStatus === 'CANCEL') {
             const bookLink = document.createElement('a');
             bookLink.href = '/Mini_Project/Homestay/public/index.php?page=rooms';
@@ -1369,9 +1493,28 @@ function openReservationDetailsModal(detailData) {
             const bedIcon = document.createElement('i');
             bedIcon.className = 'fas fa-bed';
             bookLink.append(bedIcon, document.createTextNode(' Book New Suite'));
-            actionsEl.append(bookLink);
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'btn-outline-danger-custom res-btn-checkin-locked';
+            cancelBtn.style.cssText = 'padding: 7px 12px; font-size: 0.82rem;';
+            cancelBtn.title = (cancelElig && cancelElig.title) || 'Cancellation not allowed';
+            const banIcon = document.createElement('i');
+            banIcon.className = 'fas fa-ban';
+            cancelBtn.append(banIcon, document.createTextNode(' Cancel Booking'));
+            cancelBtn.addEventListener('click', () => {
+                showActionLockedAlert(cancelElig || {
+                    icon: 'warning',
+                    title: 'Already Cancelled',
+                    message: 'This reservation has already been cancelled.'
+                });
+            });
+
+            actionsEl.append(bookLink, cancelBtn);
         } else {
-            const canModify = detailData.can_modify !== false;
+            const canDateChange = Boolean(dcrElig ? dcrElig.allowed : (detailData.can_modify !== false));
+            const canCancel = Boolean(cancelElig ? cancelElig.allowed : (detailData.can_modify !== false));
+
             const changeBtn = document.createElement('button');
             changeBtn.type = 'button';
             changeBtn.className = 'btn-secondary-custom';
@@ -1388,22 +1531,34 @@ function openReservationDetailsModal(detailData) {
             banIcon.className = 'fas fa-ban';
             cancelBtn.append(banIcon, document.createTextNode(' Cancel Booking'));
 
-            if (!canModify) {
+            if (!canDateChange) {
                 changeBtn.classList.add('res-btn-checkin-locked');
-                changeBtn.title = 'Date change is not allowed on or after the check-in date';
+                changeBtn.title = (dcrElig && dcrElig.title) || 'Date change not allowed';
                 changeBtn.addEventListener('click', () => {
-                    showCheckInLockedAlert('date_change', detailData.booking_reference || '', detailData.check_in_label || '');
-                });
-                cancelBtn.classList.add('res-btn-checkin-locked');
-                cancelBtn.title = 'Cancellation is not allowed on or after the check-in date';
-                cancelBtn.addEventListener('click', () => {
-                    showCheckInLockedAlert('cancel', detailData.booking_reference || '', detailData.check_in_label || '');
+                    if (dcrElig && dcrElig.message) {
+                        showActionLockedAlert(dcrElig);
+                    } else {
+                        showCheckInLockedAlert('date_change', detailData.booking_reference || '', detailData.check_in_label || '');
+                    }
                 });
             } else {
                 changeBtn.addEventListener('click', () => {
                     closeModal('reservationDetailsModal');
                     openDateChangeModal(detailData.card_payload || null);
                 });
+            }
+
+            if (!canCancel) {
+                cancelBtn.classList.add('res-btn-checkin-locked');
+                cancelBtn.title = (cancelElig && cancelElig.title) || 'Cancellation not allowed';
+                cancelBtn.addEventListener('click', () => {
+                    if (cancelElig && cancelElig.message) {
+                        showActionLockedAlert(cancelElig);
+                    } else {
+                        showCheckInLockedAlert('cancel', detailData.booking_reference || '', detailData.check_in_label || '');
+                    }
+                });
+            } else {
                 cancelBtn.addEventListener('click', () => {
                     closeModal('reservationDetailsModal');
                     openCancelBookingModal(detailData.card_payload || null);
@@ -1419,8 +1574,14 @@ function openReservationDetailsModal(detailData) {
 
 function openDateChangeModal(resData = null) {
     const targetData = resData || defaultActiveResData;
-    if (!targetData || targetData.can_modify === false) {
-        if (targetData) {
+    if (!targetData) {
+        return;
+    }
+    const dcrElig = targetData.date_change_eligibility || null;
+    if ((dcrElig && !dcrElig.allowed) || (!dcrElig && targetData.can_modify === false)) {
+        if (dcrElig && dcrElig.message) {
+            showActionLockedAlert(dcrElig);
+        } else {
             showCheckInLockedAlert('date_change', targetData.booking_reference || '', targetData.check_in_label || '');
         }
         return;
@@ -1431,11 +1592,32 @@ function openDateChangeModal(resData = null) {
     const refEl = document.getElementById('dcr_modal_booking_ref');
     const cinEl = document.getElementById('dcr_new_checkin');
     const coutEl = document.getElementById('dcr_new_checkout');
+    const retryNoticeEl = document.getElementById('dcr_retry_notice');
 
     if (resIdInput) resIdInput.value = targetData.reservation_id || '';
     if (curCinEl) curCinEl.textContent = targetData.check_in_label || '';
     if (curDurEl) curDurEl.textContent = `${targetData.duration || 1} Nights (Ends ${targetData.check_out_label || ''})`;
     if (refEl) refEl.textContent = targetData.booking_reference || '';
+
+    if (retryNoticeEl) {
+        if (dcrElig && dcrElig.is_final_retry) {
+            const prevTxt = dcrElig.previous_rejected_id ? ` (${dcrElig.previous_rejected_id})` : '';
+            retryNoticeEl.innerHTML = '';
+            const rIcon = document.createElement('i');
+            rIcon.className = 'fas fa-triangle-exclamation';
+            const rStrong = document.createElement('strong');
+            rStrong.textContent = ' Final Retry (1 Remaining): ';
+            retryNoticeEl.append(
+                rIcon,
+                rStrong,
+                document.createTextNode(`Your previous request${prevTxt} was rejected by Admin. You are allowed only 1 final retry for this booking.`)
+            );
+            retryNoticeEl.style.display = 'block';
+        } else {
+            retryNoticeEl.style.display = 'none';
+            retryNoticeEl.textContent = '';
+        }
+    }
 
     if (cinEl && coutEl && cinEl.value) {
         const d1 = parseYmdDate(cinEl.value);
@@ -1451,8 +1633,14 @@ function openDateChangeModal(resData = null) {
 
 function openCancelBookingModal(resData = null) {
     const targetData = resData || defaultActiveResData;
-    if (!targetData || targetData.can_modify === false) {
-        if (targetData) {
+    if (!targetData) {
+        return;
+    }
+    const cancelElig = targetData.cancel_eligibility || null;
+    if ((cancelElig && !cancelElig.allowed) || (!cancelElig && targetData.can_modify === false)) {
+        if (cancelElig && cancelElig.message) {
+            showActionLockedAlert(cancelElig);
+        } else {
             showCheckInLockedAlert('cancel', targetData.booking_reference || '', targetData.check_in_label || '');
         }
         return;

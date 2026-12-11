@@ -306,6 +306,242 @@ class ReservationRepository {
     }
 
     /**
+     * Fetch aggregate date_change_request counts and latest request summary per reservation_id.
+     */
+    public function getDateChangeStatsByReservations(array $reservationIds) {
+        $ids = array_values(array_unique(array_filter(array_map('trim', array_map('strval', $reservationIds)))));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $stats = [];
+        foreach ($ids as $id) {
+            $stats[$id] = [
+                'total_count' => 0,
+                'pending_count' => 0,
+                'approved_count' => 0,
+                'rejected_count' => 0,
+                'pending_request_id' => null,
+                'approved_request_id' => null,
+                'latest_request_id' => null,
+                'latest_status' => null,
+            ];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $types = str_repeat('s', count($ids));
+        $sql = "SELECT request_id, reservation_id, status
+                FROM date_change_request
+                WHERE reservation_id IN ({$placeholders})
+                ORDER BY created_at DESC, request_id DESC";
+
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) {
+            return $stats;
+        }
+
+        $stmt->bind_param($types, ...$ids);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        while ($row = $result->fetch_assoc()) {
+            $resId = trim((string)$row['reservation_id']);
+            if (!isset($stats[$resId])) {
+                continue;
+            }
+            $reqId = trim((string)$row['request_id']);
+            $status = strtoupper(trim((string)($row['status'] ?? 'PENDING')));
+
+            $stats[$resId]['total_count']++;
+            if ($stats[$resId]['latest_request_id'] === null) {
+                $stats[$resId]['latest_request_id'] = $reqId;
+                $stats[$resId]['latest_status'] = $status;
+            }
+            if ($status === 'PENDING') {
+                $stats[$resId]['pending_count']++;
+                if ($stats[$resId]['pending_request_id'] === null) {
+                    $stats[$resId]['pending_request_id'] = $reqId;
+                }
+            } elseif ($status === 'APPROVED') {
+                $stats[$resId]['approved_count']++;
+                if ($stats[$resId]['approved_request_id'] === null) {
+                    $stats[$resId]['approved_request_id'] = $reqId;
+                }
+            } elseif ($status === 'REJECTED') {
+                $stats[$resId]['rejected_count']++;
+            }
+        }
+        $stmt->close();
+
+        return $stats;
+    }
+
+    /**
+     * Evaluate whether a customer can submit a date-change request for a reservation.
+     * Enforces: active non-cancelled stay, before check-in date, no pending/approved request,
+     * and at most 1 final retry after Admin rejection (max 2 requests per booking).
+     */
+    public function evaluateDateChangeEligibility(
+        array $dcrStats,
+        string $reservationStatus,
+        ?string $earliestCheckIn,
+        ?string $todayDate = null,
+        string $bookingRef = '',
+        string $checkInLabel = ''
+    ): array {
+        $statusNorm = strtoupper(trim($reservationStatus));
+        $today = $todayDate !== null && $todayDate !== '' ? $todayDate : date('Y-m-d');
+        $refLabel = $bookingRef !== '' ? $bookingRef : 'this booking';
+
+        if ($statusNorm === 'CANCEL') {
+            return [
+                'allowed' => false,
+                'code' => 'CANCELLED',
+                'is_final_retry' => false,
+                'title' => 'Reservation Cancelled',
+                'message' => "You cannot request a date change for {$refLabel} because this reservation has already been cancelled."
+            ];
+        }
+
+        if ($earliestCheckIn === null || $earliestCheckIn === '' || $earliestCheckIn <= $today) {
+            $dateNote = $checkInLabel !== '' ? " (Check-in: {$checkInLabel})" : '';
+            return [
+                'allowed' => false,
+                'code' => 'CHECKIN_PASSED',
+                'is_final_retry' => false,
+                'title' => 'Date Change Not Allowed',
+                'message' => "You cannot request a date change for {$refLabel} because the check-in date{$dateNote} has already arrived or passed."
+            ];
+        }
+
+        $pendingCount = (int)($dcrStats['pending_count'] ?? 0);
+        $approvedCount = (int)($dcrStats['approved_count'] ?? 0);
+        $rejectedCount = (int)($dcrStats['rejected_count'] ?? 0);
+        $totalCount = (int)($dcrStats['total_count'] ?? 0);
+
+        if ($pendingCount > 0) {
+            $pendingId = trim((string)($dcrStats['pending_request_id'] ?? $dcrStats['latest_request_id'] ?? ''));
+            $reqText = $pendingId !== '' ? " ({$pendingId})" : '';
+            return [
+                'allowed' => false,
+                'code' => 'PENDING',
+                'is_final_retry' => false,
+                'title' => 'Date Change Already Pending',
+                'message' => "Your date change request{$reqText} for {$refLabel} is currently pending Admin review. You cannot submit another request while it is awaiting approval."
+            ];
+        }
+
+        if ($approvedCount > 0) {
+            $approvedId = trim((string)($dcrStats['approved_request_id'] ?? $dcrStats['latest_request_id'] ?? ''));
+            $reqText = $approvedId !== '' ? " ({$approvedId})" : '';
+            return [
+                'allowed' => false,
+                'code' => 'APPROVED',
+                'is_final_retry' => false,
+                'title' => 'Date Change Already Approved',
+                'message' => "Your date change request{$reqText} for {$refLabel} was already approved by Admin. Additional date changes are not allowed for this booking."
+            ];
+        }
+
+        if ($totalCount >= 2 || $rejectedCount >= 2) {
+            return [
+                'allowed' => false,
+                'code' => 'LIMIT_REACHED',
+                'is_final_retry' => false,
+                'title' => 'Date Change Limit Reached',
+                'message' => "You cannot request another date change for {$refLabel} because you have already used your 1 final retry after Admin rejection (maximum 2 requests per booking)."
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'code' => $rejectedCount === 1 ? 'FINAL_RETRY' : 'ALLOWED',
+            'is_final_retry' => ($rejectedCount === 1),
+            'previous_rejected_id' => $rejectedCount === 1 ? ($dcrStats['latest_request_id'] ?? null) : null,
+            'title' => '',
+            'message' => ''
+        ];
+    }
+
+    /**
+     * Evaluate whether a customer (or admin) can cancel a reservation.
+     * Blocks re-cancellation if already cancelled or if a refund has been queued/reviewed by Admin.
+     */
+    public function evaluateCancellationEligibility(
+        string $reservationStatus,
+        string $paymentStatus,
+        ?string $earliestCheckIn,
+        bool $isAdmin = false,
+        ?string $todayDate = null,
+        string $bookingRef = '',
+        string $checkInLabel = ''
+    ): array {
+        $resStatusNorm = strtoupper(trim($reservationStatus));
+        $payStatusNorm = strtoupper(trim($paymentStatus));
+        $today = $todayDate !== null && $todayDate !== '' ? $todayDate : date('Y-m-d');
+        $refLabel = $bookingRef !== '' ? $bookingRef : 'this booking';
+
+        if ($resStatusNorm === 'CANCEL') {
+            if ($payStatusNorm === 'VOID') {
+                return [
+                    'allowed' => false,
+                    'code' => 'REFUND_APPROVED',
+                    'title' => 'Already Cancelled & Refunded',
+                    'message' => "Reservation {$refLabel} has already been cancelled and its refund was approved (VOID) by Admin. Another cancellation is not allowed."
+                ];
+            }
+            if ($payStatusNorm === 'IN PROGRESS') {
+                return [
+                    'allowed' => false,
+                    'code' => 'REFUND_PENDING',
+                    'title' => 'Cancellation Already Submitted',
+                    'message' => "Reservation {$refLabel} has already been cancelled and your refund request is currently awaiting Admin review. Only one cancellation is allowed per booking."
+                ];
+            }
+            if ($payStatusNorm === 'PAID') {
+                return [
+                    'allowed' => false,
+                    'code' => 'REFUND_REJECTED',
+                    'title' => 'Cancellation Not Allowed',
+                    'message' => "Reservation {$refLabel} was already cancelled and its refund request was reviewed and rejected by Admin. You cannot submit another cancellation."
+                ];
+            }
+            return [
+                'allowed' => false,
+                'code' => 'ALREADY_CANCELLED',
+                'title' => 'Already Cancelled',
+                'message' => "Reservation {$refLabel} has already been cancelled. Only one cancellation is allowed per booking."
+            ];
+        }
+
+        if ($payStatusNorm === 'VOID' || $payStatusNorm === 'IN PROGRESS') {
+            return [
+                'allowed' => false,
+                'code' => 'REFUND_REVIEWED',
+                'title' => 'Cancellation Not Allowed',
+                'message' => "A refund review or void transaction is already recorded for {$refLabel}. Another cancellation cannot be submitted."
+            ];
+        }
+
+        if (!$isAdmin && ($earliestCheckIn === null || $earliestCheckIn === '' || $earliestCheckIn <= $today)) {
+            $dateNote = $checkInLabel !== '' ? " (Check-in: {$checkInLabel})" : '';
+            return [
+                'allowed' => false,
+                'code' => 'CHECKIN_PASSED',
+                'title' => 'Cancellation Not Allowed',
+                'message' => "You cannot cancel {$refLabel} because the check-in date{$dateNote} has already arrived or passed."
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'code' => 'ALLOWED',
+            'title' => '',
+            'message' => ''
+        ];
+    }
+
+    /**
      * Get all reservations for a customer.
      */
     public function getReservationsByCustomer($custId) {
@@ -383,9 +619,21 @@ class ReservationRepository {
         $stmt->close();
 
         if (!empty($reservations)) {
-            $dcrMap = $this->getLatestDateChangeRequestsMap(array_keys($reservations));
+            $resIds = array_keys($reservations);
+            $dcrMap = $this->getLatestDateChangeRequestsMap($resIds);
+            $dcrStatsMap = $this->getDateChangeStatsByReservations($resIds);
             foreach ($reservations as $resId => &$resData) {
                 $resData['date_change_request'] = $dcrMap[$resId] ?? null;
+                $resData['date_change_stats'] = $dcrStatsMap[$resId] ?? [
+                    'total_count' => 0,
+                    'pending_count' => 0,
+                    'approved_count' => 0,
+                    'rejected_count' => 0,
+                    'pending_request_id' => null,
+                    'approved_request_id' => null,
+                    'latest_request_id' => null,
+                    'latest_status' => null,
+                ];
             }
             unset($resData);
         }
@@ -546,74 +794,76 @@ class ReservationRepository {
         $checkOutDateTime = (clone $checkInDateTime)->modify("+{$newDurationInt} days");
         $checkOutFormatted = $checkOutDateTime->format('Y-m-d');
 
-        // 1. Verify reservation exists and belongs to customer
-        $stmtRes = $this->conn->prepare("SELECT reservation_id, cust_id, status FROM reservation WHERE reservation_id = ? LIMIT 1");
-        $stmtRes->bind_param("s", $reservationId);
-        $stmtRes->execute();
-        $resRow = $stmtRes->get_result()->fetch_assoc();
-        $stmtRes->close();
-
-        if (!$resRow) {
-            return ['success' => false, 'message' => 'Reservation record not found.'];
-        }
-
-        if (trim((string)$resRow['cust_id']) !== $custId) {
-            return ['success' => false, 'message' => 'You are not authorized to request changes for this reservation.'];
-        }
-
-        if (strtoupper(trim((string)$resRow['status'])) === 'CANCEL') {
-            return ['success' => false, 'message' => 'Cancelled reservations cannot be rescheduled.'];
-        }
-
-        // 2. Fetch current room_reservation dates and room IDs
-        $stmtRooms = $this->conn->prepare("SELECT room_id, check_in_date, check_out_date, duration FROM room_reservation WHERE reservation_id = ? ORDER BY room_id ASC");
-        $stmtRooms->bind_param("s", $reservationId);
-        $stmtRooms->execute();
-        $roomsResult = $stmtRooms->get_result();
-        $reservedRooms = [];
-        while ($rr = $roomsResult->fetch_assoc()) {
-            $reservedRooms[] = $rr;
-        }
-        $stmtRooms->close();
-
-        if (empty($reservedRooms)) {
-            return ['success' => false, 'message' => 'No rooms are linked to this reservation.'];
-        }
-
-        $earliestCheckIn = $this->getEarliestCheckInDate($reservedRooms);
-        if ($earliestCheckIn === null || $earliestCheckIn <= date('Y-m-d')) {
-            return [
-                'success' => false,
-                'message' => 'Date change is no longer allowed once the check-in date has arrived or passed.'
-            ];
-        }
-
-        $currentCheckIn = $reservedRooms[0]['check_in_date'];
-        $currentCheckOut = $reservedRooms[0]['check_out_date'];
-        $currentDuration = (int)$reservedRooms[0]['duration'];
-
-        // 3. Check availability across ALL rooms in the reservation
-        foreach ($reservedRooms as $rr) {
-            $avail = $this->isRoomAvailable($rr['room_id'], $checkInFormatted, $checkOutFormatted, $reservationId);
-            if (empty($avail['available'])) {
-                return ['success' => false, 'message' => $avail['message']];
-            }
-        }
-
-        // 4. Record pending request and update reservation status to PENDING in transaction
         $this->conn->begin_transaction();
         try {
-            // Supersede any older PENDING request for this reservation
-            $stmtSupersede = $this->conn->prepare("UPDATE date_change_request SET status = 'REJECTED', reviewed_at = NOW() WHERE reservation_id = ? AND status = 'PENDING'");
-            if (!$stmtSupersede) {
-                throw new Exception("Prepare supersede failed: " . $this->conn->error);
+            // 1. Lock reservation, verify ownership, status, check-in cutoff, and retry limits
+            $stmtRes = $this->conn->prepare("SELECT reservation_id, cust_id, status FROM reservation WHERE reservation_id = ? LIMIT 1 FOR UPDATE");
+            if (!$stmtRes) {
+                throw new Exception("Prepare reservation lookup failed: " . $this->conn->error);
             }
-            $stmtSupersede->bind_param("s", $reservationId);
-            if (!$stmtSupersede->execute()) {
-                throw new Exception("Supersede failed: " . $stmtSupersede->error);
-            }
-            $stmtSupersede->close();
+            $stmtRes->bind_param("s", $reservationId);
+            $stmtRes->execute();
+            $resRow = $stmtRes->get_result()->fetch_assoc();
+            $stmtRes->close();
 
+            if (!$resRow) {
+                $this->conn->rollback();
+                return ['success' => false, 'message' => 'Reservation record not found.'];
+            }
+
+            if (trim((string)$resRow['cust_id']) !== $custId) {
+                $this->conn->rollback();
+                return ['success' => false, 'message' => 'You are not authorized to request changes for this reservation.'];
+            }
+
+            // 2. Fetch current room_reservation dates and room IDs
+            $stmtRooms = $this->conn->prepare("SELECT room_id, check_in_date, check_out_date, duration FROM room_reservation WHERE reservation_id = ? ORDER BY room_id ASC");
+            if (!$stmtRooms) {
+                throw new Exception("Prepare room_reservation lookup failed: " . $this->conn->error);
+            }
+            $stmtRooms->bind_param("s", $reservationId);
+            $stmtRooms->execute();
+            $roomsResult = $stmtRooms->get_result();
+            $reservedRooms = [];
+            while ($rr = $roomsResult->fetch_assoc()) {
+                $reservedRooms[] = $rr;
+            }
+            $stmtRooms->close();
+
+            if (empty($reservedRooms)) {
+                $this->conn->rollback();
+                return ['success' => false, 'message' => 'No rooms are linked to this reservation.'];
+            }
+
+            $earliestCheckIn = $this->getEarliestCheckInDate($reservedRooms);
+            $statsMap = $this->getDateChangeStatsByReservations([$reservationId]);
+            $dcrStats = $statsMap[$reservationId] ?? [];
+            $eligibility = $this->evaluateDateChangeEligibility(
+                $dcrStats,
+                (string)$resRow['status'],
+                $earliestCheckIn,
+                date('Y-m-d'),
+                'GHS-2026-' . $reservationId
+            );
+            if (empty($eligibility['allowed'])) {
+                $this->conn->rollback();
+                return ['success' => false, 'message' => $eligibility['message']];
+            }
+
+            $currentCheckIn = $reservedRooms[0]['check_in_date'];
+            $currentCheckOut = $reservedRooms[0]['check_out_date'];
+            $currentDuration = (int)$reservedRooms[0]['duration'];
+
+            // 3. Check availability across ALL rooms in the reservation
+            foreach ($reservedRooms as $rr) {
+                $avail = $this->isRoomAvailable($rr['room_id'], $checkInFormatted, $checkOutFormatted, $reservationId);
+                if (empty($avail['available'])) {
+                    $this->conn->rollback();
+                    return ['success' => false, 'message' => $avail['message']];
+                }
+            }
+
+            // 4. Record pending request and update reservation status to PENDING in transaction
             $requestId = SchemaHelper::generateNextId($this->conn, 'date_change_request', 'request_id', 'DC', 3);
             $pendingStatus = 'PENDING';
 
@@ -844,9 +1094,21 @@ class ReservationRepository {
         }
 
         if (!empty($reservations)) {
-            $dcrMap = $this->getLatestDateChangeRequestsMap(array_keys($reservations));
+            $resIds = array_keys($reservations);
+            $dcrMap = $this->getLatestDateChangeRequestsMap($resIds);
+            $dcrStatsMap = $this->getDateChangeStatsByReservations($resIds);
             foreach ($reservations as $resId => &$resData) {
                 $resData['date_change_request'] = $dcrMap[$resId] ?? null;
+                $resData['date_change_stats'] = $dcrStatsMap[$resId] ?? [
+                    'total_count' => 0,
+                    'pending_count' => 0,
+                    'approved_count' => 0,
+                    'rejected_count' => 0,
+                    'pending_request_id' => null,
+                    'approved_request_id' => null,
+                    'latest_request_id' => null,
+                    'latest_status' => null,
+                ];
             }
             unset($resData);
         }
@@ -1064,12 +1326,17 @@ class ReservationRepository {
                 return ['success' => false, 'message' => 'You are not authorized to cancel this reservation.'];
             }
 
-            if (strtoupper(trim((string)$resRow['status'])) === 'CANCEL') {
-                $this->conn->rollback();
-                return ['success' => false, 'message' => "Reservation GHS-2026-{$reservationId} is already cancelled."];
+            // Fetch linked rooms and payment status before modifying reservation state
+            $stmtPay = $this->conn->prepare("SELECT status FROM payments WHERE reservation_id = ? LIMIT 1 FOR UPDATE");
+            if (!$stmtPay) {
+                throw new Exception("Prepare payment lookup failed: " . $this->conn->error);
             }
+            $stmtPay->bind_param("s", $reservationId);
+            $stmtPay->execute();
+            $payRow = $stmtPay->get_result()->fetch_assoc();
+            $stmtPay->close();
+            $paymentStatus = (string)($payRow['status'] ?? '');
 
-            // Fetch linked rooms and check-in dates before modifying reservation state
             $stmtRooms = $this->conn->prepare("SELECT room_id, check_in_date FROM room_reservation WHERE reservation_id = ?");
             if (!$stmtRooms) {
                 throw new Exception("Prepare linked rooms lookup failed: " . $this->conn->error);
@@ -1086,11 +1353,19 @@ class ReservationRepository {
             $stmtRooms->close();
 
             $earliestCheckIn = $this->getEarliestCheckInDate($roomRows);
-            if (!$isAdmin && $earliestCheckIn !== null && $earliestCheckIn <= date('Y-m-d')) {
+            $cancelEligibility = $this->evaluateCancellationEligibility(
+                (string)$resRow['status'],
+                $paymentStatus,
+                $earliestCheckIn,
+                $isAdmin,
+                date('Y-m-d'),
+                'GHS-2026-' . $reservationId
+            );
+            if (empty($cancelEligibility['allowed'])) {
                 $this->conn->rollback();
                 return [
                     'success' => false,
-                    'message' => 'Cancellation is no longer allowed once the check-in date has arrived or passed.'
+                    'message' => $cancelEligibility['message']
                 ];
             }
 
