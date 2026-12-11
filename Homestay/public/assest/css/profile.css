@@ -294,6 +294,14 @@
     margin-bottom: 14px;
 }
 
+.profile_email_pw_group {
+    box-sizing: border-box;
+    background: #fffbeb;
+    border: 1.5px solid #fcd34d;
+    border-radius: 10px;
+    padding: 12px 13px;
+}
+
 .profile_field_label {
     display: block;
     font-size: 0.8rem;

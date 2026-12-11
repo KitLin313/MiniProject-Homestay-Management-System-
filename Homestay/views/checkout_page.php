@@ -28,12 +28,9 @@ $customer = $repo->getCustomerDetails($custId);
 $bookingResult = null;
 $emailStatus = null;
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'confirm_booking') {
-    $postRooms = $_POST['room_ids'] ?? [$_POST['room_id'] ?? 'R102'];
-    if (is_string($postRooms)) {
-        $postRooms = explode(',', $postRooms);
-    }
-    $postCheckIn = $_POST['check_in_date'] ?? date('Y-m-d');
-    $postDuration = max(1, (int)($_POST['duration_nights'] ?? 3));
+    $postRooms = SchemaHelper::normalizeRoomIds($_POST['room_ids'] ?? ($_POST['room_id'] ?? []));
+    $postCheckIn = $_POST['check_in_date'] ?? '';
+    $postDuration = $_POST['duration_nights'] ?? 3;
     $postMethod = 'Card';
     $postSubtotal = (float)($_POST['subtotal'] ?? 0);
     $postTaxes = (float)($_POST['taxes'] ?? 0);
@@ -60,18 +57,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['action']) 
 }
 
 // Determine selected rooms for checkout display
-$selectedRoomIds = [];
+$rawSelectedRooms = null;
 if (!empty($_GET['rooms'])) {
-    $selectedRoomIds = explode(',', $_GET['rooms']);
+    $rawSelectedRooms = $_GET['rooms'];
 } elseif (!empty($_GET['room_id'])) {
-    $selectedRoomIds = [$_GET['room_id']];
+    $rawSelectedRooms = [$_GET['room_id']];
 } elseif (!empty($_POST['room_ids'])) {
-    $selectedRoomIds = is_array($_POST['room_ids']) ? $_POST['room_ids'] : explode(',', $_POST['room_ids']);
+    $rawSelectedRooms = $_POST['room_ids'];
 }
-
-$selectedRoomIds = array_values(array_filter(array_map('trim', array_map('strval', $selectedRoomIds)), function ($v) {
-    return $v !== '';
-}));
+$selectedRoomIds = SchemaHelper::normalizeRoomIds($rawSelectedRooms);
 
 // If no room specified, pick an available room or fallback to R102
 if (empty($selectedRoomIds)) {
@@ -86,20 +80,29 @@ if (empty($selectedRoomIds)) {
 // Fetch room details
 $selectedRooms = [];
 $subtotal = 0.0;
-$durationNights = max(1, (int)($_GET['nights'] ?? ($_GET['duration'] ?? 3)));
-$checkInDate = $_GET['check_in'] ?? ($_GET['checkin'] ?? date('Y-m-d', strtotime('+1 day')));
-$checkInTimestamp = strtotime($checkInDate);
-if (!$checkInTimestamp) {
+$durationNights = max(1, min(99, (int)($_GET['nights'] ?? ($_GET['duration'] ?? 3))));
+$rawGetCheckIn = trim((string)($_GET['check_in'] ?? ($_GET['checkin'] ?? '')));
+$getCheckInDt = $rawGetCheckIn !== '' ? DateTime::createFromFormat('!Y-m-d', $rawGetCheckIn) : false;
+if (!$getCheckInDt || $getCheckInDt->format('Y-m-d') !== $rawGetCheckIn || $rawGetCheckIn < date('Y-m-d')) {
     $checkInDate = date('Y-m-d', strtotime('+1 day'));
     $checkInTimestamp = strtotime($checkInDate);
+} else {
+    $checkInDate = $rawGetCheckIn;
+    $checkInTimestamp = $getCheckInDt->getTimestamp();
 }
 
 if (!empty($_GET['checkout']) || !empty($_GET['check_out'])) {
-    $rawOut = $_GET['checkout'] ?? $_GET['check_out'];
-    $outTimestamp = strtotime($rawOut);
+    $rawOut = trim((string)($_GET['checkout'] ?? $_GET['check_out']));
+    $getOutDt = $rawOut !== '' ? DateTime::createFromFormat('!Y-m-d', $rawOut) : false;
+    $outTimestamp = ($getOutDt && $getOutDt->format('Y-m-d') === $rawOut) ? $getOutDt->getTimestamp() : false;
     if ($outTimestamp && $outTimestamp > $checkInTimestamp) {
-        $checkOutDate = date('Y-m-d', $outTimestamp);
-        $durationNights = max(1, (int)round(($outTimestamp - $checkInTimestamp) / (60 * 60 * 24)));
+        $diffDays = (int)round(($outTimestamp - $checkInTimestamp) / (60 * 60 * 24));
+        if ($diffDays >= 1 && $diffDays <= 99) {
+            $checkOutDate = $rawOut;
+            $durationNights = $diffDays;
+        } else {
+            $checkOutDate = date('Y-m-d', strtotime("+{$durationNights} days", $checkInTimestamp));
+        }
     } else {
         $checkOutDate = date('Y-m-d', strtotime("+{$durationNights} days", $checkInTimestamp));
     }

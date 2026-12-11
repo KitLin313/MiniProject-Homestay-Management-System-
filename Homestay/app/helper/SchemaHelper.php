@@ -407,4 +407,76 @@ class SchemaHelper {
 
         return self::evaluateReservationSetup($row['phone_num'] ?? null, $row['must_change_password'] ?? 0);
     }
+
+    /**
+     * Normalize, trim, and deduplicate room IDs from a comma-separated string or array.
+     *
+     * @return string[]
+     */
+    public static function normalizeRoomIds($rawRooms): array {
+        if (is_string($rawRooms)) {
+            $rawRooms = str_contains($rawRooms, ',') ? explode(',', $rawRooms) : [$rawRooms];
+        } elseif (!is_array($rawRooms)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach ($rawRooms as $item) {
+            if (!is_scalar($item)) {
+                continue;
+            }
+            $trimmed = trim((string)$item);
+            if ($trimmed !== '') {
+                $clean[] = $trimmed;
+            }
+        }
+
+        return array_values(array_unique($clean));
+    }
+
+    /**
+     * Strictly validate booking check-in date (YYYY-MM-DD, not in the past) and duration (min..max nights).
+     *
+     * @return array{valid: bool, check_in: string, check_out: string, duration: int, message: string}
+     */
+    public static function validateBookingDates($rawCheckIn, $rawDuration, int $minNights = 1, int $maxNights = 99): array {
+        if (!is_scalar($rawCheckIn)) {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => 'Invalid check-in date.'];
+        }
+
+        $checkInStr = trim((string)$rawCheckIn);
+        if ($checkInStr === '') {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => 'Check-in date is required.'];
+        }
+
+        $checkInDt = DateTime::createFromFormat('!Y-m-d', $checkInStr);
+        if (!$checkInDt || $checkInDt->format('Y-m-d') !== $checkInStr) {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => 'Invalid check-in date format. Please use YYYY-MM-DD.'];
+        }
+
+        $today = date('Y-m-d');
+        if ($checkInStr < $today) {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => 'Check-in date cannot be earlier than today.'];
+        }
+
+        if (is_bool($rawDuration) || !is_scalar($rawDuration)) {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => "Stay duration must be between {$minNights} and {$maxNights} nights."];
+        }
+        $durStr = trim((string)$rawDuration);
+        $durInt = filter_var($durStr, FILTER_VALIDATE_INT);
+        if ($durInt === false || $durInt < $minNights || $durInt > $maxNights) {
+            return ['valid' => false, 'check_in' => '', 'check_out' => '', 'duration' => 0, 'message' => "Stay duration must be between {$minNights} and {$maxNights} nights."];
+        }
+
+        $checkOutDt = (clone $checkInDt)->modify("+{$durInt} days");
+        $checkOutStr = $checkOutDt->format('Y-m-d');
+
+        return [
+            'valid' => true,
+            'check_in' => $checkInStr,
+            'check_out' => $checkOutStr,
+            'duration' => (int)$durInt,
+            'message' => ''
+        ];
+    }
 }

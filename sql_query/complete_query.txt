@@ -1,12 +1,13 @@
 -- =============================================================================
 -- 3NF DATABASE DESIGN - COMPLETE SQL SCRIPT (DDL + DML + VERIFICATION)
--- Redesigned strictly from Section 2.7 Data Dictionary (Golden Homestay)
+-- Synchronized directly from live phpMyAdmin database (hostel_management_db)
 -- Database Engine: MySQL / MariaDB (InnoDB)
 -- Character Set: utf8mb4
--- All 14 Normalized Entities per 3NF Architecture
+-- All 15 Normalized Entities (Users, Rooms, Staff, Bookings, Payments, DCR)
 -- Includes: Existence check (DROP TABLE IF EXISTS -> RECREATE)
 -- =============================================================================
 
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS `hostel_management_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `hostel_management_db`;
 
@@ -22,23 +23,19 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
-  `user_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `role` VARCHAR(8) NOT NULL,
-  `name` VARCHAR(30) NOT NULL,
-  `email` VARCHAR(50) NOT NULL UNIQUE,
-  `phone_num` VARCHAR(50) NOT NULL,
-  `password` VARCHAR(20) NOT NULL,
-  `status` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'TRUE = active, FALSE = deactivated',
-  CONSTRAINT `chk_users_role` CHECK (`role` IN ('Customer', 'Staff', 'Admin')),
-  CONSTRAINT `chk_users_email` CHECK (`email` REGEXP '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'),
-  CONSTRAINT `chk_users_phone` CHECK (`phone_num` REGEXP '^[+]?[0-9][0-9 -]{7,20}$'),
-  CONSTRAINT `chk_users_password` CHECK (
-    CHAR_LENGTH(`password`) >= 12
-    AND `password` REGEXP BINARY '[A-Z]'
-    AND `password` REGEXP BINARY '[a-z]'
-    AND `password` REGEXP '[0-9]'
-    AND `password` REGEXP '[^A-Za-z0-9]'
-  )
+  `user_id` varchar(4) NOT NULL,
+  `role` varchar(8) NOT NULL,
+  `name` varchar(30) NOT NULL,
+  `email` varchar(50) NOT NULL,
+  `phone_num` varchar(50) DEFAULT NULL,
+  `password` varchar(255) NOT NULL,
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'TRUE = active, FALSE = deactivated',
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `email` (`email`),
+  CONSTRAINT `chk_users_role` CHECK (`role` in ('Customer','Staff','Admin')),
+  CONSTRAINT `chk_users_email` CHECK (`email` regexp '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'),
+  CONSTRAINT `chk_users_phone` CHECK (`phone_num` regexp '^[+]?[0-9][0-9 -]{7,20}$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -46,17 +43,18 @@ CREATE TABLE `users` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `room`;
 CREATE TABLE `room` (
-  `room_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `room_name` VARCHAR(255) NOT NULL,
-  `price_per_night` DECIMAL(10, 2) NOT NULL,
-  `room_type` VARCHAR(25) NOT NULL,
-  `capacity` INT NOT NULL,
-  `description` TEXT NULL,
-  `status` VARCHAR(11) NOT NULL DEFAULT 'AVAILABLE',
-  `picture_support` VARCHAR(255) NULL,
+  `room_id` varchar(4) NOT NULL,
+  `room_name` varchar(255) NOT NULL,
+  `price_per_night` decimal(10,2) NOT NULL,
+  `room_type` varchar(25) NOT NULL,
+  `capacity` int(11) NOT NULL,
+  `description` text DEFAULT NULL,
+  `status` varchar(11) NOT NULL DEFAULT 'AVAILABLE',
+  `picture_support` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`room_id`),
   CONSTRAINT `chk_room_price` CHECK (`price_per_night` >= 0),
-  CONSTRAINT `chk_room_capacity` CHECK (`capacity` > 0 AND `capacity` <= 99),
-  CONSTRAINT `chk_room_status` CHECK (`status` IN ('MAINTENANCE', 'AVAILABLE', 'RESERVED'))
+  CONSTRAINT `chk_room_capacity` CHECK (`capacity` > 0 and `capacity` <= 99),
+  CONSTRAINT `chk_room_status` CHECK (`status` in ('MAINTENANCE','AVAILABLE','RESERVED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -64,10 +62,11 @@ CREATE TABLE `room` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `facilities`;
 CREATE TABLE `facilities` (
-  `facility_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `facility_name` VARCHAR(30) NOT NULL,
-  `category` VARCHAR(30) NOT NULL,
-  `description` TEXT NULL
+  `facility_id` varchar(4) NOT NULL,
+  `facility_name` varchar(30) NOT NULL,
+  `category` varchar(30) NOT NULL,
+  `description` text DEFAULT NULL,
+  PRIMARY KEY (`facility_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -75,12 +74,13 @@ CREATE TABLE `facilities` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `schedules`;
 CREATE TABLE `schedules` (
-  `schedule_id` VARCHAR(5) NOT NULL PRIMARY KEY,
-  `date` DATE NOT NULL,
-  `start_time` TIME NOT NULL,
-  `end_time` TIME NOT NULL,
-  CONSTRAINT `chk_schedules_start` CHECK (`start_time` >= '00:00:00' AND `start_time` <= '23:59:59'),
-  CONSTRAINT `chk_schedules_end` CHECK (`end_time` > `start_time` AND `end_time` <= '23:59:59')
+  `schedule_id` varchar(5) NOT NULL,
+  `date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  PRIMARY KEY (`schedule_id`),
+  CONSTRAINT `chk_schedules_start` CHECK (`start_time` >= '00:00:00' and `start_time` <= '23:59:59'),
+  CONSTRAINT `chk_schedules_end` CHECK (`start_time` <> `end_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -88,10 +88,11 @@ CREATE TABLE `schedules` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `admin`;
 CREATE TABLE `admin` (
-  `admin_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `user_id` VARCHAR(4) NOT NULL UNIQUE,
-  CONSTRAINT `fk_admin_user` FOREIGN KEY (`user_id`)
-    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `admin_id` varchar(4) NOT NULL,
+  `user_id` varchar(4) NOT NULL,
+  PRIMARY KEY (`admin_id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  CONSTRAINT `fk_admin_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -99,13 +100,14 @@ CREATE TABLE `admin` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `staff`;
 CREATE TABLE `staff` (
-  `staff_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `user_id` VARCHAR(4) NOT NULL UNIQUE,
-  `salary` DECIMAL(10, 2) NOT NULL,
-  `position` VARCHAR(20) NULL,
-  CONSTRAINT `chk_staff_salary` CHECK (`salary` >= 0),
-  CONSTRAINT `fk_staff_user` FOREIGN KEY (`user_id`)
-    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `staff_id` varchar(4) NOT NULL,
+  `user_id` varchar(4) NOT NULL,
+  `salary` decimal(10,2) NOT NULL,
+  `position` varchar(20) DEFAULT NULL,
+  PRIMARY KEY (`staff_id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  CONSTRAINT `fk_staff_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_staff_salary` CHECK (`salary` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -113,11 +115,12 @@ CREATE TABLE `staff` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `customer`;
 CREATE TABLE `customer` (
-  `cust_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `user_id` VARCHAR(4) NOT NULL UNIQUE,
-  `address` VARCHAR(100) NULL,
-  CONSTRAINT `fk_customer_user` FOREIGN KEY (`user_id`)
-    REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `cust_id` varchar(4) NOT NULL,
+  `user_id` varchar(4) NOT NULL,
+  `address` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`cust_id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  CONSTRAINT `fk_customer_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -125,15 +128,14 @@ CREATE TABLE `customer` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `room_facilities`;
 CREATE TABLE `room_facilities` (
-  `room_id` VARCHAR(4) NOT NULL,
-  `facility_id` VARCHAR(4) NOT NULL,
-  `quantity` INT NOT NULL DEFAULT 1,
-  PRIMARY KEY (`room_id`, `facility_id`),
-  CONSTRAINT `chk_rf_quantity` CHECK (`quantity` > 0 AND `quantity` <= 99),
-  CONSTRAINT `fk_rf_room` FOREIGN KEY (`room_id`)
-    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_rf_facility` FOREIGN KEY (`facility_id`)
-    REFERENCES `facilities` (`facility_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `room_id` varchar(4) NOT NULL,
+  `facility_id` varchar(4) NOT NULL,
+  `quantity` int(11) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`room_id`,`facility_id`),
+  KEY `fk_rf_facility` (`facility_id`),
+  CONSTRAINT `fk_rf_facility` FOREIGN KEY (`facility_id`) REFERENCES `facilities` (`facility_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rf_room` FOREIGN KEY (`room_id`) REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_rf_quantity` CHECK (`quantity` > 0 and `quantity` <= 99)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -141,13 +143,13 @@ CREATE TABLE `room_facilities` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `staff_scheduling`;
 CREATE TABLE `staff_scheduling` (
-  `staff_id` VARCHAR(4) NOT NULL,
-  `schedule_id` VARCHAR(5) NOT NULL,
-  PRIMARY KEY (`staff_id`, `schedule_id`),
-  CONSTRAINT `fk_ss_staff` FOREIGN KEY (`staff_id`)
-    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_ss_schedule` FOREIGN KEY (`schedule_id`)
-    REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `staff_id` varchar(4) NOT NULL,
+  `schedule_id` varchar(5) NOT NULL,
+  `duty_zone` varchar(100) NOT NULL,
+  PRIMARY KEY (`staff_id`,`schedule_id`),
+  KEY `fk_ss_schedule` (`schedule_id`),
+  CONSTRAINT `fk_ss_schedule` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_ss_staff` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -155,104 +157,110 @@ CREATE TABLE `staff_scheduling` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `leave_request`;
 CREATE TABLE `leave_request` (
-  `leave_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `staff_id` VARCHAR(4) NOT NULL,
-  `admin_id` VARCHAR(4) NULL,
-  `file_support` VARCHAR(255) NULL,
-  `submitted_date` DATE NOT NULL,
-  `start_date` DATE NOT NULL,
-  `end_date` DATE NOT NULL,
-  `reason` TEXT NULL,
-  `status` BOOLEAN NOT NULL COMMENT 'TRUE = Approved, FALSE = Rejected',
-  `replacement_assignments` TEXT NULL COMMENT 'JSON map of covered schedule IDs to replacement staff IDs',
-  CONSTRAINT `chk_lr_dates` CHECK (`end_date` >= `start_date`),
-  CONSTRAINT `fk_lr_staff` FOREIGN KEY (`staff_id`)
-    REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_lr_admin` FOREIGN KEY (`admin_id`)
-    REFERENCES `admin` (`admin_id`) ON DELETE SET NULL ON UPDATE CASCADE
+  `leave_id` varchar(4) NOT NULL,
+  `staff_id` varchar(4) NOT NULL,
+  `admin_id` varchar(4) DEFAULT NULL,
+  `file_support` varchar(255) DEFAULT NULL,
+  `submitted_date` date NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `reason` text DEFAULT NULL,
+  `status` tinyint(1) NOT NULL COMMENT 'TRUE = Approved, FALSE = Rejected',
+  `replacement_assignments` text DEFAULT NULL,
+  PRIMARY KEY (`leave_id`),
+  KEY `fk_lr_staff` (`staff_id`),
+  KEY `fk_lr_admin` (`admin_id`),
+  CONSTRAINT `fk_lr_admin` FOREIGN KEY (`admin_id`) REFERENCES `admin` (`admin_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_lr_staff` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`staff_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_lr_dates` CHECK (`end_date` >= `start_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
 -- 11. RESERVATION TABLE (FK: CUSTOMER)
--- Note: reserve_date past-date limit check is enforced at application/trigger level
+-- Note: reserve_date past-date limit check is enforced at application level
 --       because MariaDB/MySQL forbids non-deterministic CURDATE() in CHECK clauses.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `reservation`;
 CREATE TABLE `reservation` (
-  `reservation_id` VARCHAR(5) NOT NULL PRIMARY KEY,
-  `cust_id` VARCHAR(4) NOT NULL,
-  `reserve_date` DATE NOT NULL,
-  `status` VARCHAR(11) NOT NULL DEFAULT 'CONFIRM',
-  CONSTRAINT `chk_reservation_status` CHECK (`status` IN ('PENDING', 'CONFIRM', 'CANCEL')),
-  CONSTRAINT `fk_reservation_customer` FOREIGN KEY (`cust_id`)
-    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `reservation_id` varchar(5) NOT NULL,
+  `cust_id` varchar(4) NOT NULL,
+  `reserve_date` date NOT NULL,
+  `status` varchar(11) NOT NULL DEFAULT 'CONFIRM',
+  PRIMARY KEY (`reservation_id`),
+  KEY `fk_reservation_customer` (`cust_id`),
+  CONSTRAINT `fk_reservation_customer` FOREIGN KEY (`cust_id`) REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_reservation_status` CHECK (`status` in ('PENDING','CONFIRM','CANCEL'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
--- 12. MAINTENANCE TABLE (FK: CUSTOMER, ROOM)
+-- 12. MAINTENANCE TABLE (FK: CUSTOMER, ROOM, STAFF)
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `maintenance`;
 CREATE TABLE `maintenance` (
-  `maintenance_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `cust_id` VARCHAR(4) NOT NULL,
-  `room_id` VARCHAR(4) NOT NULL,
-  `reported_date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `completed_date` TIMESTAMP NULL DEFAULT NULL,
-  `title` VARCHAR(100) NOT NULL,
-  `description` TEXT NULL,
-  `type` VARCHAR(6) NOT NULL,
-  `status` VARCHAR(12) NOT NULL DEFAULT 'PENDING',
-  CONSTRAINT `chk_maint_type` CHECK (`type` IN ('URGENT', 'LOW', 'MEDIUM', 'HIGH')),
-  CONSTRAINT `chk_maint_status` CHECK (`status` IN ('COMPLETED', 'IN PROGRESS', 'PENDING')),
-  CONSTRAINT `chk_maint_dates` CHECK (`completed_date` IS NULL OR `completed_date` >= `reported_date`),
-  CONSTRAINT `fk_maintenance_customer` FOREIGN KEY (`cust_id`)
-    REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_maintenance_room` FOREIGN KEY (`room_id`)
-    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  `maintenance_id` varchar(4) NOT NULL,
+  `cust_id` varchar(4) NOT NULL,
+  `room_id` varchar(4) NOT NULL,
+  `assigned_staff_id` varchar(4) DEFAULT NULL,
+  `reported_date` timestamp NOT NULL DEFAULT current_timestamp(),
+  `completed_date` timestamp NULL DEFAULT NULL,
+  `title` varchar(100) NOT NULL,
+  `description` text DEFAULT NULL,
+  `resolution_notes` text DEFAULT NULL,
+  `type` varchar(6) NOT NULL,
+  `status` varchar(12) NOT NULL DEFAULT 'PENDING',
+  PRIMARY KEY (`maintenance_id`),
+  KEY `fk_maintenance_customer` (`cust_id`),
+  KEY `fk_maintenance_room` (`room_id`),
+  KEY `idx_maintenance_assigned_status` (`assigned_staff_id`,`status`),
+  CONSTRAINT `fk_maintenance_assigned_staff` FOREIGN KEY (`assigned_staff_id`) REFERENCES `staff` (`staff_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_customer` FOREIGN KEY (`cust_id`) REFERENCES `customer` (`cust_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_room` FOREIGN KEY (`room_id`) REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_maint_type` CHECK (`type` in ('URGENT','LOW','MEDIUM','HIGH')),
+  CONSTRAINT `chk_maint_status` CHECK (`status` in ('COMPLETED','IN PROGRESS','PENDING')),
+  CONSTRAINT `chk_maint_dates` CHECK (`completed_date` is null or `completed_date` >= `reported_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
 -- 13. ROOM_RESERVATION TABLE (Junction: ROOM <-> RESERVATION)
--- Note: check_in_date / check_out_date past-date check enforced at app/trigger level.
+-- Note: check_in_date / check_out_date past-date check enforced at app level.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `room_reservation`;
 CREATE TABLE `room_reservation` (
-  `room_id` VARCHAR(4) NOT NULL,
-  `reservation_id` VARCHAR(5) NOT NULL,
-  `check_in_date` DATE NOT NULL,
-  `check_out_date` DATE NOT NULL,
-  `duration` INT NOT NULL COMMENT 'Duration in nights',
-  PRIMARY KEY (`room_id`, `reservation_id`),
+  `room_id` varchar(4) NOT NULL,
+  `reservation_id` varchar(5) NOT NULL,
+  `check_in_date` date NOT NULL,
+  `check_out_date` date NOT NULL,
+  `duration` int(11) NOT NULL COMMENT 'Duration in nights',
+  PRIMARY KEY (`room_id`,`reservation_id`),
+  KEY `fk_rr_reservation` (`reservation_id`),
+  CONSTRAINT `fk_rr_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rr_room` FOREIGN KEY (`room_id`) REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `chk_rr_dates` CHECK (`check_out_date` > `check_in_date`),
-  CONSTRAINT `chk_rr_duration` CHECK (`duration` > 0 AND `duration` <= 99),
-  CONSTRAINT `fk_rr_room` FOREIGN KEY (`room_id`)
-    REFERENCES `room` (`room_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_rr_reservation` FOREIGN KEY (`reservation_id`)
-    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `chk_rr_duration` CHECK (`duration` > 0 and `duration` <= 99)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
 -- 14. PAYMENTS TABLE (FK: RESERVATION)
--- Note: Data Dictionary listed reservation_id as VARCHAR(4); aligned to VARCHAR(5)
---       to match RESERVATION.reservation_id (e.g. 'RE001') for FK compatibility.
+-- Note: reservation_id is VARCHAR(5) to match reservation(reservation_id).
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `payments`;
 CREATE TABLE `payments` (
-  `payment_id` VARCHAR(4) NOT NULL PRIMARY KEY,
-  `reservation_id` VARCHAR(5) NOT NULL,
-  `subtotal` DECIMAL(10, 2) NOT NULL,
-  `taxes` DECIMAL(10, 2) NOT NULL,
-  `grand_total` DECIMAL(10, 2) NOT NULL,
-  `payment_method` VARCHAR(10) NOT NULL,
-  `payment_datetime` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `status` VARCHAR(12) NOT NULL DEFAULT 'IN PROGRESS',
+  `payment_id` varchar(4) NOT NULL,
+  `reservation_id` varchar(5) NOT NULL,
+  `subtotal` decimal(10,2) NOT NULL,
+  `taxes` decimal(10,2) NOT NULL,
+  `grand_total` decimal(10,2) NOT NULL,
+  `payment_method` varchar(10) NOT NULL,
+  `payment_datetime` timestamp NOT NULL DEFAULT current_timestamp(),
+  `status` varchar(12) NOT NULL DEFAULT 'IN PROGRESS',
+  PRIMARY KEY (`payment_id`),
+  KEY `fk_payments_reservation` (`reservation_id`),
+  CONSTRAINT `fk_payments_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `chk_payments_subtotal` CHECK (`subtotal` > 0),
   CONSTRAINT `chk_payments_taxes` CHECK (`taxes` > 0),
   CONSTRAINT `chk_payments_grand_total` CHECK (`grand_total` > 0),
-  CONSTRAINT `chk_payments_method` CHECK (`payment_method` IN ('Card', 'DuitNow QR')),
-  CONSTRAINT `chk_payments_status` CHECK (`status` IN ('VOID', 'PAID', 'IN PROGRESS')),
-  CONSTRAINT `fk_payments_reservation` FOREIGN KEY (`reservation_id`)
-    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `chk_payments_method` CHECK (`payment_method` in ('Card','DuitNow QR')),
+  CONSTRAINT `chk_payments_status` CHECK (`status` in ('VOID','PAID','IN PROGRESS'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -260,25 +268,26 @@ CREATE TABLE `payments` (
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `date_change_request`;
 CREATE TABLE `date_change_request` (
-  `request_id` VARCHAR(5) NOT NULL PRIMARY KEY,
-  `reservation_id` VARCHAR(5) NOT NULL,
-  `current_check_in` DATE NOT NULL,
-  `current_check_out` DATE NOT NULL,
-  `current_duration` INT NOT NULL,
-  `requested_check_in` DATE NOT NULL,
-  `requested_check_out` DATE NOT NULL,
-  `requested_duration` INT NOT NULL,
-  `reason` TEXT NOT NULL,
-  `status` VARCHAR(11) NOT NULL DEFAULT 'PENDING',
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `reviewed_at` TIMESTAMP NULL DEFAULT NULL,
+  `request_id` varchar(5) NOT NULL,
+  `reservation_id` varchar(5) NOT NULL,
+  `current_check_in` date NOT NULL,
+  `current_check_out` date NOT NULL,
+  `current_duration` int(11) NOT NULL,
+  `requested_check_in` date NOT NULL,
+  `requested_check_out` date NOT NULL,
+  `requested_duration` int(11) NOT NULL,
+  `reason` text NOT NULL,
+  `status` varchar(11) NOT NULL DEFAULT 'PENDING',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`request_id`),
+  KEY `fk_dcr_reservation` (`reservation_id`),
+  CONSTRAINT `fk_dcr_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `chk_dcr_current_dates` CHECK (`current_check_out` > `current_check_in`),
-  CONSTRAINT `chk_dcr_current_duration` CHECK (`current_duration` > 0 AND `current_duration` <= 99),
+  CONSTRAINT `chk_dcr_current_duration` CHECK (`current_duration` > 0 and `current_duration` <= 99),
   CONSTRAINT `chk_dcr_req_dates` CHECK (`requested_check_out` > `requested_check_in`),
-  CONSTRAINT `chk_dcr_req_duration` CHECK (`requested_duration` > 0 AND `requested_duration` <= 99),
-  CONSTRAINT `chk_dcr_status` CHECK (`status` IN ('PENDING', 'APPROVED', 'REJECTED')),
-  CONSTRAINT `fk_dcr_reservation` FOREIGN KEY (`reservation_id`)
-    REFERENCES `reservation` (`reservation_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `chk_dcr_req_duration` CHECK (`requested_duration` > 0 and `requested_duration` <= 99),
+  CONSTRAINT `chk_dcr_status` CHECK (`status` in ('PENDING','APPROVED','REJECTED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Re-enable foreign key checks for data insertion
@@ -289,26 +298,30 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- PART 2: DML - DATA INSERTION (IN EXACT FOREIGN KEY ORDER)
 -- =============================================================================
 
--- Step 1: Users (passwords satisfy >=12 chars, <=20 chars, upper, lower, digit, special)
-INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `status`) VALUES
-('U001', 'Admin', 'Michael Wong', 'admin@goldenhomestay.com', '012-345-6789', 'Admin@Pass1234', TRUE),
-('U002', 'Staff', 'Siti Nurhaliza', 'siti.staff@hostel.com', '013-987-6543', 'Staff@Pass1234', TRUE),
-('U003', 'Staff', 'David Tan', 'david.tech@hostel.com', '017-555-1234', 'Tech@Pass5678!', TRUE),
-('U004', 'Customer', 'Alice Johnson', 'jllim-wm25@student.tarc.edu.my', '016-111-2233', 'Alice@Pass1234', TRUE),
-('U005', 'Customer', 'Muhammad Fikri', 'fikri.m@yahoo.com', '019-444-8899', 'Fikri@Pass1234', TRUE),
-('U006', 'Customer', 'Emily Chen', 'emily.chen@outlook.com', '011-3322-1100', 'Emily@Pass1234', TRUE);
+-- Step 1: Users (11 rows)
+INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `must_change_password`, `status`) VALUES
+('U001', 'Admin', 'Michael Wong', 'admin@goldenhomestay.com', '012-345-6789', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U002', 'Staff', 'Siti Nurhaliza', 'siti.staff@hostel.com', '013-987-6543', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U003', 'Staff', 'David Tan', 'david.tech@hostel.com', '017-555-1234', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U004', 'Customer', 'Jim Long', 'jllim-wm25@student.tarc.edu.my', '+60 16-111 2233', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U005', 'Customer', 'Muhammad Fikri', 'fikri.m@yahoo.com', '019-444-8899', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U006', 'Customer', 'Emily Chen', 'emily.chen@outlook.com', '011-3322-1100', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U008', 'Customer', 'KIT HOONG LIN', 'linkh-wm25@student.tarc.edu.my', '+60 12-345 6789', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U009', 'Customer', 'Chia', 'chia@gmail.com', '0123456789', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U010', 'Customer', 'Gay boy', 'chiatf-wm25@student.tarc.edu.my', '+60 12345670', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U011', 'Customer', 'LIN KIT HOONG', 'bb@gmail.com', '+60 18-291 7902', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U012', 'Customer', '娱了', 'yulelkh@gmail.com', NULL, '$2y$10$MkoNvtaXEFVyzzX0UEk2qOlkM4SqLckTOst5ELJ2ptZrCTMTpSOJm$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 1, 1);
 
--- Step 2: Room
+-- Step 2: Room (6 rows)
 INSERT INTO `room` (`room_id`, `room_name`, `price_per_night`, `room_type`, `capacity`, `description`, `status`, `picture_support`) VALUES
-('R101', 'Unit A-101 (Garden View)', 85.00, 'Single Deluxe', 1, 'Cozy single room with private study desk and high-speed Wi-Fi', 'AVAILABLE', 'assets/images/rooms/room_101.jpg'),
 ('R102', 'Unit A-102 (Quiet Wing)', 85.00, 'Single Deluxe', 1, 'Quiet single deluxe room with garden view', 'AVAILABLE', 'assets/images/rooms/room_102.jpg'),
-('R201', 'Unit B-201 (Twin Sharing)', 120.00, 'Double Standard', 2, 'Spacious twin sharing room with twin beds and built-in wardrobe', 'RESERVED', 'assets/images/rooms/room_201.jpg'),
+('R201', 'Unit B-201 (Twin Sharing)', 120.00, 'Double Standard', 2, 'Spacious twin sharing room with twin beds and built-in wardrobe', 'AVAILABLE', 'assets/images/rooms/room_201.jpg'),
 ('R202', 'Unit B-202 (Pantry Side)', 120.00, 'Double Standard', 2, 'Well-lit twin sharing room close to communal pantry', 'AVAILABLE', 'assets/images/rooms/room_202.jpg'),
-('R301', 'Unit C-301 (Suite Loft)', 160.00, 'Family Suite', 4, 'Quad room equipped with bunk beds and en-suite private bathroom', 'MAINTENANCE', 'assets/images/rooms/room_301.jpg'),
+('R301', 'Unit C-301 (Suite Loft)', 160.00, 'Family Suite', 4, 'Quad room equipped with bunk beds and en-suite private bathroom', 'AVAILABLE', 'assets/images/rooms/room_301.jpg'),
 ('R302', 'Unit C-302 (Hillview Loft)', 150.00, 'Double Standard', 2, 'A-frame timber loft suite with panoramic hill views, queen bed, and cozy lounge chairs', 'AVAILABLE', 'assets/images/rooms/room_302.jpg'),
 ('R303', 'Unit C-303 (Garden Bungalow)', 180.00, 'Family Suite', 4, 'Private rustic wooden bungalow surrounded by tropical garden with covered veranda seating', 'AVAILABLE', 'assets/images/rooms/room_303.jpg');
 
--- Step 3: Facilities
+-- Step 3: Facilities (6 rows)
 INSERT INTO `facilities` (`facility_id`, `facility_name`, `category`, `description`) VALUES
 ('F001', 'Inverter Air Conditioner', 'HVAC', 'Daikin 1.5HP Energy-saving inverter unit'),
 ('F002', 'High-Speed Wi-Fi 6', 'Connectivity', 'Unlimited 500Mbps dual-band fiber mesh network'),
@@ -317,34 +330,40 @@ INSERT INTO `facilities` (`facility_id`, `facility_name`, `category`, `descripti
 ('F005', 'Smart LED TV 43"', 'Entertainment', 'Smart TV with streaming app support'),
 ('F006', 'Mini Fridge', 'Appliance', 'Compact personal beverage cooler');
 
--- Step 4: Schedules (end_time strictly greater than start_time)
+-- Step 4: Schedules (9 rows)
 INSERT INTO `schedules` (`schedule_id`, `date`, `start_time`, `end_time`) VALUES
 ('SE001', '2026-12-01', '08:00:00', '16:00:00'),
 ('SE002', '2026-12-01', '14:00:00', '22:00:00'),
 ('SE003', '2026-12-02', '08:00:00', '16:00:00'),
 ('SE004', '2026-12-02', '14:00:00', '22:00:00'),
-('SE005', '2026-12-03', '08:00:00', '16:00:00');
+('SE005', '2026-12-03', '08:00:00', '16:00:00'),
+('SE006', '2026-12-08', '08:00:00', '16:00:00'),
+('SE007', '2026-12-11', '08:00:00', '16:00:00'),
+('SE008', '2026-12-11', '14:00:00', '22:00:00'),
+('SE009', '2026-12-11', '22:00:00', '06:00:00');
 
--- Step 5: Admin
+-- Step 5: Admin (1 row)
 INSERT INTO `admin` (`admin_id`, `user_id`) VALUES
 ('A001', 'U001');
 
--- Step 6: Staff
+-- Step 6: Staff (2 rows)
 INSERT INTO `staff` (`staff_id`, `user_id`, `salary`, `position`) VALUES
 ('S001', 'U002', 3200.00, 'Front Desk Lead'),
 ('S002', 'U003', 2800.00, 'Maintenance Tech');
 
--- Step 7: Customer
+-- Step 7: Customer (8 rows)
 INSERT INTO `customer` (`cust_id`, `user_id`, `address`) VALUES
 ('C001', 'U004', '12 Jalan Universiti 3, Taman Mewah, 43000 Kajang, Selangor'),
 ('C002', 'U005', 'No 45, Lorong Dahlia 7, Bandar Baru Bangi, 43650 Selangor'),
-('C003', 'U006', 'Block B-12-08, Cyber Heights Villa, 63000 Cyberjaya, Selangor');
+('C003', 'U006', 'Block B-12-08, Cyber Heights Villa, 63000 Cyberjaya, Selangor'),
+('C005', 'U008', 'Golden Homestay Guest, Malaysia'),
+('C006', 'U009', 'Golden Homestay Guest, Malaysia'),
+('C007', 'U010', 'Golden Homestay Guest, Malaysia'),
+('C008', 'U011', 'Golden Homestay Guest, Malaysia'),
+('C009', 'U012', 'Golden Homestay Guest, Malaysia');
 
--- Step 8: Room Facilities
+-- Step 8: Room Facilities (22 rows)
 INSERT INTO `room_facilities` (`room_id`, `facility_id`, `quantity`) VALUES
-('R101', 'F001', 1),
-('R101', 'F002', 1),
-('R101', 'F003', 1),
 ('R102', 'F001', 1),
 ('R102', 'F002', 1),
 ('R102', 'F003', 1),
@@ -368,20 +387,54 @@ INSERT INTO `room_facilities` (`room_id`, `facility_id`, `quantity`) VALUES
 ('R303', 'F004', 1),
 ('R303', 'F006', 1);
 
--- Step 9: Staff Scheduling
-INSERT INTO `staff_scheduling` (`staff_id`, `schedule_id`) VALUES
-('S001', 'SE001'),
-('S002', 'SE002'),
-('S001', 'SE003'),
-('S002', 'SE004'),
-('S002', 'SE005');
+-- Step 9: Staff Scheduling (9 rows)
+INSERT INTO `staff_scheduling` (`staff_id`, `schedule_id`, `duty_zone`) VALUES
+('S001', 'SE001', 'General Duty'),
+('S001', 'SE003', 'General Duty'),
+('S001', 'SE007', 'Reception'),
+('S002', 'SE002', 'General Duty'),
+('S002', 'SE004', 'General Duty'),
+('S002', 'SE005', 'General Duty'),
+('S002', 'SE006', 'Reception'),
+('S002', 'SE008', 'Reception'),
+('S002', 'SE009', 'Reception');
 
--- Step 10: Leave Request (status: TRUE = Approved, FALSE = Rejected)
-INSERT INTO `leave_request` (`leave_id`, `staff_id`, `admin_id`, `file_support`, `submitted_date`, `start_date`, `end_date`, `reason`, `status`) VALUES
-('L001', 'S001', 'A001', 'uploads/leave_docs/siti_medical_cert.pdf', '2026-11-25', '2026-12-05', '2026-12-07', 'Medical Leave - Annual Specialist Dental Surgery', TRUE),
-('L002', 'S002', 'A001', 'uploads/leave_docs/david_family_emerg.pdf', '2026-11-26', '2026-12-10', '2026-12-11', 'Emergency personal leave for family matter', FALSE);
+-- Step 10: Leave Request (32 rows)
+INSERT INTO `leave_request` (`leave_id`, `staff_id`, `admin_id`, `file_support`, `submitted_date`, `start_date`, `end_date`, `reason`, `status`, `replacement_assignments`) VALUES
+('L001', 'S001', 'A001', 'uploads/leave_docs/siti_medical_cert.pdf', '2026-11-25', '2026-12-05', '2026-12-07', 'Medical Leave - Annual Specialist Dental Surgery', 1, NULL),
+('L002', 'S002', 'A001', 'uploads/leave_docs/david_family_emerg.pdf', '2026-11-26', '2026-12-10', '2026-12-11', 'Emergency personal leave for family matter', 0, NULL),
+('L003', 'S001', 'A001', 'private/leave_docs/leave_267597639cdf0be396a49730.png', '2026-12-08', '2026-12-08', '2026-12-09', 'Lin Kit Hoong', 1, NULL),
+('L004', 'S001', 'A001', NULL, '2026-12-08', '2026-12-15', '2026-12-18', '', 1, NULL),
+('L901', 'S001', 'A001', NULL, '2026-12-08', '2026-12-09', '2026-12-09', 'TEST DATA - Annual leave request 01', 1, NULL),
+('L902', 'S001', 'A001', NULL, '2026-12-08', '2026-12-11', '2026-12-11', 'TEST DATA - Personal leave request 02', 0, NULL),
+('L903', 'S001', 'A001', NULL, '2026-12-08', '2026-12-13', '2026-12-13', 'TEST DATA - Medical leave request 03', 1, NULL),
+('L904', 'S001', 'A001', NULL, '2026-12-08', '2026-12-15', '2026-12-15', 'TEST DATA - Annual leave request 04', 1, NULL),
+('L905', 'S001', 'A001', NULL, '2026-12-08', '2026-12-17', '2026-12-17', 'TEST DATA - Personal leave request 05', 0, NULL),
+('L906', 'S001', 'A001', NULL, '2026-12-08', '2026-12-19', '2026-12-19', 'TEST DATA - Medical leave request 06', 0, NULL),
+('L907', 'S001', 'A001', NULL, '2026-12-08', '2026-12-21', '2026-12-21', 'TEST DATA - Annual leave request 07', 1, NULL),
+('L908', 'S001', 'A001', NULL, '2026-12-08', '2026-12-23', '2026-12-23', 'TEST DATA - Personal leave request 08', 0, NULL),
+('L909', 'S001', 'A001', NULL, '2026-12-08', '2026-12-25', '2026-12-25', 'TEST DATA - Medical leave request 09', 0, NULL),
+('L910', 'S001', 'A001', NULL, '2026-12-08', '2026-12-27', '2026-12-27', 'TEST DATA - Annual leave request 10', 1, NULL),
+('L911', 'S001', 'A001', NULL, '2026-12-08', '2026-12-29', '2026-12-29', 'TEST DATA - Personal leave request 11', 0, NULL),
+('L912', 'S001', 'A001', NULL, '2026-12-08', '2026-12-31', '2026-12-31', 'TEST DATA - Medical leave request 12', 1, NULL),
+('L913', 'S001', 'A001', NULL, '2026-12-08', '2027-01-02', '2027-01-02', 'TEST DATA - Annual leave request 13', 1, NULL),
+('L914', 'S001', 'A001', NULL, '2026-12-08', '2027-01-04', '2027-01-04', 'TEST DATA - Personal leave request 14', 0, NULL),
+('L915', 'S001', 'A001', NULL, '2026-12-08', '2027-01-06', '2027-01-06', 'TEST DATA - Medical leave request 15', 1, NULL),
+('L916', 'S001', 'A001', NULL, '2026-12-08', '2027-01-08', '2027-01-08', 'TEST DATA - Annual leave request 16', 1, NULL),
+('L917', 'S001', 'A001', NULL, '2026-12-08', '2027-01-10', '2027-01-10', 'TEST DATA - Personal leave request 17', 0, NULL),
+('L918', 'S001', 'A001', NULL, '2026-12-08', '2027-01-12', '2027-01-12', 'TEST DATA - Medical leave request 18', 1, NULL),
+('L919', 'S001', 'A001', NULL, '2026-12-08', '2027-01-14', '2027-01-14', 'TEST DATA - Annual leave request 19', 1, NULL),
+('L920', 'S001', 'A001', NULL, '2026-12-08', '2027-01-16', '2027-01-16', 'TEST DATA - Personal leave request 20', 0, NULL),
+('L921', 'S001', 'A001', NULL, '2026-12-08', '2027-01-18', '2027-01-18', 'TEST DATA - Medical leave request 21', 0, NULL),
+('L922', 'S001', 'A001', NULL, '2026-12-08', '2027-01-20', '2027-01-20', 'TEST DATA - Annual leave request 22', 1, NULL),
+('L923', 'S001', 'A001', NULL, '2026-12-08', '2027-01-22', '2027-01-22', 'TEST DATA - Personal leave request 23', 0, NULL),
+('L924', 'S001', 'A001', NULL, '2026-12-08', '2027-01-24', '2027-01-24', 'TEST DATA - Medical leave request 24', 0, NULL),
+('L925', 'S001', 'A001', NULL, '2026-12-08', '2027-01-26', '2027-01-26', 'TEST DATA - Annual leave request 25', 1, NULL),
+('L926', 'S001', 'A001', NULL, '2026-12-08', '2027-01-28', '2027-01-28', 'TEST DATA - Personal leave request 26', 0, NULL),
+('L927', 'S001', 'A001', NULL, '2026-12-08', '2027-01-30', '2027-01-30', 'TEST DATA - Medical leave request 27', 1, NULL),
+('L928', 'S001', 'A001', NULL, '2026-12-08', '2027-02-01', '2027-02-01', 'TEST DATA - Annual leave request 28', 1, NULL);
 
--- Step 11: Reservation
+-- Step 11: Reservation (56 rows)
 INSERT INTO `reservation` (`reservation_id`, `cust_id`, `reserve_date`, `status`) VALUES
 ('RE001', 'C001', '2026-11-27', 'CANCEL'),
 ('RE002', 'C002', '2026-11-28', 'CONFIRM'),
@@ -389,37 +442,189 @@ INSERT INTO `reservation` (`reservation_id`, `cust_id`, `reserve_date`, `status`
 ('RE004', 'C002', '2026-11-28', 'CONFIRM'),
 ('RE005', 'C001', '2026-12-01', 'CONFIRM'),
 ('RE006', 'C001', '2026-12-01', 'CANCEL'),
-('RE007', 'C001', '2026-12-01', 'CONFIRM');
+('RE007', 'C001', '2026-12-01', 'CONFIRM'),
+('RE008', 'C001', '2026-12-08', 'CONFIRM'),
+('RE009', 'C001', '2026-12-08', 'CANCEL'),
+('RE010', 'C001', '2026-12-08', 'CANCEL'),
+('RE011', 'C001', '2026-12-09', 'CONFIRM'),
+('RE012', 'C001', '2025-01-05', 'CONFIRM'),
+('RE013', 'C002', '2025-01-19', 'CONFIRM'),
+('RE014', 'C003', '2025-02-10', 'CONFIRM'),
+('RE016', 'C005', '2025-03-07', 'CONFIRM'),
+('RE017', 'C001', '2025-03-21', 'CONFIRM'),
+('RE018', 'C002', '2025-04-04', 'CONFIRM'),
+('RE019', 'C003', '2025-04-18', 'CONFIRM'),
+('RE021', 'C005', '2025-05-14', 'CANCEL'),
+('RE022', 'C001', '2025-05-25', 'CONFIRM'),
+('RE023', 'C002', '2025-06-06', 'CONFIRM'),
+('RE024', 'C003', '2025-06-15', 'CONFIRM'),
+('RE026', 'C005', '2025-07-08', 'CONFIRM'),
+('RE027', 'C001', '2025-07-22', 'CONFIRM'),
+('RE028', 'C002', '2025-08-09', 'CONFIRM'),
+('RE029', 'C003', '2025-08-23', 'CONFIRM'),
+('RE031', 'C005', '2025-09-19', 'CONFIRM'),
+('RE032', 'C001', '2025-10-04', 'CONFIRM'),
+('RE033', 'C002', '2025-10-12', 'CANCEL'),
+('RE034', 'C003', '2025-10-25', 'CONFIRM'),
+('RE036', 'C005', '2025-11-24', 'CONFIRM'),
+('RE037', 'C001', '2025-12-06', 'CONFIRM'),
+('RE038', 'C002', '2025-12-20', 'CONFIRM'),
+('RE039', 'C003', '2026-01-08', 'CONFIRM'),
+('RE041', 'C005', '2026-02-07', 'CONFIRM'),
+('RE042', 'C001', '2026-02-18', 'CONFIRM'),
+('RE043', 'C002', '2026-03-09', 'CONFIRM'),
+('RE044', 'C003', '2026-03-23', 'CONFIRM'),
+('RE046', 'C005', '2026-04-20', 'CONFIRM'),
+('RE047', 'C001', '2026-05-05', 'CONFIRM'),
+('RE048', 'C002', '2026-05-15', 'CANCEL'),
+('RE049', 'C003', '2026-05-26', 'CONFIRM'),
+('RE051', 'C005', '2026-06-16', 'CONFIRM'),
+('RE052', 'C001', '2026-06-26', 'CONFIRM'),
+('RE053', 'C002', '2026-07-10', 'CONFIRM'),
+('RE054', 'C003', '2026-07-24', 'CONFIRM'),
+('RE056', 'C005', '2026-08-21', 'CONFIRM'),
+('RE057', 'C001', '2026-09-06', 'CANCEL'),
+('RE058', 'C002', '2026-09-20', 'CONFIRM'),
+('RE059', 'C003', '2026-10-05', 'CONFIRM'),
+('RE061', 'C005', '2026-10-24', 'CONFIRM'),
+('RE062', 'C005', '2026-12-11', 'CANCEL'),
+('RE063', 'C005', '2026-12-11', 'CONFIRM'),
+('RE064', 'C005', '2026-12-11', 'CONFIRM'),
+('RE065', 'C001', '2026-12-11', 'CANCEL'),
+('RE066', 'C001', '2026-12-11', 'CONFIRM');
 
--- Step 12: Maintenance
-INSERT INTO `maintenance` (`maintenance_id`, `cust_id`, `room_id`, `reported_date`, `completed_date`, `title`, `description`, `type`, `status`) VALUES
-('M001', 'C001', 'R101', '2026-11-24 09:15:00', '2026-11-25 15:30:00', 'AC water dripping', 'The indoor aircon fan unit is dripping small water drops onto the floor', 'LOW', 'COMPLETED'),
-('M002', 'C002', 'R201', '2026-11-25 11:00:00', NULL, 'Bathroom light flickering', 'Ceiling recessed downlight in private bathroom keeps blinking', 'MEDIUM', 'IN PROGRESS'),
-('M003', 'C003', 'R301', '2026-11-26 08:45:00', NULL, 'Shower pipe leakage repair', 'Main shower head joint pipe is leaking water behind the partition', 'URGENT', 'PENDING');
+-- Step 12: Maintenance (4 rows)
+INSERT INTO `maintenance` (`maintenance_id`, `cust_id`, `room_id`, `assigned_staff_id`, `reported_date`, `completed_date`, `title`, `description`, `resolution_notes`, `type`, `status`) VALUES
+('M002', 'C002', 'R201', 'S002', '2026-11-25 11:00:00', '2026-12-09 22:26:12', 'Bathroom light flickering', 'Ceiling recessed downlight in private bathroom keeps blinking', NULL, 'MEDIUM', 'COMPLETED'),
+('M003', 'C003', 'R301', 'S002', '2026-11-26 08:45:00', '2026-12-09 14:42:37', 'Shower pipe leakage repair', 'Main shower head joint pipe is leaking water behind the partition', NULL, 'URGENT', 'COMPLETED'),
+('M004', 'C001', 'R201', NULL, '2026-12-11 15:16:39', '2026-12-11 15:20:22', 'Air conditioning control not functioning', '\n\n[Technician Notes]:\nasasa', NULL, 'MEDIUM', 'COMPLETED'),
+('M006', 'C001', 'R202', NULL, '2026-12-11 17:41:38', NULL, 'cann', '[Furniture] asda', NULL, 'URGENT', 'IN PROGRESS');
 
--- Step 13: Room Reservation
+-- Step 13: Room Reservation (53 rows)
 INSERT INTO `room_reservation` (`room_id`, `reservation_id`, `check_in_date`, `check_out_date`, `duration`) VALUES
-('R101', 'RE001', '2026-12-01', '2026-12-04', 3),
-('R201', 'RE002', '2026-12-02', '2026-12-07', 5),
 ('R102', 'RE003', '2026-12-10', '2026-12-12', 2),
-('R201', 'RE004', '2026-11-29', '2026-12-02', 3),
-('R101', 'RE005', '2026-12-02', '2026-12-05', 3),
 ('R102', 'RE006', '2026-12-02', '2026-12-05', 3),
-('R102', 'RE007', '2026-12-02', '2026-12-05', 3);
+('R102', 'RE007', '2026-12-02', '2026-12-05', 3),
+('R102', 'RE019', '2025-04-20', '2025-04-23', 3),
+('R102', 'RE024', '2025-06-18', '2025-06-22', 4),
+('R102', 'RE031', '2025-09-22', '2025-09-25', 3),
+('R102', 'RE033', '2025-10-15', '2025-10-17', 2),
+('R102', 'RE044', '2026-03-26', '2026-03-30', 4),
+('R102', 'RE052', '2026-06-28', '2026-07-01', 3),
+('R102', 'RE064', '2026-12-12', '2026-12-15', 3),
+('R201', 'RE002', '2026-12-02', '2026-12-07', 5),
+('R201', 'RE004', '2026-11-29', '2026-12-02', 3),
+('R201', 'RE009', '2026-12-09', '2026-12-12', 3),
+('R201', 'RE012', '2025-01-08', '2025-01-11', 3),
+('R201', 'RE016', '2025-03-10', '2025-03-13', 3),
+('R201', 'RE022', '2025-05-28', '2025-05-31', 3),
+('R201', 'RE029', '2025-08-26', '2025-08-30', 4),
+('R201', 'RE041', '2026-02-10', '2026-02-13', 3),
+('R201', 'RE046', '2026-04-23', '2026-04-25', 2),
+('R201', 'RE053', '2026-07-13', '2026-07-18', 5),
+('R201', 'RE062', '2026-12-12', '2026-12-31', 19),
+('R201', 'RE063', '2026-12-12', '2026-12-15', 3),
+('R202', 'RE010', '2026-12-08', '2026-12-09', 1),
+('R202', 'RE011', '2026-12-10', '2026-12-13', 3),
+('R202', 'RE021', '2025-05-18', '2025-05-20', 2),
+('R202', 'RE027', '2025-07-25', '2025-07-28', 3),
+('R202', 'RE038', '2025-12-23', '2025-12-27', 4),
+('R202', 'RE042', '2026-02-21', '2026-02-24', 3),
+('R202', 'RE048', '2026-05-18', '2026-05-21', 3),
+('R202', 'RE056', '2026-08-24', '2026-08-27', 3),
+('R301', 'RE065', '2026-12-12', '2026-12-15', 3),
+('R301', 'RE066', '2026-12-01', '2026-12-04', 3),
+('R302', 'RE013', '2025-01-22', '2025-01-25', 3),
+('R302', 'RE017', '2025-03-24', '2025-03-26', 2),
+('R302', 'RE028', '2025-08-12', '2025-08-15', 3),
+('R302', 'RE034', '2025-10-28', '2025-10-30', 2),
+('R302', 'RE036', '2025-11-27', '2025-11-29', 2),
+('R302', 'RE047', '2026-05-08', '2026-05-11', 3),
+('R302', 'RE049', '2026-05-29', '2026-05-31', 2),
+('R302', 'RE051', '2026-06-19', '2026-06-22', 3),
+('R302', 'RE054', '2026-07-27', '2026-07-29', 2),
+('R302', 'RE058', '2026-09-23', '2026-09-26', 3),
+('R302', 'RE061', '2026-10-27', '2026-10-30', 3),
+('R303', 'RE014', '2025-02-14', '2025-02-17', 3),
+('R303', 'RE018', '2025-04-06', '2025-04-08', 2),
+('R303', 'RE023', '2025-06-09', '2025-06-12', 3),
+('R303', 'RE026', '2025-07-11', '2025-07-15', 4),
+('R303', 'RE032', '2025-10-07', '2025-10-10', 3),
+('R303', 'RE037', '2025-12-10', '2025-12-14', 4),
+('R303', 'RE039', '2026-01-11', '2026-01-14', 3),
+('R303', 'RE043', '2026-03-12', '2026-03-15', 3),
+('R303', 'RE057', '2026-09-09', '2026-09-12', 3),
+('R303', 'RE059', '2026-10-08', '2026-10-11', 3);
 
--- Step 14: Payments
+-- Step 14: Payments (56 rows)
 INSERT INTO `payments` (`payment_id`, `reservation_id`, `subtotal`, `taxes`, `grand_total`, `payment_method`, `payment_datetime`, `status`) VALUES
 ('P001', 'RE001', 255.00, 15.30, 270.30, 'Card', '2026-11-27 14:35:20', 'VOID'),
-('P002', 'RE002', 600.00, 36.00, 636.00, 'DuitNow QR', '2026-11-28 10:15:45', 'PAID'),
-('P003', 'RE003', 170.00, 10.20, 180.20, 'DuitNow QR', '2026-11-29 09:20:10', 'IN PROGRESS'),
+('P002', 'RE002', 600.00, 36.00, 636.00, 'Card', '2026-11-28 10:15:45', 'PAID'),
+('P003', 'RE003', 170.00, 10.20, 180.20, 'Card', '2026-11-29 09:20:10', 'IN PROGRESS'),
 ('P004', 'RE004', 360.00, 21.60, 381.60, 'Card', '2026-11-28 08:27:38', 'PAID'),
 ('P005', 'RE005', 255.00, 15.30, 270.30, 'Card', '2026-12-01 09:27:05', 'PAID'),
 ('P006', 'RE006', 255.00, 15.30, 270.30, 'Card', '2026-12-01 09:31:35', 'VOID'),
-('P007', 'RE007', 255.00, 15.30, 270.30, 'DuitNow QR', '2026-12-01 09:32:33', 'PAID');
+('P007', 'RE007', 255.00, 15.30, 270.30, 'Card', '2026-12-01 09:32:33', 'PAID'),
+('P008', 'RE008', 297.00, 17.82, 314.82, 'Card', '2026-12-08 12:10:15', 'PAID'),
+('P009', 'RE009', 360.00, 21.60, 381.60, 'Card', '2026-12-08 14:25:09', 'VOID'),
+('P010', 'RE010', 120.00, 7.20, 127.20, 'Card', '2026-12-08 20:26:59', 'VOID'),
+('P011', 'RE011', 360.00, 21.60, 381.60, 'Card', '2026-12-09 14:44:26', 'PAID'),
+('P012', 'RE012', 360.00, 21.60, 381.60, 'Card', '2025-01-05 11:20:15', 'PAID'),
+('P013', 'RE013', 450.00, 27.00, 477.00, 'Card', '2025-01-19 14:08:30', 'PAID'),
+('P014', 'RE014', 540.00, 32.40, 572.40, 'Card', '2025-02-10 15:10:00', 'PAID'),
+('P016', 'RE016', 360.00, 21.60, 381.60, 'Card', '2025-03-07 13:05:12', 'PAID'),
+('P017', 'RE017', 300.00, 18.00, 318.00, 'Card', '2025-03-21 18:30:40', 'PAID'),
+('P018', 'RE018', 360.00, 21.60, 381.60, 'Card', '2025-04-04 10:15:22', 'PAID'),
+('P019', 'RE019', 255.00, 15.30, 270.30, 'Card', '2025-04-18 16:45:05', 'PAID'),
+('P021', 'RE021', 240.00, 14.40, 254.40, 'Card', '2025-05-14 14:22:00', 'VOID'),
+('P022', 'RE022', 360.00, 21.60, 381.60, 'Card', '2025-05-25 19:08:50', 'PAID'),
+('P023', 'RE023', 540.00, 32.40, 572.40, 'Card', '2025-06-06 09:30:00', 'PAID'),
+('P024', 'RE024', 340.00, 20.40, 360.40, 'Card', '2025-06-15 15:40:18', 'PAID'),
+('P026', 'RE026', 720.00, 43.20, 763.20, 'Card', '2025-07-08 11:05:44', 'PAID'),
+('P027', 'RE027', 360.00, 21.60, 381.60, 'Card', '2025-07-22 17:19:28', 'PAID'),
+('P028', 'RE028', 450.00, 27.00, 477.00, 'Card', '2025-08-09 10:50:11', 'PAID'),
+('P029', 'RE029', 480.00, 28.80, 508.80, 'Card', '2025-08-23 13:37:00', 'PAID'),
+('P031', 'RE031', 255.00, 15.30, 270.30, 'Card', '2025-09-19 21:14:52', 'PAID'),
+('P032', 'RE032', 540.00, 32.40, 572.40, 'Card', '2025-10-04 08:55:31', 'PAID'),
+('P033', 'RE033', 170.00, 10.20, 180.20, 'Card', '2025-10-12 14:40:09', 'VOID'),
+('P034', 'RE034', 300.00, 18.00, 318.00, 'Card', '2025-10-25 18:10:05', 'PAID'),
+('P036', 'RE036', 300.00, 18.00, 318.00, 'Card', '2025-11-24 15:25:40', 'PAID'),
+('P037', 'RE037', 720.00, 43.20, 763.20, 'Card', '2025-12-06 10:20:30', 'PAID'),
+('P038', 'RE038', 480.00, 28.80, 508.80, 'Card', '2025-12-20 19:05:15', 'PAID'),
+('P039', 'RE039', 540.00, 32.40, 572.40, 'Card', '2026-01-08 12:30:00', 'PAID'),
+('P041', 'RE041', 360.00, 21.60, 381.60, 'Card', '2026-02-07 14:15:20', 'PAID'),
+('P042', 'RE042', 360.00, 21.60, 381.60, 'Card', '2026-02-18 11:05:45', 'PAID'),
+('P043', 'RE043', 540.00, 32.40, 572.40, 'Card', '2026-03-09 09:50:12', 'PAID'),
+('P044', 'RE044', 340.00, 20.40, 360.40, 'Card', '2026-03-23 17:40:00', 'PAID'),
+('P046', 'RE046', 240.00, 14.40, 254.40, 'Card', '2026-04-20 15:18:22', 'PAID'),
+('P047', 'RE047', 450.00, 27.00, 477.00, 'Card', '2026-05-05 13:12:40', 'PAID'),
+('P048', 'RE048', 360.00, 21.60, 381.60, 'Card', '2026-05-15 16:00:05', 'VOID'),
+('P049', 'RE049', 300.00, 18.00, 318.00, 'Card', '2026-05-26 11:33:18', 'PAID'),
+('P051', 'RE051', 450.00, 27.00, 477.00, 'Card', '2026-06-16 14:55:27', 'PAID'),
+('P052', 'RE052', 255.00, 15.30, 270.30, 'Card', '2026-06-26 20:05:11', 'PAID'),
+('P053', 'RE053', 600.00, 36.00, 636.00, 'Card', '2026-07-10 10:40:25', 'PAID'),
+('P054', 'RE054', 300.00, 18.00, 318.00, 'Card', '2026-07-24 18:12:09', 'PAID'),
+('P056', 'RE056', 360.00, 21.60, 381.60, 'Card', '2026-08-21 15:48:33', 'PAID'),
+('P057', 'RE057', 540.00, 32.40, 572.40, 'Card', '2026-09-06 12:15:00', 'PAID'),
+('P058', 'RE058', 450.00, 27.00, 477.00, 'Card', '2026-09-20 19:22:14', 'PAID'),
+('P059', 'RE059', 540.00, 32.40, 572.40, 'Card', '2026-10-05 10:05:40', 'PAID'),
+('P061', 'RE061', 450.00, 27.00, 477.00, 'Card', '2026-10-24 17:35:08', 'PAID'),
+('P062', 'RE062', 2280.00, 136.80, 2416.80, 'Card', '2026-12-11 15:39:23', 'VOID'),
+('P063', 'RE063', 360.00, 21.60, 381.60, 'Card', '2026-12-11 16:37:54', 'PAID'),
+('P064', 'RE064', 255.00, 15.30, 270.30, 'Card', '2026-12-11 16:54:07', 'PAID'),
+('P065', 'RE065', 480.00, 28.80, 508.80, 'Card', '2026-12-11 17:23:01', 'IN PROGRESS'),
+('P066', 'RE066', 480.00, 28.80, 508.80, 'Card', '2026-12-11 19:36:37', 'PAID');
 
--- Step 15: Date Change Request (0 rows)
-
-
+-- Step 15: Date Change Request (8 rows)
+INSERT INTO `date_change_request` (`request_id`, `reservation_id`, `current_check_in`, `current_check_out`, `current_duration`, `requested_check_in`, `requested_check_out`, `requested_duration`, `reason`, `status`, `created_at`, `reviewed_at`) VALUES
+('DC001', 'RE009', '2026-12-09', '2026-12-12', 3, '2026-12-18', '2026-12-21', 3, 'testing 123', 'REJECTED', '2026-12-11 15:34:39', '2026-12-11 15:35:20'),
+('DC002', 'RE009', '2026-12-09', '2026-12-12', 3, '2026-12-18', '2026-12-21', 3, 'test', 'REJECTED', '2026-12-11 15:37:48', '2026-12-11 15:40:06'),
+('DC003', 'RE063', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'yrd', 'REJECTED', '2026-12-11 16:38:07', '2026-12-11 16:38:13'),
+('DC004', 'RE063', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'test', 'REJECTED', '2026-12-11 16:38:13', '2026-12-11 16:38:22'),
+('DC005', 'RE063', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'test', 'REJECTED', '2026-12-11 16:38:22', '2026-12-11 16:39:07'),
+('DC006', 'RE063', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'test', 'REJECTED', '2026-12-11 16:39:07', '2026-12-11 16:40:28'),
+('DC007', 'RE063', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'test', 'REJECTED', '2026-12-11 16:42:18', '2026-12-11 16:51:54'),
+('DC008', 'RE064', '2026-12-12', '2026-12-15', 3, '2026-12-18', '2026-12-21', 3, 'tst', 'REJECTED', '2026-12-11 16:54:40', '2026-12-11 16:54:55');
 -- =============================================================================
 -- PART 3: VERIFICATION QUERIES (INTEGRITY CHECK)
 -- =============================================================================
@@ -448,7 +653,7 @@ JOIN `room` rm ON rr.room_id = rm.room_id
 LEFT JOIN `payments` p ON r.reservation_id = p.reservation_id
 ORDER BY r.reservation_id;
 
--- Query 2: Verify Maintenance Requests with Room Name, Severity Type, and Customer
+-- Query 2: Verify Maintenance Requests with Room, Severity, Customer, and Assigned Staff
 SELECT
     m.maintenance_id,
     m.title,
@@ -457,20 +662,25 @@ SELECT
     m.room_id,
     rm.room_name,
     rm.room_type,
-    u.name AS reported_by,
+    cu.name AS reported_by,
+    m.assigned_staff_id,
+    su.name AS assigned_staff_name,
     m.reported_date,
     m.completed_date
 FROM `maintenance` m
 JOIN `room` rm ON m.room_id = rm.room_id
 JOIN `customer` c ON m.cust_id = c.cust_id
-JOIN `users` u ON c.user_id = u.user_id
+JOIN `users` cu ON c.user_id = cu.user_id
+LEFT JOIN `staff` st ON m.assigned_staff_id = st.staff_id
+LEFT JOIN `users` su ON st.user_id = su.user_id
 ORDER BY m.maintenance_id;
 
--- Query 3: Verify Staff Scheduling
+-- Query 3: Verify Staff Scheduling and Duty Zones
 SELECT
     s.staff_id,
     u.name AS staff_name,
     s.position,
+    ss.duty_zone,
     sch.schedule_id,
     sch.date AS shift_date,
     sch.start_time,
@@ -479,7 +689,7 @@ FROM `staff` s
 JOIN `users` u ON s.user_id = u.user_id
 JOIN `staff_scheduling` ss ON s.staff_id = ss.staff_id
 JOIN `schedules` sch ON ss.schedule_id = sch.schedule_id
-ORDER BY sch.date, sch.start_time;
+ORDER BY sch.date, sch.start_time, s.staff_id;
 
 -- Query 4: Verify Leave Requests with Staff Applicant and Approving Admin
 SELECT
@@ -490,7 +700,7 @@ SELECT
     lr.submitted_date,
     lr.start_date,
     lr.end_date,
-    CASE WHEN lr.status = TRUE THEN 'Approved' ELSE 'Rejected' END AS leave_status
+    CASE WHEN lr.status = 1 THEN 'Approved' ELSE 'Rejected' END AS leave_status
 FROM `leave_request` lr
 JOIN `staff` s ON lr.staff_id = s.staff_id
 JOIN `users` su ON s.user_id = su.user_id
@@ -513,3 +723,21 @@ FROM `room` rm
 JOIN `room_facilities` rf ON rm.room_id = rf.room_id
 JOIN `facilities` f ON rf.facility_id = f.facility_id
 ORDER BY rm.room_id, f.facility_id;
+
+-- Query 6: Verify Reservation Date Change Requests
+SELECT
+    dcr.request_id,
+    dcr.reservation_id,
+    u.name AS customer_name,
+    dcr.current_check_in,
+    dcr.current_check_out,
+    dcr.requested_check_in,
+    dcr.requested_check_out,
+    dcr.status,
+    dcr.created_at,
+    dcr.reviewed_at
+FROM `date_change_request` dcr
+JOIN `reservation` r ON dcr.reservation_id = r.reservation_id
+JOIN `customer` c ON r.cust_id = c.cust_id
+JOIN `users` u ON c.user_id = u.user_id
+ORDER BY dcr.request_id;

@@ -128,20 +128,20 @@ class ReservationRepository {
             ];
         }
 
-        $rooms = is_array($roomIds) ? $roomIds : [$roomIds];
-        $rooms = array_values(array_filter(array_map('trim', array_map('strval', $rooms)), function ($v) {
-            return $v !== '';
-        }));
+        $rooms = SchemaHelper::normalizeRoomIds($roomIds);
 
         if (empty($rooms)) {
             return ['success' => false, 'message' => 'No valid rooms selected for reservation.'];
         }
 
-        $durationNights = max(1, min(99, (int)$durationNights));
-        $checkInDateTime = new DateTime($checkInDate ?: date('Y-m-d'));
-        $checkInDateFormatted = $checkInDateTime->format('Y-m-d');
-        $checkOutDateTime = (clone $checkInDateTime)->modify("+{$durationNights} days");
-        $checkOutDateFormatted = $checkOutDateTime->format('Y-m-d');
+        $dateCheck = SchemaHelper::validateBookingDates($checkInDate, $durationNights, 1, 99);
+        if (empty($dateCheck['valid'])) {
+            return ['success' => false, 'message' => $dateCheck['message']];
+        }
+
+        $durationNights = $dateCheck['duration'];
+        $checkInDateFormatted = $dateCheck['check_in'];
+        $checkOutDateFormatted = $dateCheck['check_out'];
 
         $roomDetails = [];
         $calculatedSubtotal = 0.0;

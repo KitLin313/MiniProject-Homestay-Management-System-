@@ -77,23 +77,23 @@ try {
     $custId = $repo->getCustIdByUserId($userId);
 
     $rawRooms = $input['room_ids'] ?? ($input['room_id'] ?? null);
-    if (is_string($rawRooms)) {
-        if (str_contains($rawRooms, ',')) {
-            $rawRooms = explode(',', $rawRooms);
-        } else {
-            $rawRooms = [$rawRooms];
-        }
-    } elseif (!is_array($rawRooms)) {
-        $rawRooms = [];
+    $roomIds = SchemaHelper::normalizeRoomIds($rawRooms);
+
+    $rawCheckInDate = array_key_exists('check_in_date', $input) ? $input['check_in_date'] : date('Y-m-d');
+    $rawDuration = array_key_exists('duration', $input)
+        ? $input['duration']
+        : (array_key_exists('duration_nights', $input) ? $input['duration_nights'] : 3);
+
+    $dateValidation = SchemaHelper::validateBookingDates($rawCheckInDate, $rawDuration, 1, 99);
+    if (empty($dateValidation['valid'])) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => $dateValidation['message']]);
+        exit;
     }
 
-    $roomIds = array_values(array_filter(array_map('trim', array_map('strval', $rawRooms)), function ($v) {
-        return $v !== '';
-    }));
-
-    $checkInDate = !empty($input['check_in_date']) ? $input['check_in_date'] : date('Y-m-d');
-    $duration = !empty($input['duration']) ? (int)$input['duration'] : (!empty($input['duration_nights']) ? (int)$input['duration_nights'] : 3);
-    $checkOutDate = date('Y-m-d', strtotime($checkInDate . " +{$duration} days"));
+    $checkInDate = $dateValidation['check_in'];
+    $checkOutDate = $dateValidation['check_out'];
+    $duration = $dateValidation['duration'];
     $paymentMethod = SchemaHelper::normalizePaymentMethod($input['payment_method'] ?? 'Card');
 
     if (empty($roomIds)) {
@@ -101,7 +101,9 @@ try {
         if (!empty($available)) {
             $roomIds = [trim((string)$available[0]['room_id'])];
         } else {
-            $roomIds = ['R102'];
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'No rooms are available for the selected dates.']);
+            exit;
         }
     }
 
@@ -131,13 +133,14 @@ try {
         $result['email_message'] = $emailStatus['message'] ?? '';
         echo json_encode($result);
     } else {
-        http_response_code(400);
+        http_response_code(($result['code'] ?? '') === 'PROFILE_INCOMPLETE' ? 403 : 400);
         echo json_encode($result);
     }
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log('Reservation API error: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'message' => 'Internal server error: ' . $e->getMessage()
+        'message' => 'Unable to process your reservation right now. Please try again.'
     ]);
 }

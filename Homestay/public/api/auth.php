@@ -146,6 +146,16 @@ function validatePasswordStrength(string $password): ?string {
 }
 
 /**
+ * Verify a plaintext password against a stored bcrypt hash or legacy plaintext value.
+ */
+function verifyUserPassword(string $plainPassword, string $storedPassword): bool {
+    if ($plainPassword === '' || $storedPassword === '') {
+        return false;
+    }
+    return password_verify($plainPassword, $storedPassword) || hash_equals($storedPassword, $plainPassword);
+}
+
+/**
  * Ensure a customer record exists for a Customer user.
  */
 function ensureCustomerRecord(mysqli $conn, string $userId): void {
@@ -463,8 +473,7 @@ try {
             exit;
         }
 
-        $storedPassword = (string)$user['password'];
-        $passwordValid = password_verify($password, $storedPassword) || hash_equals($storedPassword, $password);
+        $passwordValid = verifyUserPassword($password, (string)($user['password'] ?? ''));
 
         if (!$passwordValid) {
             http_response_code(401);
@@ -683,6 +692,41 @@ try {
         }
         $normalizedPhone = $phoneResult['formatted'];
 
+        $currStmt = $conn->prepare("SELECT email, password FROM users WHERE user_id = ? LIMIT 1");
+        $currStmt->bind_param("s", $userId);
+        $currStmt->execute();
+        $currentUser = $currStmt->get_result()->fetch_assoc();
+        $currStmt->close();
+
+        if (!$currentUser) {
+            http_response_code(404);
+            echo json_encode(['status' => 'error', 'message' => 'User account not found.']);
+            exit;
+        }
+
+        $emailChanged = strcasecmp(trim((string)$currentUser['email']), $email) !== 0;
+        if ($emailChanged) {
+            $currentPassword = (string)($input['current_password'] ?? '');
+            if ($currentPassword === '') {
+                http_response_code(400);
+                echo json_encode([
+                    'status' => 'error',
+                    'require_password' => true,
+                    'message' => 'Please enter your current password to update your email address.'
+                ]);
+                exit;
+            }
+            if (!verifyUserPassword($currentPassword, (string)($currentUser['password'] ?? ''))) {
+                http_response_code(401);
+                echo json_encode([
+                    'status' => 'error',
+                    'require_password' => true,
+                    'message' => 'Incorrect current password. Your email address was not changed.'
+                ]);
+                exit;
+            }
+        }
+
         $dupStmt = $conn->prepare("SELECT user_id FROM users WHERE LOWER(email) = LOWER(?) AND user_id != ? LIMIT 1");
         $dupStmt->bind_param("ss", $email, $userId);
         $dupStmt->execute();
@@ -719,7 +763,10 @@ try {
 
             echo json_encode([
                 'status' => 'success',
-                'message' => 'Profile details saved successfully.',
+                'message' => $emailChanged
+                    ? 'Profile details and email address updated successfully.'
+                    : 'Profile details saved successfully.',
+                'email_updated' => $emailChanged,
                 'user' => [
                     'user_id' => $userId,
                     'name' => $name,
@@ -766,8 +813,8 @@ try {
             exit;
         }
 
-        $stored = (string)$row['password'];
-        $currentValid = password_verify($currentPassword, $stored) || hash_equals($stored, $currentPassword);
+        $stored = (string)($row['password'] ?? '');
+        $currentValid = verifyUserPassword($currentPassword, $stored);
         if (!$currentValid) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Current password is incorrect.']);

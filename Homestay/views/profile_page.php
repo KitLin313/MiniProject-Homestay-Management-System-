@@ -121,7 +121,7 @@ include(__DIR__ . "/layouts/header.php");
                 </div>
                 <?php if ($setupStatus['must_change_password']): ?>
                 <div id="setup_resend_row" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: #78350f;">
-                    <span>Check <strong><?= htmlspecialchars($userEmail) ?></strong> for your temporary password and enter it in <em>Current Password</em> below.</span>
+                    <span>Check <strong class="js_temp_pw_email"><?= htmlspecialchars($userEmail) ?></strong> for your temporary password and enter it in <em>Current Password</em> below.</span>
                     <button type="button" id="btn_resend_temp_pw" class="btn_profile_secondary" style="padding: 6px 12px; font-size: 0.78rem;" onclick="resendTempPasswordEmail(this)">
                         <i class="fas fa-envelope"></i> Resend Temp Password
                     </button>
@@ -179,9 +179,11 @@ include(__DIR__ . "/layouts/header.php");
                                 value="<?= htmlspecialchars($userEmail) ?>"
                                 placeholder="resident@goldenhomestay.com"
                                 maxlength="50"
+                                oninput="handleProfileEmailChange()"
+                                onchange="handleProfileEmailChange()"
                                 required
                             >
-                            <small class="profile_field_hint">Confirmation receipts and notices are sent here.</small>
+                            <small class="profile_field_hint">Confirmation receipts and notices are sent here. Changing email requires your current password.</small>
                         </div>
 
                         <div class="profile_field_group">
@@ -197,6 +199,26 @@ include(__DIR__ . "/layouts/header.php");
                                 required
                             >
                             <small id="prof_phone_hint" class="profile_field_hint">Select country code &amp; enter a valid number for check-in coordination.</small>
+                        </div>
+
+                        <div class="profile_field_group profile_email_pw_group" id="prof_email_password_group" style="display: none;">
+                            <label for="prof_email_pw" class="profile_field_label">
+                                Current Password to Change Email <span class="required_asterisk" aria-hidden="true">*</span>
+                            </label>
+                            <div class="profile_password_wrap">
+                                <input
+                                    type="password"
+                                    id="prof_email_pw"
+                                    class="profile_input"
+                                    placeholder="Enter current password"
+                                    autocomplete="current-password"
+                                    disabled
+                                >
+                                <button type="button" class="profile_toggle_pw" onclick="toggleProfilePasswordVisibility('prof_email_pw', this)" aria-label="Show current password">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
+                            <small class="profile_field_hint">Required for security verification when updating your email address.</small>
                         </div>
                     </div>
 
@@ -227,7 +249,7 @@ include(__DIR__ . "/layouts/header.php");
                 <?php if ($setupStatus['must_change_password']): ?>
                 <div id="temp_pw_hint_banner" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #1e40af; margin-bottom: 14px;">
                     <i class="fas fa-envelope-open-text" style="margin-right: 6px;"></i>
-                    Enter the temporary password sent to <strong><?= htmlspecialchars($userEmail) ?></strong> as your <strong>Current Password</strong> below to activate your personal password.
+                    Enter the temporary password sent to <strong class="js_temp_pw_email"><?= htmlspecialchars($userEmail) ?></strong> as your <strong>Current Password</strong> below to activate your personal password.
                 </div>
                 <?php endif; ?>
 
@@ -356,6 +378,7 @@ include(__DIR__ . "/layouts/header.php");
 <script>
 let profilePhoneInput = null;
 let wasBookingReadyInitially = <?= json_encode((bool)$setupStatus['ready']) ?>;
+let savedProfileEmail = <?= json_encode((string)$userEmail, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const setupRedirectNotice = <?= json_encode($setupRedirectNotice, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -366,6 +389,8 @@ document.addEventListener('DOMContentLoaded', () => {
             hintEl: document.getElementById('prof_phone_hint')
         });
     }
+
+    handleProfileEmailChange();
 
     if (setupRedirectNotice && setupRedirectNotice.message && window.Swal) {
         Swal.fire({
@@ -515,11 +540,44 @@ function computeInitials(name) {
     return 'GU';
 }
 
+function isProfileEmailChanged() {
+    const emailInput = document.getElementById('prof_email');
+    const currentEmail = (emailInput?.value || '').trim().toLowerCase();
+    const savedEmail = (savedProfileEmail || '').trim().toLowerCase();
+    return currentEmail !== '' && currentEmail !== savedEmail;
+}
+
+function handleProfileEmailChange() {
+    const group = document.getElementById('prof_email_password_group');
+    const pwInput = document.getElementById('prof_email_pw');
+    const toggleBtn = group ? group.querySelector('.profile_toggle_pw') : null;
+    if (!group || !pwInput) return;
+
+    const changed = isProfileEmailChanged();
+    group.style.display = changed ? 'block' : 'none';
+    pwInput.disabled = !changed;
+
+    if (!changed) {
+        pwInput.value = '';
+        pwInput.type = 'password';
+        if (toggleBtn) {
+            const icon = toggleBtn.querySelector('i');
+            if (icon) icon.className = 'far fa-eye';
+            toggleBtn.setAttribute('aria-label', 'Show current password');
+        }
+    }
+}
+
 function submitProfileUpdate(event) {
     event.preventDefault();
+    handleProfileEmailChange();
+
     const name = (document.getElementById('prof_name')?.value || '').trim();
     const email = (document.getElementById('prof_email')?.value || '').trim();
     const rawPhone = (document.getElementById('prof_phone')?.value || '').trim();
+    const emailChanged = isProfileEmailChanged();
+    const emailPwEl = document.getElementById('prof_email_pw');
+    const currentPassword = emailPwEl ? emailPwEl.value : '';
     const btn = document.getElementById('btn_save_profile');
 
     if (!name || !email || !rawPhone) {
@@ -536,25 +594,40 @@ function submitProfileUpdate(event) {
         return;
     }
 
+    if (emailChanged && currentPassword === '') {
+        setProfileFeedback('profile_details_feedback', false, 'Please enter your current password to confirm your new email address.');
+        emailPwEl?.focus();
+        return;
+    }
+
     if (btn) btn.disabled = true;
+
+    const payload = {
+        action: 'update_profile',
+        name: name,
+        email: email,
+        phone_num: phoneCheck.formatted,
+        phone_country: phoneCheck.country,
+        phone_dial_code: phoneCheck.dialCode
+    };
+    if (emailChanged) {
+        payload.current_password = currentPassword;
+    }
 
     fetch('/Mini_Project/Homestay/public/api/auth.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            action: 'update_profile',
-            name: name,
-            email: email,
-            phone_num: phoneCheck.formatted,
-            phone_country: phoneCheck.country,
-            phone_dial_code: phoneCheck.dialCode
-        })
+        body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
         if (btn) btn.disabled = false;
         if (data.status === 'success') {
             setProfileFeedback('profile_details_feedback', true, data.message || 'Profile details updated.');
+            savedProfileEmail = (data.user && data.user.email) ? data.user.email : email;
+            const profEmailEl = document.getElementById('prof_email');
+            if (profEmailEl) profEmailEl.value = savedProfileEmail;
+            handleProfileEmailChange();
             if (profilePhoneInput && data.user && data.user.phone_num) {
                 profilePhoneInput.setNumber(data.user.phone_num);
             }
@@ -563,8 +636,9 @@ function submitProfileUpdate(event) {
             const avatarCircle = document.getElementById('profile_avatar_circle');
             const initials = computeInitials(name);
             if (sidebarName) sidebarName.textContent = name;
-            if (sidebarEmail) sidebarEmail.textContent = email;
+            if (sidebarEmail) sidebarEmail.textContent = savedProfileEmail;
             if (avatarCircle) avatarCircle.textContent = initials;
+            document.querySelectorAll('.js_temp_pw_email').forEach(el => { el.textContent = savedProfileEmail; });
             document.querySelectorAll('.header .profile_name').forEach(el => { el.textContent = name; });
             document.querySelectorAll('.header .profile_avatar').forEach(el => { el.textContent = initials; });
             if (data.booking_setup) {
@@ -572,6 +646,11 @@ function submitProfileUpdate(event) {
             }
         } else {
             setProfileFeedback('profile_details_feedback', false, data.message || 'Could not update profile.');
+            if (data.require_password && emailPwEl) {
+                handleProfileEmailChange();
+                emailPwEl.focus();
+                emailPwEl.select();
+            }
         }
     })
     .catch(() => {
