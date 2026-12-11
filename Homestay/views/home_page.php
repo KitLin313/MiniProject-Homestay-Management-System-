@@ -172,12 +172,12 @@
 
             <div class="admin-home-queues">
                 <!-- Queue 1: MC Approvals & Replacement -->
-                <div class="admin-home-queue-block">
+                <div class="admin-home-queue-block is-danger<?= $pendingMcCount > 0 ? ' has-pending' : '' ?>">
                     <div class="admin-home-queue-head">
                         <div class="admin-home-queue-title">
                             <span class="admin-home-queue-dot is-danger"></span>
                             <h3>MC Approvals &amp; Replacement</h3>
-                            <span class="admin-home-mini-badge"><?= $pendingMcCount ?> Pending</span>
+                            <span class="admin-home-mini-badge <?= $pendingMcCount > 0 ? 'is-danger' : 'is-clear' ?>"><?= $pendingMcCount ?> Pending</span>
                         </div>
                         <a href="/Mini_Project/Homestay/public/admin_mc.php?status=pending" class="admin-home-jump-btn">
                             Proceed <i class="fa-solid fa-arrow-right"></i>
@@ -214,12 +214,12 @@
                 </div>
 
                 <!-- Queue 2: Reservation Date Changes -->
-                <div class="admin-home-queue-block">
+                <div class="admin-home-queue-block is-warning<?= $pendingDcrCount > 0 ? ' has-pending' : '' ?>">
                     <div class="admin-home-queue-head">
                         <div class="admin-home-queue-title">
                             <span class="admin-home-queue-dot is-warning"></span>
                             <h3>Reservation Date Changes</h3>
-                            <span class="admin-home-mini-badge"><?= $pendingDcrCount ?> Pending</span>
+                            <span class="admin-home-mini-badge <?= $pendingDcrCount > 0 ? 'is-warning' : 'is-clear' ?>"><?= $pendingDcrCount ?> Pending</span>
                         </div>
                         <a href="/Mini_Project/Homestay/public/admin_reservations.php?status=PENDING" class="admin-home-jump-btn">
                             Proceed <i class="fa-solid fa-arrow-right"></i>
@@ -254,12 +254,12 @@
                 </div>
 
                 <!-- Queue 3: Void / Refund Payment Reviews -->
-                <div class="admin-home-queue-block">
+                <div class="admin-home-queue-block is-info<?= $pendingVoidCount > 0 ? ' has-pending' : '' ?>">
                     <div class="admin-home-queue-head">
                         <div class="admin-home-queue-title">
                             <span class="admin-home-queue-dot is-info"></span>
                             <h3>Void / Refund Payment Reviews</h3>
-                            <span class="admin-home-mini-badge"><?= $pendingVoidCount ?> Pending</span>
+                            <span class="admin-home-mini-badge <?= $pendingVoidCount > 0 ? 'is-info' : 'is-clear' ?>"><?= $pendingVoidCount ?> Pending</span>
                         </div>
                         <a href="/Mini_Project/Homestay/public/admin_payments.php?status=REFUND_REVIEW" class="admin-home-jump-btn">
                             Proceed <i class="fa-solid fa-arrow-right"></i>
