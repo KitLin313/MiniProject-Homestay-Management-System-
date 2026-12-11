@@ -498,6 +498,20 @@ class ReservationRepository {
     }
 
     /**
+     * Get the earliest check-in date across a reservation's room rows.
+     */
+    private function getEarliestCheckInDate(array $roomRows) {
+        $earliest = null;
+        foreach ($roomRows as $rr) {
+            $ci = trim((string)($rr['check_in_date'] ?? ''));
+            if ($ci !== '' && ($earliest === null || $ci < $earliest)) {
+                $earliest = $ci;
+            }
+        }
+        return $earliest;
+    }
+
+    /**
      * Submit a pending date-change request for Admin approval without overwriting room_reservation dates.
      */
     public function requestDateChange($reservationId, $custId, $newCheckInDate, $newDuration, $reason) {
@@ -564,6 +578,14 @@ class ReservationRepository {
 
         if (empty($reservedRooms)) {
             return ['success' => false, 'message' => 'No rooms are linked to this reservation.'];
+        }
+
+        $earliestCheckIn = $this->getEarliestCheckInDate($reservedRooms);
+        if ($earliestCheckIn === null || $earliestCheckIn <= date('Y-m-d')) {
+            return [
+                'success' => false,
+                'message' => 'Date change is no longer allowed once the check-in date has arrived or passed.'
+            ];
         }
 
         $currentCheckIn = $reservedRooms[0]['check_in_date'];
@@ -1047,6 +1069,31 @@ class ReservationRepository {
                 return ['success' => false, 'message' => "Reservation GHS-2026-{$reservationId} is already cancelled."];
             }
 
+            // Fetch linked rooms and check-in dates before modifying reservation state
+            $stmtRooms = $this->conn->prepare("SELECT room_id, check_in_date FROM room_reservation WHERE reservation_id = ?");
+            if (!$stmtRooms) {
+                throw new Exception("Prepare linked rooms lookup failed: " . $this->conn->error);
+            }
+            $stmtRooms->bind_param("s", $reservationId);
+            $stmtRooms->execute();
+            $resRooms = $stmtRooms->get_result();
+            $roomRows = [];
+            $roomIds = [];
+            while ($rr = $resRooms->fetch_assoc()) {
+                $roomRows[] = $rr;
+                $roomIds[] = trim((string)$rr['room_id']);
+            }
+            $stmtRooms->close();
+
+            $earliestCheckIn = $this->getEarliestCheckInDate($roomRows);
+            if (!$isAdmin && $earliestCheckIn !== null && $earliestCheckIn <= date('Y-m-d')) {
+                $this->conn->rollback();
+                return [
+                    'success' => false,
+                    'message' => 'Cancellation is no longer allowed once the check-in date has arrived or passed.'
+                ];
+            }
+
             // 1. Update reservation status to CANCEL
             $stmtCancel = $this->conn->prepare("UPDATE reservation SET status = 'CANCEL' WHERE reservation_id = ?");
             if (!$stmtCancel) {
@@ -1081,19 +1128,6 @@ class ReservationRepository {
             $stmtVoidPay->close();
 
             // 4. Release static RESERVED room status to AVAILABLE if no other active non-cancelled stay holds the room
-            $stmtRooms = $this->conn->prepare("SELECT room_id FROM room_reservation WHERE reservation_id = ?");
-            if (!$stmtRooms) {
-                throw new Exception("Prepare linked rooms lookup failed: " . $this->conn->error);
-            }
-            $stmtRooms->bind_param("s", $reservationId);
-            $stmtRooms->execute();
-            $resRooms = $stmtRooms->get_result();
-            $roomIds = [];
-            while ($rr = $resRooms->fetch_assoc()) {
-                $roomIds[] = trim((string)$rr['room_id']);
-            }
-            $stmtRooms->close();
-
             $today = date('Y-m-d');
             foreach ($roomIds as $roomId) {
                 $stmtChk = $this->conn->prepare("

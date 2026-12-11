@@ -4,7 +4,6 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once(__DIR__ . "/../config/db/database.php");
-require_once(__DIR__ . "/../app/repository/ReservationRepository.php");
 require_once(__DIR__ . "/../app/helper/SchemaHelper.php");
 
 $userId = SchemaHelper::normalizeUserId($_SESSION['user_id'] ?? 'U004', 'U004');
@@ -29,37 +28,6 @@ if (count($nameParts) >= 2) {
     $avatarInitials = strtoupper(substr($nameParts[0], 0, 2));
 } else {
     $avatarInitials = 'GU';
-}
-
-// Fetch customer & latest reservation/payment info
-$repo = new ReservationRepository($conn);
-$custId = $repo->getCustIdByUserId($userId);
-
-$allReservations = $repo->getReservationsByCustomer($custId);
-$latestReservation = null;
-foreach ($allReservations as $resItem) {
-    if (strtoupper(trim((string)($resItem['reservation_status'] ?? 'CONFIRM'))) !== 'CANCEL') {
-        $latestReservation = $resItem;
-        break;
-    }
-}
-if ($latestReservation === null && !empty($allReservations)) {
-    $latestReservation = $allReservations[0];
-}
-
-$assignedUnitText = 'No active suite';
-$bookingRefText = null;
-if ($latestReservation) {
-    $bookingRefText = $latestReservation['booking_reference'] ?? null;
-    if (!empty($latestReservation['rooms'])) {
-        $firstRoom = $latestReservation['rooms'][0];
-        $roomName = trim((string)($firstRoom['room_name'] ?? 'Suite'));
-        $roomType = trim((string)($firstRoom['room_type'] ?? ''));
-        $assignedUnitText = $roomType !== '' ? "{$roomName} ({$roomType})" : $roomName;
-        if (count($latestReservation['rooms']) > 1) {
-            $assignedUnitText .= ' +' . (count($latestReservation['rooms']) - 1) . ' more';
-        }
-    }
 }
 
 include(__DIR__ . "/layouts/head.php");
@@ -97,23 +65,6 @@ include(__DIR__ . "/layouts/header.php");
                     <i class="fas fa-user-check"></i>
                     Verified Vacation Guest &amp; Passenger
                 </span>
-
-                <div class="profile_meta_list">
-                    <div class="profile_meta_row">
-                        <span class="profile_meta_label">Assigned Unit:</span>
-                        <span class="profile_meta_val"><?= htmlspecialchars($assignedUnitText) ?></span>
-                    </div>
-                    <div class="profile_meta_row">
-                        <span class="profile_meta_label">Booking Reference:</span>
-                        <?php if ($bookingRefText): ?>
-                            <a href="/Mini_Project/Homestay/public/resident.php" class="profile_meta_link">
-                                <?= htmlspecialchars($bookingRefText) ?>
-                            </a>
-                        <?php else: ?>
-                            <span class="profile_meta_val" style="color: #64748b;">None</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
             </div>
 
             <div class="profile_card">

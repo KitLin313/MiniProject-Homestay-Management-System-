@@ -292,9 +292,14 @@
     gap: 6px;
 }
 
-.btn-secondary-custom:hover {
+.btn-secondary-custom:hover:not(:disabled) {
     background-color: #f1f5f9;
     border-color: #94a3b8;
+}
+
+.btn-secondary-custom:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .btn-outline-danger-custom {
@@ -309,8 +314,13 @@
     transition: all 0.2s ease;
 }
 
-.btn-outline-danger-custom:hover {
+.btn-outline-danger-custom:hover:not(:disabled) {
     background-color: #fee2e2;
+}
+
+.btn-outline-danger-custom:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* Order Summary Box */
@@ -1181,6 +1191,21 @@
     background-color: #fef2f2;
     border: 1px solid #fecaca;
     color: #991b1b;
+}
+
+.res-card-dcr-pill.is-locked {
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+}
+
+.res-btn-checkin-locked {
+    opacity: 0.72;
+    cursor: pointer;
+}
+
+.swal2-container {
+    z-index: 10050 !important;
 }
 
 .res-card-meta-row {

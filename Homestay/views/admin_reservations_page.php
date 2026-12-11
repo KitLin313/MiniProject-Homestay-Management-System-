@@ -853,7 +853,7 @@
                         }, $req['rooms']);
                         $roomsLabel = !empty($roomNames) ? implode(', ', $roomNames) : 'Assigned Suite';
                     ?>
-                    <div class="dcr-request-card" <?= $idx === 0 ? 'id="date-change-req-row"' : '' ?> data-request-id="<?= htmlspecialchars($req['request_id']) ?>">
+                    <div class="dcr-request-card" <?= $idx === 0 ? 'id="date-change-req-row"' : '' ?> data-request-id="<?= htmlspecialchars($req['request_id']) ?>" data-booking-ref="<?= htmlspecialchars($req['booking_reference']) ?>" data-customer-name="<?= htmlspecialchars($req['customer_name']) ?>">
                         <div class="dcr-request-info">
                             <div class="dcr-pill-row">
                                 <span class="dcr-alert-pill">
@@ -1077,38 +1077,21 @@
     </section>
 </main>
 
-<!-- Toast Notifications Container -->
-<div class="admin-toast-container" id="adminToastContainer"></div>
-
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script>
     const RESERVATIONS_API_URL = '/Mini_Project/Homestay/public/api/reservations.php';
 
-    function showAdminToast(message, type = 'success') {
-        const container = document.getElementById('adminToastContainer');
-        if (!container) return;
-
-        const toast = document.createElement('div');
-        toast.className = `admin-toast toast-${type}`;
-
-        let icon = 'fa-check-circle';
-        if (type === 'warning') icon = 'fa-triangle-exclamation';
-        if (type === 'danger') icon = 'fa-circle-xmark';
-
-        const iconEl = document.createElement('i');
-        iconEl.className = `fas ${icon}`;
-        const spanEl = document.createElement('span');
-        spanEl.textContent = message;
-
-        toast.appendChild(iconEl);
-        toast.appendChild(spanEl);
-        container.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateX(100%)';
-            toast.style.transition = 'all 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-        }, 3800);
+    function showAdminAlert(options) {
+        if (window.Swal) {
+            return Swal.fire(options);
+        }
+        if (options && options.showCancelButton) {
+            return Promise.resolve({
+                isConfirmed: window.confirm(`${options.title || 'Confirm'}\n${options.text || ''}`)
+            });
+        }
+        window.alert(`${(options && options.title) || 'Notice'}\n${(options && options.text) || ''}`);
+        return Promise.resolve({ isConfirmed: true });
     }
 
     function escapeHtml(val) {
@@ -1145,14 +1128,37 @@
     }
 
     async function handleDateChangeDecision(requestId, decision, btnEl) {
-        const actionName = decision === 'approve' ? 'approve_date_change' : 'reject_date_change';
+        const isApprove = decision === 'approve';
+        const actionName = isApprove ? 'approve_date_change' : 'reject_date_change';
         const card = btnEl ? btnEl.closest('.dcr-request-card') : null;
+        const bookingRef = card ? (card.dataset.bookingRef || '') : '';
+        const customerName = card ? (card.dataset.customerName || '') : '';
+        const refLabel = bookingRef ? ` (${bookingRef}${customerName ? ` • ${customerName}` : ''})` : '';
+
+        const confirmResult = await showAdminAlert({
+            icon: isApprove ? 'question' : 'warning',
+            title: isApprove ? 'Approve Date Change Request?' : 'Reject Date Change Request?',
+            text: isApprove
+                ? `Approve request ${requestId}${refLabel}? The reservation stay dates will be updated immediately.`
+                : `Reject request ${requestId}${refLabel}? The customer's original confirmed stay dates will remain unchanged.`,
+            showCancelButton: true,
+            confirmButtonText: isApprove ? 'Yes, Approve' : 'Yes, Reject',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: isApprove ? '#16a34a' : '#dc2626',
+            cancelButtonColor: '#64748b',
+            reverseButtons: true
+        });
+
+        if (!confirmResult || !confirmResult.isConfirmed) {
+            return;
+        }
+
         const buttons = card ? card.querySelectorAll('button') : [];
         const originalHtml = btnEl ? btnEl.innerHTML : '';
 
         buttons.forEach(b => { b.disabled = true; });
         if (btnEl) {
-            btnEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${decision === 'approve' ? 'Approving...' : 'Rejecting...'}`;
+            btnEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${isApprove ? 'Approving...' : 'Rejecting...'}`;
         }
 
         try {
@@ -1167,19 +1173,37 @@
 
             const result = await resp.json();
             if (resp.ok && result.success) {
-                showAdminToast(result.message, decision === 'approve' ? 'success' : 'warning');
                 if (result.data) {
                     renderDashboardData(result.data);
                 }
+                await showAdminAlert({
+                    icon: isApprove ? 'success' : 'info',
+                    title: isApprove ? 'Date Change Approved' : 'Date Change Rejected',
+                    text: result.message || (isApprove ? 'Date change request has been approved.' : 'Date change request has been rejected.'),
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: isApprove ? '#16a34a' : '#4f46e5'
+                });
             } else {
-                showAdminToast(result.message || 'Unable to process date change request.', 'danger');
                 buttons.forEach(b => { b.disabled = false; });
                 if (btnEl) btnEl.innerHTML = originalHtml;
+                await showAdminAlert({
+                    icon: 'error',
+                    title: isApprove ? 'Approval Failed' : 'Rejection Failed',
+                    text: result.message || 'Unable to process date change request.',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#dc2626'
+                });
             }
         } catch (err) {
-            showAdminToast('Network error while communicating with reservations API.', 'danger');
             buttons.forEach(b => { b.disabled = false; });
             if (btnEl) btnEl.innerHTML = originalHtml;
+            await showAdminAlert({
+                icon: 'error',
+                title: 'Network Error',
+                text: 'Network error while communicating with reservations API.',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#dc2626'
+            });
         }
     }
 
@@ -1227,7 +1251,7 @@
                     const roomsLabel = (req.rooms || []).map(rm => rm.room_name).join(', ') || 'Assigned Suite';
                     const phonePart = req.customer_phone ? ` &bull; <i class="fas fa-phone"></i> ${escapeHtml(req.customer_phone)}` : '';
                     return `
-                    <div class="dcr-request-card" ${idx === 0 ? 'id="date-change-req-row"' : ''} data-request-id="${escapeHtml(req.request_id)}">
+                    <div class="dcr-request-card" ${idx === 0 ? 'id="date-change-req-row"' : ''} data-request-id="${escapeHtml(req.request_id)}" data-booking-ref="${escapeHtml(req.booking_reference)}" data-customer-name="${escapeHtml(req.customer_name)}">
                         <div class="dcr-request-info">
                             <div class="dcr-pill-row">
                                 <span class="dcr-alert-pill"><i class="fas fa-bell"></i> Action Required: Reservation Date Change Request</span>
@@ -1351,7 +1375,19 @@
     }
 
     async function handleCancelReservation(reservationId, bookingRef, btnEl) {
-        if (!confirm(`Cancel reservation ${bookingRef}? Any paid transaction will be sent for admin refund review and the room(s) will be released.`)) {
+        const confirmResult = await showAdminAlert({
+            icon: 'warning',
+            title: 'Cancel Reservation?',
+            text: `Cancel reservation ${bookingRef}? Any paid transaction will be sent for admin refund review and the room(s) will be released.`,
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Cancel Booking',
+            cancelButtonText: 'Keep Booking',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            reverseButtons: true
+        });
+
+        if (!confirmResult || !confirmResult.isConfirmed) {
             return;
         }
 
@@ -1373,23 +1409,41 @@
 
             const result = await resp.json();
             if (resp.ok && result.success) {
-                showAdminToast(result.message, 'warning');
                 if (result.data) {
                     renderDashboardData(result.data);
                 }
+                await showAdminAlert({
+                    icon: 'success',
+                    title: 'Reservation Cancelled',
+                    text: result.message || `Reservation ${bookingRef} has been cancelled.`,
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#4f46e5'
+                });
             } else {
-                showAdminToast(result.message || 'Unable to cancel reservation.', 'danger');
                 if (btnEl) {
                     btnEl.disabled = false;
                     btnEl.innerHTML = originalHtml;
                 }
+                await showAdminAlert({
+                    icon: 'error',
+                    title: 'Cancellation Failed',
+                    text: result.message || 'Unable to cancel reservation.',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#dc2626'
+                });
             }
         } catch (err) {
-            showAdminToast('Network error while cancelling reservation.', 'danger');
             if (btnEl) {
                 btnEl.disabled = false;
                 btnEl.innerHTML = originalHtml;
             }
+            await showAdminAlert({
+                icon: 'error',
+                title: 'Network Error',
+                text: 'Network error while cancelling reservation.',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#dc2626'
+            });
         }
     }
 
