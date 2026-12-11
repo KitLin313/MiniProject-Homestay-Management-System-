@@ -300,7 +300,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- Step 1: Users (32 rows: 2 Admin, 10 Staff, 20 Customer)
 INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `must_change_password`, `status`) VALUES
-('U001', 'Admin', 'Daniel Lim', 'daniel.admin@goldenhomestay.com', '+60 12-201 1001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U001', 'Admin', 'Lin Kit Hoong', 'linkh-wm25@student.tarc.edu.my', '+60 12-201 1001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U002', 'Admin', 'Nurul Ain', 'nurul.admin@goldenhomestay.com', '+60 12-201 1002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U003', 'Staff', 'Amirul Hakim', 'amirul.staff@goldenhomestay.com', '+60 13-301 2001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U004', 'Staff', 'Mei Ling Tan', 'meiling.staff@goldenhomestay.com', '+60 13-301 2002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
@@ -312,7 +312,7 @@ INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`
 ('U010', 'Staff', 'Kelvin Chong', 'kelvin.staff@goldenhomestay.com', '+60 13-301 2008', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U011', 'Staff', 'Aisyah Rahman', 'aisyah.staff@goldenhomestay.com', '+60 13-301 2009', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U012', 'Staff', 'Syafiqah Ismail', 'syafiqah.staff@goldenhomestay.com', '+60 13-301 2010', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
-('U013', 'Customer', 'Ahmad Faiz', 'ahmad.faiz@gmail.com', '+60 16-401 3001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U013', 'Customer', 'Hoong', 'yulelkh@gmail.com', '+60 16-401 3001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U014', 'Customer', 'Chloe Yap', 'chloe.yap@outlook.com', '+60 16-401 3002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U015', 'Customer', 'Vikramjit Singh', 'vikram.singh@yahoo.com', '+60 16-401 3003', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U016', 'Customer', 'Nadia Sofea', 'nadia.sofea@gmail.com', '+60 16-401 3004', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),

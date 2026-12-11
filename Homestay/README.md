@@ -358,7 +358,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- Step 1: Users (32 rows: 2 Admin, 10 Staff, 20 Customer)
 INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`, `must_change_password`, `status`) VALUES
-('U001', 'Admin', 'Daniel Lim', 'daniel.admin@goldenhomestay.com', '+60 12-201 1001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U001', 'Admin', 'Lin Kit Hoong', 'linkh-wm25@student.tarc.edu.my', '+60 12-201 1001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U002', 'Admin', 'Nurul Ain', 'nurul.admin@goldenhomestay.com', '+60 12-201 1002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U003', 'Staff', 'Amirul Hakim', 'amirul.staff@goldenhomestay.com', '+60 13-301 2001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U004', 'Staff', 'Mei Ling Tan', 'meiling.staff@goldenhomestay.com', '+60 13-301 2002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
@@ -370,7 +370,7 @@ INSERT INTO `users` (`user_id`, `role`, `name`, `email`, `phone_num`, `password`
 ('U010', 'Staff', 'Kelvin Chong', 'kelvin.staff@goldenhomestay.com', '+60 13-301 2008', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U011', 'Staff', 'Aisyah Rahman', 'aisyah.staff@goldenhomestay.com', '+60 13-301 2009', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U012', 'Staff', 'Syafiqah Ismail', 'syafiqah.staff@goldenhomestay.com', '+60 13-301 2010', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
-('U013', 'Customer', 'Ahmad Faiz', 'ahmad.faiz@gmail.com', '+60 16-401 3001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
+('U013', 'Customer', 'Hoong', 'yulelkh@gmail.com', '+60 16-401 3001', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U014', 'Customer', 'Chloe Yap', 'chloe.yap@outlook.com', '+60 16-401 3002', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U015', 'Customer', 'Vikramjit Singh', 'vikram.singh@yahoo.com', '+60 16-401 3003', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
 ('U016', 'Customer', 'Nadia Sofea', 'nadia.sofea@gmail.com', '+60 16-401 3004', '$2y$10$CAc2BYfBJNBbt6aL/K.tiOaFcavJMUE5pXIEleRVy/7qq3a/kYzOO', 0, 1),
@@ -835,16 +835,25 @@ ORDER BY dcr.request_id;
 
 ---
 
-## 🔑 Test Credentials (For Grading & Live Demo)
+## 🔑 Test Accounts & Google Sign-In (SSO) Access
 
-| Role | Username / Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin@test.com` | `123456` |
-| **User** | `student@test.com` | `123456` |
+| Role | Name | Email | Password | Sign-In Method |
+| :--- | :--- | :--- | :--- | :--- |
+| **Admin** (`U001`) | Lin Kit Hoong | `linkh-wm25@student.tarc.edu.my` | `Chia1234@1234` | Google Sign-In (SSO) or Email & Password |
+| **Staff** (`U003`) | Amirul Hakim | `amirul.staff@goldenhomestay.com` | `Chia1234@1234` | Email & Password |
+| **Customer** (`U013`) | Hoong | `yulelkh@gmail.com` | `Chia1234@1234` | Google Sign-In (SSO) or Email & Password |
+
+> [!NOTE]
+>**All Password is Chia1234@1234**
+
+> **Google Sign-In (SSO) Testing Restriction:**
+
+> Google Sign-In (SSO) via `GOOGLE_CLIENT_ID` is currently only open to **`linkh-wm25@student.tarc.edu.my`** and **`yulelkh@gmail.com`** because the Google OAuth Client API is configured in testing mode and only permits authorized test accounts. Any user not using one of those Google test accounts should sign up using the standard **Register** form instead of Google Sign-In.
 
 ---
 
 ## ⚠️ Known Issues / Notes
 
+* Google Sign-In (SSO) only works with the approved Google Client API testing accounts (`linkh-wm25@student.tarc.edu.my` and `yulelkh@gmail.com`). Other users can create an account normally via the **Register** tab on the login page.
 * Update `.env` with valid Gmail SMTP credentials for email notifications and a valid `GOOGLE_CLIENT_ID` for Google Sign-In.
 * Please run on Google Chrome for best layout results.
