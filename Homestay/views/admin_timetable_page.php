@@ -20,16 +20,6 @@ include(__DIR__ . '/layouts/header.php');
         </div>
     </div>
 
-    <?php if ($flash): ?>
-        <div class="timetable-alert timetable-alert-<?= $escapeSchedule($flash['type'] ?? 'success') ?>" role="status">
-            <i class="fa-solid <?= ($flash['type'] ?? '') === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check' ?>"></i>
-            <?= $escapeSchedule($flash['message'] ?? '') ?>
-        </div>
-    <?php endif; ?>
-    <?php if ($timetableSchemaError): ?>
-        <div class="timetable-alert timetable-alert-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> <?= $escapeSchedule($timetableSchemaError) ?></div>
-    <?php endif; ?>
-
     <section class="timetable-panel">
         <div class="timetable-panel-heading">
             <div>
@@ -74,7 +64,7 @@ include(__DIR__ . '/layouts/header.php');
                                         <span class="timetable-empty-cell">—</span>
                                     <?php else: ?>
                                         <?php foreach ($cellAssignments as $assignment): ?>
-                                            <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?>"
+                                            <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?><?= (string)$assignment['date'] < date('Y-m-d') ? ' shift-assignment-past' : '' ?>"
                                                 data-schedule-id="<?= $escapeSchedule($assignment['schedule_id']) ?>"
                                                 data-staff-id="<?= $escapeSchedule($assignment['staff_id']) ?>"
                                                 data-staff-name="<?= $escapeSchedule($assignment['staff_name']) ?>"
@@ -82,8 +72,8 @@ include(__DIR__ . '/layouts/header.php');
                                                 data-start-time="<?= $escapeSchedule(substr($assignment['start_time'], 0, 5)) ?>"
                                                 data-end-time="<?= $escapeSchedule(substr($assignment['end_time'], 0, 5)) ?>"
                                                 data-duty-zone="<?= $escapeSchedule($assignment['duty_zone'] ?? '') ?>"
-                                                <?= !empty($assignment['has_pending_leave']) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
-                                                title="<?= !empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment' ?>">
+                                            <?= ((string)$assignment['date'] < date('Y-m-d') || !empty($assignment['has_pending_leave'])) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
+                                                title="<?= (string)$assignment['date'] < date('Y-m-d') ? 'Past shifts cannot be edited or deleted.' : (!empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment') ?>">
                                                 <strong><?= $escapeSchedule($assignment['staff_name']) ?></strong>
                                                 <span class="shift-assignment-role"><?= $escapeSchedule($assignment['position'] ?: 'Staff member') ?></span>
                                                 <span class="shift-assignment-zone"><?= $escapeSchedule($assignment['duty_zone'] ?: 'General Duty') ?></span>
@@ -117,7 +107,7 @@ include(__DIR__ . '/layouts/header.php');
                                     <span class="timetable-mobile-empty">No assignment</span>
                                 <?php else: ?>
                                     <?php foreach ($cellAssignments as $assignment): ?>
-                                        <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?>"
+                                        <button type="button" class="shift-assignment shift-assignment-<?= $escapeSchedule($shift['class']) ?><?= !empty($assignment['has_pending_leave']) ? ' shift-assignment-pending-leave' : '' ?><?= (string)$assignment['date'] < date('Y-m-d') ? ' shift-assignment-past' : '' ?>"
                                             data-schedule-id="<?= $escapeSchedule($assignment['schedule_id']) ?>"
                                             data-staff-id="<?= $escapeSchedule($assignment['staff_id']) ?>"
                                             data-staff-name="<?= $escapeSchedule($assignment['staff_name']) ?>"
@@ -125,8 +115,8 @@ include(__DIR__ . '/layouts/header.php');
                                             data-start-time="<?= $escapeSchedule(substr($assignment['start_time'], 0, 5)) ?>"
                                             data-end-time="<?= $escapeSchedule(substr($assignment['end_time'], 0, 5)) ?>"
                                             data-duty-zone="<?= $escapeSchedule($assignment['duty_zone'] ?? '') ?>"
-                                            <?= !empty($assignment['has_pending_leave']) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
-                                            title="<?= !empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment' ?>">
+                                            <?= ((string)$assignment['date'] < date('Y-m-d') || !empty($assignment['has_pending_leave'])) ? 'disabled aria-disabled="true"' : 'onclick="openShiftDialog(this)"' ?>
+                                            title="<?= (string)$assignment['date'] < date('Y-m-d') ? 'Past shifts cannot be edited or deleted.' : (!empty($assignment['has_pending_leave']) ? 'Locked while the leave request is pending. Review it in MC Approvals & Replacement.' : 'Click to edit this shift assignment') ?>">
                                             <strong><?= $escapeSchedule($assignment['staff_name']) ?></strong>
                                             <span class="shift-assignment-role"><?= $escapeSchedule($assignment['position'] ?: 'Staff member') ?></span>
                                             <span class="shift-assignment-zone"><?= $escapeSchedule($assignment['duty_zone'] ?: 'General Duty') ?></span>
@@ -141,7 +131,7 @@ include(__DIR__ . '/layouts/header.php');
         </div>
 
         <div class="timetable-footer">
-            <p><span class="timetable-info-chip"><i class="fa-solid fa-circle-info"></i> Click a shift card to edit it; pending leave shifts are locked</span></p>
+            <p><span class="timetable-info-chip"><i class="fa-solid fa-circle-info"></i> Click a shift card to edit it; past dates and pending leave shifts are locked</span></p>
             <div class="timetable-legend">
                 <span><i class="legend-dot legend-morning"></i> Morning (08:00 – 16:00)</span>
                 <span><i class="legend-dot legend-afternoon"></i> Afternoon (14:00 – 22:00)</span>
@@ -162,7 +152,7 @@ include(__DIR__ . '/layouts/header.php');
         <?php if (!$staffMembers): ?>
             <div class="timetable-modal-body"><p class="timetable-empty-message">There are no active staff accounts to assign. Add a staff member first.</p></div>
         <?php else: ?>
-            <form method="POST" action="/Mini_Project/Homestay/public/admin_timetable.php" class="timetable-modal-form">
+            <form method="POST" action="/Mini_Project/Homestay/public/admin_timetable.php" class="timetable-modal-form" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $escapeSchedule($timetableCsrf) ?>">
                 <input type="hidden" name="week" value="<?= $escapeSchedule($weekStart) ?>">
                 <input type="hidden" name="schedule_id" id="shift_schedule_id" value="">
@@ -198,20 +188,43 @@ include(__DIR__ . '/layouts/header.php');
     </section>
 </div>
 
-<dialog class="timetable-confirm-dialog" id="deleteShiftConfirm" aria-labelledby="deleteShiftConfirmTitle" onclick="if (event.target === this) this.close()">
-    <div class="timetable-confirm-content">
-        <div class="timetable-confirm-icon"><i class="fa-solid fa-trash"></i></div>
-        <h2 id="deleteShiftConfirmTitle">Delete shift assignment?</h2>
-        <p>This staff member will be removed from this shift. This action cannot be undone.</p>
-        <footer>
-            <button type="button" class="timetable-cancel-button" onclick="document.getElementById('deleteShiftConfirm').close()">Cancel</button>
-            <button type="button" class="timetable-confirm-delete-button" onclick="confirmDeleteShift()"><i class="fa-solid fa-trash"></i> Delete Shift</button>
-        </footer>
-    </div>
-</dialog>
-
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26"></script>
 <script>
+const timetableFeedback = <?= json_encode([
+    'flash' => $flash ? [
+        'type' => ($flash['type'] ?? '') === 'error' ? 'error' : 'success',
+        'message' => (string)($flash['message'] ?? '')
+    ] : null,
+    'schemaError' => $timetableSchemaError
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const timetableAssignments = <?= json_encode($assignments, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+
+async function showTimetableFeedback() {
+    const messages = [];
+    if (timetableFeedback.flash) {
+        messages.push({
+            icon: timetableFeedback.flash.type,
+            title: timetableFeedback.flash.type === 'error' ? 'Schedule Error' : 'Schedule Updated',
+            text: timetableFeedback.flash.message
+        });
+    }
+    if (timetableFeedback.schemaError) {
+        messages.push({
+            icon: 'error',
+            title: 'Schedule Unavailable',
+            text: timetableFeedback.schemaError
+        });
+    }
+    for (const message of messages) {
+        await Swal.fire({
+            ...message,
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#2563eb'
+        });
+    }
+}
+showTimetableFeedback();
+
 function openShiftDialog(card = null) {
     const modal = document.getElementById('shiftModal');
     const scheduleId = document.getElementById('shift_schedule_id');
@@ -254,19 +267,45 @@ function closeShiftDialog() {
     document.getElementById('shiftModal').hidden = true;
     document.body.classList.remove('timetable-modal-open');
 }
-function openDeleteShiftConfirm() {
-    document.getElementById('deleteShiftConfirm').showModal();
-}
-function confirmDeleteShift() {
-    const confirmDialog = document.getElementById('deleteShiftConfirm');
+async function openDeleteShiftConfirm() {
     const form = document.querySelector('#shiftModal form');
     const submitButton = document.getElementById('shiftDeleteSubmitButton');
-    confirmDialog.close();
-    if (form && submitButton) form.requestSubmit(submitButton);
+    if (!form || !submitButton) return;
+
+    const selectedStaff = document.getElementById('shift_staff_id').selectedOptions[0];
+    const result = await Swal.fire({
+        icon: 'warning',
+        title: 'Delete shift assignment?',
+        text: `Remove ${selectedStaff?.textContent || 'this staff member'} from this shift? This action cannot be undone.`,
+        showCancelButton: true,
+        confirmButtonText: 'Delete Shift',
+        cancelButtonText: 'Keep Shift',
+        confirmButtonColor: '#e11d48',
+        focusCancel: true,
+        reverseButtons: true
+    });
+
+    if (result.isConfirmed) form.requestSubmit(submitButton);
+}
+const shiftForm = document.querySelector('#shiftModal form');
+if (shiftForm) {
+    shiftForm.addEventListener('submit', event => {
+        if (event.submitter?.value === 'delete' || shiftForm.checkValidity()) return;
+
+        event.preventDefault();
+        const invalidField = shiftForm.querySelector(':invalid');
+        Swal.fire({
+            icon: 'error',
+            title: 'Check the schedule details',
+            text: invalidField?.validationMessage || 'Please complete all required fields.',
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#2563eb'
+        }).then(() => invalidField?.focus());
+    });
 }
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    if (document.getElementById('deleteShiftConfirm').open) return;
+    if (window.Swal && Swal.isVisible()) return;
     closeShiftDialog();
 });
 function exportTimetableCsv() {

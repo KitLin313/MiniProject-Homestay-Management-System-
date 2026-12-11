@@ -72,7 +72,6 @@
                 && strtoupper(trim((string)($p['reservation_status'] ?? ''))) === 'CANCEL'
         ));
         $pendingVoidCount = count($pendingVoidPayments);
-        $pendingVoidTotal = array_sum(array_map(static fn($p) => (float)($p['grand_total'] ?? 0), $pendingVoidPayments));
 
         $currentMonthPaidTotal = (float)($currentMonthSummary['paid_total'] ?? 0);
         $currentMonthPaidCount = (int)($currentMonthSummary['paid_count'] ?? 0);
@@ -90,7 +89,7 @@
         <div>
             <p class="admin-home-eyebrow">ADMIN CONSOLE</p>
             <h1><i class="fa-solid fa-gauge-high"></i> Operations Summary &amp; Sales Report</h1>
-            <p>Review pending approvals, void payment requests, and live sales performance, or click any card to proceed.</p>
+            <p>Review pending approvals, void payment requests, and live sales performance.</p>
         </div>
         <div class="admin-home-quick-links">
             <a href="/Mini_Project/Homestay/public/admin_rooms.php" class="admin-home-chip-link">
@@ -101,58 +100,6 @@
             </a>
         </div>
     </header>
-
-    <!-- Pending Processes & Sales KPI Ribbon -->
-    <section class="admin-stats-ribbon" aria-label="Pending processes and sales summary">
-        <div class="admin-stats-grid admin-home-kpi-grid">
-            <a href="/Mini_Project/Homestay/public/admin_mc.php?status=pending" class="stat-widget admin-home-kpi-card">
-                <div class="stat-icon icon-danger">
-                    <i class="fa-solid fa-notes-medical"></i>
-                </div>
-                <div class="admin-home-kpi-body">
-                    <span class="stat-label">Pending MC Approvals</span>
-                    <div class="stat-value text-danger"><?= $pendingMcCount ?> Pending</div>
-                    <span class="admin-home-kpi-cta">Review &amp; assign staff <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-            </a>
-
-            <a href="/Mini_Project/Homestay/public/admin_reservations.php?status=PENDING" class="stat-widget admin-home-kpi-card">
-                <div class="stat-icon icon-warning">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="admin-home-kpi-body">
-                    <span class="stat-label">Pending Date Changes</span>
-                    <div class="stat-value" style="color: #b45309;"><?= $pendingDcrCount ?> Pending</div>
-                    <span class="admin-home-kpi-cta">Review stay changes <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-            </a>
-
-            <a href="/Mini_Project/Homestay/public/admin_payments.php?status=REFUND_REVIEW" class="stat-widget admin-home-kpi-card">
-                <div class="stat-icon icon-info">
-                    <i class="fa-solid fa-money-bill-transfer"></i>
-                </div>
-                <div class="admin-home-kpi-body">
-                    <span class="stat-label">Pending Void Payments</span>
-                    <div class="stat-value" style="color: #0f766e;">
-                        <?= $pendingVoidCount ?> Pending
-                        <small>RM <?= number_format($pendingVoidTotal, 2) ?></small>
-                    </div>
-                    <span class="admin-home-kpi-cta">Review refund requests <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-            </a>
-
-            <a href="/Mini_Project/Homestay/public/admin_payments.php?month=<?= rawurlencode($currentYearMonth) ?>&amp;status=PAID" class="stat-widget admin-home-kpi-card">
-                <div class="stat-icon icon-success">
-                    <i class="fa-solid fa-chart-line"></i>
-                </div>
-                <div class="admin-home-kpi-body">
-                    <span class="stat-label">Current Month Sales</span>
-                    <div class="stat-value text-success">RM <?= number_format($currentMonthPaidTotal, 2) ?></div>
-                    <span class="admin-home-kpi-cta"><?= $currentMonthPaidCount ?> paid record<?= $currentMonthPaidCount === 1 ? '' : 's' ?> <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-            </a>
-        </div>
-    </section>
 
     <div class="admin-home-grid">
         <!-- Left Column: Pending Processes Action Queues -->

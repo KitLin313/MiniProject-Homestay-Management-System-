@@ -521,45 +521,6 @@
     background: #eef2ff;
 }
 
-.admin-home-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-}
-
-.admin-home-kpi-card {
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
-}
-
-.admin-home-kpi-card:hover {
-    border-color: #a5b4fc;
-}
-
-.admin-home-kpi-body {
-    min-width: 0;
-    flex: 1;
-}
-
-.admin-home-kpi-card .stat-value {
-    flex-wrap: wrap;
-}
-
-.admin-home-kpi-card .stat-value small {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: #64748b;
-}
-
-.admin-home-kpi-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-top: 4px;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: #4f46e5;
-}
-
 .admin-home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);

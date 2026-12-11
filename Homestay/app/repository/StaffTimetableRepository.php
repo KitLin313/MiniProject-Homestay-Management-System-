@@ -70,6 +70,19 @@ class StaffTimetableRepository {
         }
     }
 
+    /** Prevent changes to assignments whose scheduled date has already passed (Kuala Lumpur calendar). */
+    private function assertScheduleIsNotPast(string $scheduleId): void {
+        $stmt = $this->conn->prepare('SELECT date FROM schedules WHERE schedule_id = ? LIMIT 1 FOR UPDATE');
+        $stmt->bind_param('s', $scheduleId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$row) throw new InvalidArgumentException('The selected shift no longer exists. Refresh and try again.');
+        if ((string)$row['date'] < date('Y-m-d')) {
+            throw new InvalidArgumentException('Past shifts cannot be edited or deleted.');
+        }
+    }
+
     /** Remove one staff assignment and delete its schedule row when no assignments remain. */
     public function deleteAssignment(string $scheduleId, string $staffId): void {
         $scheduleId = trim($scheduleId);
@@ -80,6 +93,7 @@ class StaffTimetableRepository {
 
         $this->conn->begin_transaction();
         try {
+            $this->assertScheduleIsNotPast($scheduleId);
             $this->assertScheduleHasNoPendingLeave($scheduleId);
             $delete = $this->conn->prepare('DELETE FROM staff_scheduling WHERE schedule_id = ? AND staff_id = ?');
             $delete->bind_param('ss', $scheduleId, $staffId);
@@ -151,6 +165,7 @@ class StaffTimetableRepository {
         try {
             $assignmentCount = 0;
             if ($scheduleId !== '') {
+                $this->assertScheduleIsNotPast($scheduleId);
                 $this->assertScheduleHasNoPendingLeave($scheduleId);
                 $assignmentCheck = $this->conn->prepare("SELECT staff_id FROM staff_scheduling WHERE schedule_id = ? AND staff_id = ? FOR UPDATE");
                 $assignmentCheck->bind_param('ss', $scheduleId, $oldStaffId);
