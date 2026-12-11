@@ -101,7 +101,7 @@ $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
 $safePaymentId = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$payment['payment_id']);
 if (($_GET['download'] ?? '') !== '1') {
     $downloadUrl = '?payment_id=' . rawurlencode((string)$payment['payment_id']) . '&download=1';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . receiptEscape($receiptTitle) . ' ' . receiptEscape($payment['payment_id']) . '</title><style>
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/Mini_Project/Homestay/public/assest/images/icon/favicon.ico?v=1" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/Mini_Project/Homestay/public/assest/images/icon/favicon-32x32.png?v=1"><title>' . receiptEscape($receiptTitle) . ' ' . receiptEscape($payment['payment_id']) . '</title><style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 32px 16px; background: #f1f5f9; color: #0f172a; font: 15px/1.5 Arial, sans-serif; }
         .page { width: min(720px, 100%); margin: 0 auto; }
