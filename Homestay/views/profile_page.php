@@ -33,6 +33,7 @@ if (count($nameParts) >= 2) {
 include(__DIR__ . "/layouts/head.php");
 include(__DIR__ . "/layouts/header.php");
 ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/css/intlTelInput.css">
 
 <div class="profile_header_banner">
     <div class="profile_header_inner">
@@ -142,10 +143,10 @@ include(__DIR__ . "/layouts/header.php");
                                 id="prof_phone"
                                 class="profile_input"
                                 value="<?= htmlspecialchars($userPhone) ?>"
-                                placeholder="+60 12-987 6543"
+                                autocomplete="tel"
                                 required
                             >
-                            <small class="profile_field_hint">Used for check-in coordination and urgent booking updates.</small>
+                            <small id="prof_phone_hint" class="profile_field_hint">Select country code &amp; enter a valid number for check-in coordination.</small>
                         </div>
                     </div>
 
@@ -277,7 +278,20 @@ include(__DIR__ . "/layouts/header.php");
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/js/intlTelInputWithUtils.min.js"></script>
+<script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=1"></script>
 <script>
+let profilePhoneInput = null;
+document.addEventListener('DOMContentLoaded', () => {
+    const profPhoneEl = document.getElementById('prof_phone');
+    if (profPhoneEl && window.HomestayPhoneInput) {
+        profilePhoneInput = window.HomestayPhoneInput.create(profPhoneEl, {
+            initialCountry: 'my',
+            hintEl: document.getElementById('prof_phone_hint')
+        });
+    }
+});
+
 function setProfileFeedback(elId, isSuccess, message) {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -302,11 +316,20 @@ function submitProfileUpdate(event) {
     event.preventDefault();
     const name = (document.getElementById('prof_name')?.value || '').trim();
     const email = (document.getElementById('prof_email')?.value || '').trim();
-    const phoneNum = (document.getElementById('prof_phone')?.value || '').trim();
+    const rawPhone = (document.getElementById('prof_phone')?.value || '').trim();
     const btn = document.getElementById('btn_save_profile');
 
-    if (!name || !email || !phoneNum) {
+    if (!name || !email || !rawPhone) {
         setProfileFeedback('profile_details_feedback', false, 'Name, Email Address, and Contact Phone Number are mandatory.');
+        return;
+    }
+
+    const phoneCheck = profilePhoneInput
+        ? profilePhoneInput.validate()
+        : { valid: false, message: 'Please enter a valid phone number with country code.' };
+    if (!phoneCheck.valid) {
+        setProfileFeedback('profile_details_feedback', false, phoneCheck.message);
+        document.getElementById('prof_phone')?.focus();
         return;
     }
 
@@ -319,7 +342,9 @@ function submitProfileUpdate(event) {
             action: 'update_profile',
             name: name,
             email: email,
-            phone_num: phoneNum
+            phone_num: phoneCheck.formatted,
+            phone_country: phoneCheck.country,
+            phone_dial_code: phoneCheck.dialCode
         })
     })
     .then(res => res.json())
@@ -327,6 +352,9 @@ function submitProfileUpdate(event) {
         if (btn) btn.disabled = false;
         if (data.status === 'success') {
             setProfileFeedback('profile_details_feedback', true, data.message || 'Profile details updated.');
+            if (profilePhoneInput && data.user && data.user.phone_num) {
+                profilePhoneInput.setNumber(data.user.phone_num);
+            }
             const sidebarName = document.getElementById('profile_sidebar_name');
             const sidebarEmail = document.getElementById('profile_sidebar_email');
             const avatarCircle = document.getElementById('profile_avatar_circle');

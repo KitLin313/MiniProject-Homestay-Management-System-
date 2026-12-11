@@ -23,3 +23,51 @@ body{
 .footer{
     margin-top: auto;
 }
+
+/* Shared Country Phone Input (intl-tel-input integration) */
+.iti {
+    width: 100%;
+    display: block;
+}
+
+.iti__selected-country {
+    border-radius: 9px 0 0 9px;
+}
+
+.iti__selected-country-primary {
+    border-radius: 9px 0 0 9px;
+    padding: 0 10px 0 12px;
+    background-color: #f8fafc;
+    border-right: 1px solid #e2e8f0;
+}
+
+.iti__selected-dial-code {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.iti--container {
+    z-index: 10040;
+    font-family: inherit;
+}
+
+.iti__dropdown-content {
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+    overflow: hidden;
+}
+
+.iti__search-input {
+    padding: 9px 12px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.iti input.is-phone-invalid,
+input.is-phone-invalid {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16) !important;
+}

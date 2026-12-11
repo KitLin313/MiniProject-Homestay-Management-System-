@@ -12,6 +12,7 @@ $targetParam = trim((string)($_GET['target'] ?? ''));
 include(__DIR__ . "/layouts/head.php");
 include(__DIR__ . "/layouts/header.php");
 ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/css/intlTelInput.css">
 <?php if ($googleClientId !== ''): ?>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 <?php endif; ?>
@@ -204,10 +205,12 @@ include(__DIR__ . "/layouts/header.php");
                             type="tel"
                             id="reg_phone"
                             class="auth_field_input"
-                            placeholder="+60 12-345 6789"
                             autocomplete="tel"
                             required
                         >
+                        <small id="reg_phone_hint" class="auth_field_guide">
+                            Select country code &amp; enter a valid number (e.g. 012-345 6789).
+                        </small>
                     </div>
 
                     <div class="auth_two_col">
@@ -825,11 +828,14 @@ include(__DIR__ . "/layouts/header.php");
 }
 </style>
 
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.0/build/js/intlTelInputWithUtils.min.js"></script>
+<script src="/Mini_Project/Homestay/public/assest/js/phone_input.js?v=1"></script>
 <script>
     const GOOGLE_CLIENT_ID = <?= json_encode($googleClientId) ?>;
     const AUTH_PAGE_REDIRECT = <?= json_encode($safeRedirect) ?>;
     const AUTH_PAGE_TARGET = <?= json_encode($targetParam) ?>;
     let lastRegisteredEmail = '';
+    let registerPhoneInput = null;
 
     function clearAuthAlerts() {
         const err = document.getElementById('auth_page_error');
@@ -885,6 +891,7 @@ include(__DIR__ . "/layouts/header.php");
         }
 
         if (isRegister) {
+            ensureRegisterPhoneInput();
             setTimeout(() => document.getElementById('reg_name')?.focus(), 60);
         } else {
             setTimeout(() => document.getElementById('auth_email')?.focus(), 60);
@@ -1212,20 +1219,43 @@ include(__DIR__ . "/layouts/header.php");
         });
     }
 
+    function ensureRegisterPhoneInput() {
+        if (registerPhoneInput) {
+            return registerPhoneInput;
+        }
+        const regPhoneEl = document.getElementById('reg_phone');
+        if (regPhoneEl && window.HomestayPhoneInput) {
+            registerPhoneInput = window.HomestayPhoneInput.create(regPhoneEl, {
+                initialCountry: 'my',
+                hintEl: document.getElementById('reg_phone_hint')
+            });
+        }
+        return registerPhoneInput;
+    }
+
     function submitRegisterForm(event) {
         event.preventDefault();
         clearAuthAlerts();
+        ensureRegisterPhoneInput();
 
         const name = (document.getElementById('reg_name')?.value || '').trim();
         const email = (document.getElementById('reg_email')?.value || '').trim();
-        const phoneNum = (document.getElementById('reg_phone')?.value || '').trim();
+        const rawPhone = (document.getElementById('reg_phone')?.value || '').trim();
         const password = document.getElementById('reg_password')?.value || '';
         const confirmPassword = document.getElementById('reg_confirm_password')?.value || '';
         const submitBtn = document.getElementById('btn_reg_submit');
         const submitLabel = document.getElementById('reg_submit_label');
 
-        if (!name || !email || !phoneNum || !password || !confirmPassword) {
+        if (!name || !email || !rawPhone || !password || !confirmPassword) {
             showAuthError('Please fill in all mandatory (*) fields.');
+            return;
+        }
+        const phoneCheck = registerPhoneInput
+            ? registerPhoneInput.validate()
+            : { valid: false, message: 'Please enter a valid phone number with country code.' };
+        if (!phoneCheck.valid) {
+            showAuthError(phoneCheck.message);
+            document.getElementById('reg_phone')?.focus();
             return;
         }
         if (password.length < 12 || password.length > 20 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
@@ -1247,7 +1277,9 @@ include(__DIR__ . "/layouts/header.php");
                 action: 'register',
                 name: name,
                 email: email,
-                phone_num: phoneNum,
+                phone_num: phoneCheck.formatted,
+                phone_country: phoneCheck.country,
+                phone_dial_code: phoneCheck.dialCode,
                 password: password,
                 confirm_password: confirmPassword
             })
@@ -1258,6 +1290,7 @@ include(__DIR__ . "/layouts/header.php");
             if (submitLabel) submitLabel.textContent = 'Complete Registration';
             if (data.status === 'success') {
                 document.getElementById('auth_register_form')?.reset();
+                if (registerPhoneInput) registerPhoneInput.reset();
                 showRegisterSuccessPopup(data.registered_user || { name: name, email: email });
             } else {
                 showAuthError(data.message || 'Registration failed. Please review your details.');
@@ -1272,6 +1305,9 @@ include(__DIR__ . "/layouts/header.php");
 
     document.addEventListener('DOMContentLoaded', () => {
         const activeTab = <?= json_encode($initialTab) ?>;
+        if (activeTab === 'register') {
+            ensureRegisterPhoneInput();
+        }
         initGoogleIdentityServices(0);
         setTimeout(() => {
             document.getElementById(activeTab === 'register' ? 'reg_name' : 'auth_email')?.focus();

@@ -110,6 +110,212 @@ class SchemaHelper {
     }
 
     /**
+     * Validate and normalize an international phone number with country dial code.
+     * Rejects local-only numbers (e.g. 0121212212) and invalid national lengths (e.g. +6012351646).
+     *
+     * @return array{valid: bool, formatted: string, message: string}
+     */
+    public static function validateAndFormatPhone(string $rawPhone, string $dialCode = '', string $countryIso = ''): array {
+        $clean = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', trim($rawPhone));
+        $clean = preg_replace('/\s+/', ' ', $clean) ?? '';
+
+        if ($clean === '') {
+            return ['valid' => false, 'formatted' => '', 'message' => 'Phone number is required.'];
+        }
+
+        if ($clean[0] !== '+') {
+            return [
+                'valid' => false,
+                'formatted' => '',
+                'message' => 'Please select a country code and enter a valid international phone number (e.g. +60 12-345 6789).'
+            ];
+        }
+
+        if (!preg_match('/^\+[0-9][0-9 -]+$/', $clean)) {
+            return [
+                'valid' => false,
+                'formatted' => '',
+                'message' => 'Phone number may only contain a leading +, digits, spaces, and hyphens.'
+            ];
+        }
+
+        $digits = preg_replace('/\D+/', '', $clean) ?? '';
+        if (!preg_match('/^[1-9][0-9]{6,14}$/', $digits)) {
+            return [
+                'valid' => false,
+                'formatted' => '',
+                'message' => 'Please enter a valid international phone number (7 to 15 digits including country code).'
+            ];
+        }
+
+        $dialDigits = preg_replace('/\D+/', '', $dialCode) ?? '';
+        if ($dialDigits !== '' && strpos($digits, $dialDigits) !== 0) {
+            return [
+                'valid' => false,
+                'formatted' => '',
+                'message' => 'Phone number does not match the selected country dial code.'
+            ];
+        }
+
+        $formatted = '';
+        $isoNorm = strtolower(trim($countryIso));
+
+        if (strpos($digits, '60') === 0) {
+            $national = substr($digits, 2);
+            if ($national === '' || $national[0] === '0') {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid Malaysia phone number without a leading 0 after +60 (e.g. +60 12-345 6789).'
+                ];
+            }
+            if (preg_match('/^1[15][0-9]{8}$/', $national)) {
+                $formatted = '+60 ' . substr($national, 0, 2) . '-' . substr($national, 2, 4) . ' ' . substr($national, 6, 4);
+            } elseif (preg_match('/^1[02-46-9][0-9]{7}$/', $national)) {
+                $formatted = '+60 ' . substr($national, 0, 2) . '-' . substr($national, 2, 3) . ' ' . substr($national, 5, 4);
+            } elseif (preg_match('/^3[0-9]{8}$/', $national)) {
+                $formatted = '+60 3-' . substr($national, 1, 4) . ' ' . substr($national, 5, 4);
+            } elseif (preg_match('/^[4-79][0-9]{7}$/', $national)) {
+                $formatted = '+60 ' . $national[0] . '-' . substr($national, 1, 3) . ' ' . substr($national, 4, 4);
+            } elseif (preg_match('/^8[2-9][0-9]{6}$/', $national)) {
+                $formatted = '+60 ' . substr($national, 0, 2) . '-' . substr($national, 2, 3) . ' ' . substr($national, 5, 3);
+            } else {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid Malaysia phone number (e.g. +60 12-345 6789 or +60 11-1234 5678).'
+                ];
+            }
+        } elseif (strpos($digits, '65') === 0) {
+            $national = substr($digits, 2);
+            if (!preg_match('/^[3689][0-9]{7}$/', $national)) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid 8-digit Singapore phone number (e.g. +65 9123 4567).'
+                ];
+            }
+            $formatted = '+65 ' . substr($national, 0, 4) . ' ' . substr($national, 4, 4);
+        } elseif ($digits[0] === '1') {
+            $national = substr($digits, 1);
+            if (!preg_match('/^[2-9][0-9]{2}[2-9][0-9]{6}$/', $national)) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid 10-digit +1 phone number (e.g. +1 202-555-0123).'
+                ];
+            }
+            $formatted = '+1 ' . substr($national, 0, 3) . '-' . substr($national, 3, 3) . '-' . substr($national, 6, 4);
+        } elseif (strpos($digits, '673') === 0) {
+            $national = substr($digits, 3);
+            if (!preg_match('/^[2-578][0-9]{6}$/', $national)) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid 7-digit Brunei phone number (e.g. +673 712 3456).'
+                ];
+            }
+            $formatted = '+673 ' . substr($national, 0, 3) . ' ' . substr($national, 3, 4);
+        } elseif (strpos($digits, '66') === 0) {
+            $national = substr($digits, 2);
+            if (preg_match('/^[689][0-9]{8}$/', $national)) {
+                $formatted = '+66 ' . substr($national, 0, 2) . ' ' . substr($national, 2, 3) . ' ' . substr($national, 5, 4);
+            } elseif (preg_match('/^[2-7][0-9]{7}$/', $national)) {
+                $formatted = '+66 ' . $national[0] . ' ' . substr($national, 1, 3) . ' ' . substr($national, 4, 4);
+            } else {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid Thailand phone number (e.g. +66 81 234 5678).'
+                ];
+            }
+        } elseif (strpos($digits, '62') === 0) {
+            $national = substr($digits, 2);
+            if (!preg_match('/^[1-9][0-9]{7,11}$/', $national)) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid Indonesia phone number (e.g. +62 812-3456-7890).'
+                ];
+            }
+            $formatted = $clean;
+        } elseif (strpos($digits, '86') === 0) {
+            $national = substr($digits, 2);
+            if (preg_match('/^1[3-9][0-9]{9}$/', $national)) {
+                $formatted = '+86 ' . substr($national, 0, 3) . ' ' . substr($national, 3, 4) . ' ' . substr($national, 7, 4);
+            } elseif (preg_match('/^[2-9][0-9]{8,11}$/', $national)) {
+                $formatted = $clean;
+            } else {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid China phone number (e.g. +86 138 0013 8000).'
+                ];
+            }
+        } elseif (strpos($digits, '44') === 0) {
+            $national = substr($digits, 2);
+            if (!preg_match('/^[1-9][0-9]{8,9}$/', $national)) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid UK phone number (e.g. +44 7911 123456).'
+                ];
+            }
+            $formatted = $clean;
+        } elseif (strpos($digits, '61') === 0) {
+            $national = substr($digits, 2);
+            if (preg_match('/^4[0-9]{8}$/', $national)) {
+                $formatted = '+61 ' . substr($national, 0, 3) . ' ' . substr($national, 3, 3) . ' ' . substr($national, 6, 3);
+            } elseif (preg_match('/^[2378][0-9]{8}$/', $national)) {
+                $formatted = '+61 ' . $national[0] . ' ' . substr($national, 1, 4) . ' ' . substr($national, 5, 4);
+            } else {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid Australia phone number (e.g. +61 412 345 678).'
+                ];
+            }
+        } else {
+            if ($isoNorm !== '' && strlen($digits) < 7) {
+                return [
+                    'valid' => false,
+                    'formatted' => '',
+                    'message' => 'Please enter a valid phone number for the selected country.'
+                ];
+            }
+            $formatted = $clean;
+            if ($dialDigits !== '' && strpos($formatted, '+' . $dialDigits . ' ') !== 0 && strpos($formatted, '+' . $dialDigits . '-') !== 0) {
+                $rest = substr($digits, strlen($dialDigits));
+                $formatted = $rest !== '' ? ('+' . $dialDigits . ' ' . $rest) : ('+' . $digits);
+            }
+        }
+
+        // Normalize whitespace/dashes and guarantee compatibility with users.chk_users_phone (^[+]?[0-9][0-9 -]{7,20}$)
+        $formatted = trim((string)preg_replace('/\s+/', ' ', $formatted));
+        $formatted = trim((string)preg_replace('/-+/', '-', $formatted), ' -');
+        if (!preg_match('/^\+[0-9][0-9 -]{7,20}$/', $formatted)) {
+            $compact = $dialDigits !== '' && strpos($digits, $dialDigits) === 0
+                ? ('+' . $dialDigits . ' ' . substr($digits, strlen($dialDigits)))
+                : ('+' . $digits);
+            $formatted = preg_match('/^\+[0-9][0-9 -]{7,20}$/', $compact) ? $compact : ('+' . $digits);
+        }
+
+        if (!preg_match('/^\+[0-9][0-9 -]{7,20}$/', $formatted)) {
+            return [
+                'valid' => false,
+                'formatted' => '',
+                'message' => 'Please enter a valid international phone number (e.g. +60 12-345 6789).'
+            ];
+        }
+
+        return [
+            'valid' => true,
+            'formatted' => $formatted,
+            'message' => ''
+        ];
+    }
+
+    /**
      * Render a crisp dual-tone SVG maintenance emblem (gear + wrench).
      */
     public static function renderMaintenanceIcon(int $size = 20, string $extraClass = ''): string {

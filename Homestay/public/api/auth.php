@@ -264,10 +264,8 @@ function signInOrProvisionGoogleUser(mysqli $conn, string $email, string $name =
     if ($name === '') {
         $name = 'Google Guest';
     }
-    $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
-    if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
-        $normalizedPhone = '+60 12-345 6789';
-    }
+    $phoneValidation = SchemaHelper::validateAndFormatPhone($phoneNum);
+    $normalizedPhone = !empty($phoneValidation['valid']) ? $phoneValidation['formatted'] : '+60 12-345 6789';
 
     $generatedPassword = password_hash('Ggl#' . substr(bin2hex(random_bytes(5)), 0, 10) . 'A1', PASSWORD_BCRYPT);
     $role = 'Customer';
@@ -437,13 +435,15 @@ try {
             exit;
         }
 
-        // Normalize en-dash / em-dash if user copied formatted phone like +60 12–345 6789
-        $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
-        if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
+        $phoneCountry = trim((string)($input['phone_country'] ?? ''));
+        $phoneDialCode = trim((string)($input['phone_dial_code'] ?? ''));
+        $phoneResult = SchemaHelper::validateAndFormatPhone($phoneNum, $phoneDialCode, $phoneCountry);
+        if (empty($phoneResult['valid'])) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Please enter a valid phone number (e.g. +60 12-345 6789).']);
+            echo json_encode(['status' => 'error', 'message' => $phoneResult['message']]);
             exit;
         }
+        $normalizedPhone = $phoneResult['formatted'];
 
         $pwError = validatePasswordStrength($password);
         if ($pwError !== null) {
@@ -597,12 +597,15 @@ try {
             exit;
         }
 
-        $normalizedPhone = str_replace(["\u{2013}", "\u{2014}", "–", "—"], '-', $phoneNum);
-        if (!preg_match('/^[+]?[0-9][0-9 -]{7,20}$/', $normalizedPhone)) {
+        $phoneCountry = trim((string)($input['phone_country'] ?? ''));
+        $phoneDialCode = trim((string)($input['phone_dial_code'] ?? ''));
+        $phoneResult = SchemaHelper::validateAndFormatPhone($phoneNum, $phoneDialCode, $phoneCountry);
+        if (empty($phoneResult['valid'])) {
             http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Please enter a valid phone number (e.g. +60 12-987 6543).']);
+            echo json_encode(['status' => 'error', 'message' => $phoneResult['message']]);
             exit;
         }
+        $normalizedPhone = $phoneResult['formatted'];
 
         $dupStmt = $conn->prepare("SELECT user_id FROM users WHERE LOWER(email) = LOWER(?) AND user_id != ? LIMIT 1");
         $dupStmt->bind_param("ss", $email, $userId);
